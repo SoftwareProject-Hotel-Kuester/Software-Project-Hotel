@@ -1,10 +1,14 @@
 package com.hsbi.hotelverwaltung.layout;
 
+import com.hsbi.hotelverwaltung.buchung.ui.BuchungAendernView;
+import com.hsbi.hotelverwaltung.buchung.ui.BuchungErfassenView;
+import com.hsbi.hotelverwaltung.buchung.ui.BuchungStornierenView;
 import com.hsbi.hotelverwaltung.belegung.BelegungsuebersichtView;
 import com.hsbi.hotelverwaltung.startseite.MitarbeiterStartView;
 import com.hsbi.hotelverwaltung.domain.BenutzerRepository;
 import com.hsbi.hotelverwaltung.gast.ui.GastAnlegenView;
 import com.hsbi.hotelverwaltung.gast.ui.GastBearbeitenView;
+import com.hsbi.hotelverwaltung.preis.PreisverwaltungView;
 import com.hsbi.hotelverwaltung.verfuegbarkeit.VerfuegbarkeitView;
 import com.hsbi.hotelverwaltung.zimmer.ZimmerverwaltungView;
 import com.hsbi.hotelverwaltung.zimmerstatus.ui.ZimmerstatusView;
@@ -47,8 +51,9 @@ public class MitarbeiterLayout extends AppLayout {
 
         menue.add(gruppe("Buchungen",
                 eintrag("Verfügbarkeit prüfen", VerfuegbarkeitView.class),
-                eintrag("Neue Buchung", null),
-                eintrag("Buchungen", null),
+                eintrag("Neue Buchung", BuchungErfassenView.class),
+                eintrag("Buchung ändern", BuchungAendernView.class),
+                eintrag("Buchung stornieren", BuchungStornierenView.class),
                 eintrag("Belegungsübersicht", BelegungsuebersichtView.class)));
 
         menue.add(gruppe("Gäste",
@@ -64,7 +69,7 @@ public class MitarbeiterLayout extends AppLayout {
         if (authContext.hasRole("HOTELLEITUNG")) {
             menue.add(gruppe("Verwaltung",
                     eintrag("Zimmerverwaltung", ZimmerverwaltungView.class),
-                    eintrag("Preise", null),
+                    eintrag("Preise", PreisverwaltungView.class),
                     eintrag("Kosten", null),
                     eintrag("Mitarbeiter & Rollen", null),
                     eintrag("Statistik & Export", null)));
