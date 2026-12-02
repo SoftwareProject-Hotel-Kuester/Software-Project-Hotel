@@ -1,0 +1,40 @@
+@startuml LoescheZimmer
+' UC34 LöscheZimmer: Zimmer löschen, nur wenn es frei ist und nichts daran hängt (E1), mit Rückfrage (E2).
+hide footbox
+actor Hotelleitung
+boundary ZimmerverwaltungView
+control ZimmerService
+entity "z: Zimmer" as Zimmer
+database "Datenbank" as DB
+
+Hotelleitung -> ZimmerverwaltungView: zimmerAuswaehlen(z), loeschen()
+activate ZimmerverwaltungView
+Hotelleitung <-- ZimmerverwaltungView: zeigeLoeschRueckfrage()
+
+alt Hotelleitung bricht ab (E2)
+    Hotelleitung -> ZimmerverwaltungView: abbrechen()
+else Hotelleitung bestätigt
+    Hotelleitung -> ZimmerverwaltungView: loeschenBestaetigen()
+    ZimmerverwaltungView -> ZimmerService: zimmerLoeschen(zimmerNr)
+    activate ZimmerService
+    ZimmerService -> DB: findById(zimmerNr)
+    DB --> ZimmerService: z
+    ZimmerService -> Zimmer: istBelegt()
+    Zimmer --> ZimmerService: belegt
+    ZimmerService -> DB: findByZimmer(z)
+    DB --> ZimmerService: buchungen
+
+    alt belegt, Buchungen oder Defektmeldungen vorhanden (E1)
+        ZimmerService --> ZimmerverwaltungView: Fehler
+        Hotelleitung <-- ZimmerverwaltungView: zeigeFehler(), Zimmer bleibt
+    else Zimmer ist frei
+        ZimmerService -> DB: delete(z)
+        DB --> ZimmerService: ok
+        ZimmerService --> ZimmerverwaltungView: ok
+        Hotelleitung <-- ZimmerverwaltungView: zeigeErfolgsmeldung(), tabelleAktualisieren()
+    end
+    deactivate ZimmerService
+end
+
+deactivate ZimmerverwaltungView
+@enduml

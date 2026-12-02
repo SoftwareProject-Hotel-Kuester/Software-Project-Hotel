@@ -1,29 +1,34 @@
 @startuml LegeZimmerAn
+' UC01 LegeZimmerAn: neues Zimmer anlegen, Zimmernummer darf nur einmal vorkommen (E1).
 hide footbox
 actor Hotelleitung
-boundary ZimmerAnlegenView
+boundary ZimmerverwaltungView
+boundary ZimmerAnlegenDialog
 control ZimmerService
 entity "z: Zimmer" as Zimmer
 database "Datenbank" as DB
 
 == 1. Zimmerdaten eingeben ==
-Hotelleitung -> ZimmerAnlegenView: öffneZimmerAnlegen()
-activate ZimmerAnlegenView
-Hotelleitung -> ZimmerAnlegenView: speichern(zimmerNr, etage, belegungsart, zimmerklasse)
+Hotelleitung -> ZimmerverwaltungView: zimmerAnlegen()
+activate ZimmerverwaltungView
+ZimmerverwaltungView -> ZimmerAnlegenDialog: <<create>> open()
+activate ZimmerAnlegenDialog
+Hotelleitung -> ZimmerAnlegenDialog: zimmerAnlegen(zimmerNr, etage, belegungsart, zimmerklasse)
 
-ZimmerAnlegenView -> ZimmerService: zimmerAnlegen(zimmerNr, etage, belegungsart, zimmerklasse)
+ZimmerAnlegenDialog -> ZimmerService: zimmerAnlegen(zimmerNr, etage, belegungsart, zimmerklasse)
 activate ZimmerService
 
-== 2. Zimmernummer prüfen ==
+== 2. Eingaben und Zimmernummer prüfen ==
+ZimmerService -> ZimmerService: pruefePflichtfelder(...)
 ZimmerService -> ZimmerService: zimmerNummerIstVergeben(zimmerNr)
 ZimmerService -> DB: existsById(zimmerNr)
 activate DB
 DB --> ZimmerService: vergeben
 deactivate DB
 
-alt Zimmernummer ist bereits vergeben (E1)
-    ZimmerService --> ZimmerAnlegenView: Fehler
-    Hotelleitung <-- ZimmerAnlegenView: zeigeFehlermeldung(), Eingaben bleiben stehen
+alt Eingabe ungültig oder Zimmernummer bereits vergeben (E1)
+    ZimmerService --> ZimmerAnlegenDialog: Fehler
+    Hotelleitung <-- ZimmerAnlegenDialog: zeigeFehlermeldung(), Eingaben bleiben stehen
 else Zimmernummer ist frei
     == 3. Zimmer anlegen und speichern ==
     ZimmerService -> Zimmer: <<create>> (zimmerNr, etage, belegungsart, zimmerklasse)
@@ -38,10 +43,12 @@ else Zimmernummer ist frei
     DB --> ZimmerService: ok
     deactivate DB
 
-    ZimmerService --> ZimmerAnlegenView: z
-    Hotelleitung <-- ZimmerAnlegenView: zeigeErfolgsmeldung()
+    ZimmerService --> ZimmerAnlegenDialog: z
+    Hotelleitung <-- ZimmerAnlegenDialog: zeigeErfolgsmeldung()
+    ZimmerAnlegenDialog -> ZimmerverwaltungView: tabelleAktualisieren()
 end
 
 deactivate ZimmerService
-deactivate ZimmerAnlegenView
+deactivate ZimmerAnlegenDialog
+deactivate ZimmerverwaltungView
 @enduml

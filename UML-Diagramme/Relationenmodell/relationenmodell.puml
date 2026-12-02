@@ -87,7 +87,7 @@ map "<i>Statistik</i>" as Statistik {
 }
 
 map "<i>Kostenposten</i>" as Kostenposten {
-  <i>PK</i>\n\n\n\n\n<i>FK10</i> => <u>KOSTEN_NR</u>\nZEITRAUM_VON\nZEITRAUM_BIS\nZIMMERDICHTE\nBETRAG\nZIMMERKLASSE
+  <i>PK</i>\n\n\n\n<i>FK10</i> => <u>KOSTEN_NR</u>\nZEITRAUM_VON\nZEITRAUM_BIS\nBETRAG\nZIMMERKLASSE
 }
 
 map "<i>Kostensatz</i>" as Kostensatz {
