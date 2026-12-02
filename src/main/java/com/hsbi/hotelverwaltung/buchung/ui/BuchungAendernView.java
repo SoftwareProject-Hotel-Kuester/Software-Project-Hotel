@@ -2,11 +2,15 @@ package com.hsbi.hotelverwaltung.buchung.ui;
 
 import com.hsbi.hotelverwaltung.buchung.AendereBuchung;
 import com.hsbi.hotelverwaltung.buchung.BuchungMitPreisen;
+import com.hsbi.hotelverwaltung.buchung.Preisaufstellung;
+import com.hsbi.hotelverwaltung.domain.Belegungsart;
 import com.hsbi.hotelverwaltung.domain.Buchung;
 import com.hsbi.hotelverwaltung.domain.Zimmer;
+import com.hsbi.hotelverwaltung.domain.Zimmerklasse;
 import com.hsbi.hotelverwaltung.layout.MitarbeiterLayout;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
+import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.grid.Grid;
@@ -30,11 +34,12 @@ import java.util.function.Consumer;
 //
 // Aufbau der Seite von oben nach unten:
 //   1. Buchung suchen und auswählen        (Schritt 2 bis 4)
-//   2. Eingabemaske mit neuem Zeitraum      (Schritt 5 bis 7)
-//   3. Zimmerliste, erscheint bei Bedarf:
-//      - E1: Das Zimmer ist im neuen Zeitraum belegt → vergleichbare freie Zimmer
-//      - "Anderes Zimmer wählen" → vergleichbare freie Zimmer
+//   2. Eingabemaske mit neuem Zeitraum, Belegungsart und Klasse (Schritt 5)
+//   3. Zimmerliste, erscheint bei Bedarf (Schritt 6 und 7):
+//      - "Freie Zimmer anzeigen" oder geänderte Kategorie → freie Zimmer der gewählten Kategorie
+//      - E1: Das Zimmer ist im neuen Zeitraum belegt → freie Zimmer der gewählten Kategorie
 //      - E2: "Zimmerwechsel wegen Defekt" → freie Ersatzzimmer für den restlichen Aufenthalt
+//   4. Zusammenfassung mit altem und neuem Preis, erst dann wird gespeichert (Schritt 8 bis 10)
 //
 // @Route: Die Seite ist unter /buchungen/aendern erreichbar, im Rahmen des Mitarbeiterportals.
 // @RolesAllowed: Nur Mitarbeiter und Hotelleitung dürfen Buchungen ändern.
@@ -53,16 +58,18 @@ public class BuchungAendernView extends VerticalLayout {
     private final Paragraph statusHinweis = new Paragraph();
     private final DatePicker anreise = new DatePicker("Neue Anreise");
     private final DatePicker abreise = new DatePicker("Neue Abreise");
-    private final Button speichern = new Button("Änderung speichern", klick -> speichern(null));
-    private final Button anderesZimmer = new Button("Anderes Zimmer wählen", klick -> vergleichbareZimmerZeigen(
-            "Vergleichbare freie Zimmer im neuen Zeitraum. Ein Klick wählt das Zimmer und speichert die Änderung."));
+    private final ComboBox<Belegungsart> belegungsart = new ComboBox<>("Belegungsart");
+    private final ComboBox<Zimmerklasse> zimmerklasse = new ComboBox<>("Zimmerklasse");
+    private final Button speichern = new Button("Änderung speichern", klick -> aenderungPruefen());
+    private final Button anderesZimmer = new Button("Freie Zimmer anzeigen", klick -> freieZimmerZeigen(
+            "Freie Zimmer im neuen Zeitraum. Ein Klick wählt das Zimmer und zeigt den neuen Preis."));
     private final Button defekt = new Button("Zimmerwechsel wegen Defekt", klick -> ersatzzimmerZeigen());
 
     // ---------- 3. Zimmerliste ----------
     private final VerticalLayout zimmerBereich = new VerticalLayout();
     private final Paragraph zimmerHinweis = new Paragraph();
     private final Grid<Zimmer> zimmerListe = new Grid<>();
-    // Was ein Klick in der Zimmerliste auslöst: neues Zimmer speichern (E1) oder Ersatzzimmer (E2).
+    // Was ein Klick in der Zimmerliste auslöst: Zimmer bestätigen (Schritt 7) oder Ersatzzimmer (E2).
     private Consumer<Zimmer> beiZimmerKlick = zimmer -> { };
 
     // Die Buchung, die gerade bearbeitet wird (null = keine gewählt).
@@ -86,7 +93,12 @@ public class BuchungAendernView extends VerticalLayout {
         Button abbrechen = new Button("Abbrechen", klick -> abbrechen());
         abbrechen.addThemeVariants(ButtonVariant.TERTIARY);
 
-        HorizontalLayout zeitraum = new HorizontalLayout(anreise, abreise);
+        belegungsart.setItems(Belegungsart.values());
+        belegungsart.setItemLabelGenerator(Belegungsart::getBezeichnung);
+        zimmerklasse.setItems(Zimmerklasse.values());
+        zimmerklasse.setItemLabelGenerator(Zimmerklasse::getBezeichnung);
+
+        HorizontalLayout zeitraum = new HorizontalLayout(anreise, abreise, belegungsart, zimmerklasse);
         zeitraum.setAlignItems(FlexComponent.Alignment.BASELINE);
 
         zimmerListe.addColumn(Zimmer::getZimmerNr).setHeader("Zimmer").setAutoWidth(true).setFlexGrow(0);
@@ -124,6 +136,8 @@ public class BuchungAendernView extends VerticalLayout {
         aktuelleDaten.add(Anzeige.buchungsdetails(buchung));
         anreise.setValue(buchung.getAnreise());
         abreise.setValue(buchung.getAbreise());
+        belegungsart.setValue(buchung.getZimmer().getBelegungsart());
+        zimmerklasse.setValue(buchung.getZimmer().getZimmerklasse());
 
         // Zeitraum und Zimmer ändern geht nur bei "gebucht" (Vorbedingung 1).
         // Zimmerwechsel wegen Defekt geht nur, wenn das Zimmer gesperrt ist (E2).
@@ -131,6 +145,8 @@ public class BuchungAendernView extends VerticalLayout {
         boolean defektWechsel = service.darfWegenDefektWechseln(buchung);
         anreise.setEnabled(aenderbar);
         abreise.setEnabled(aenderbar);
+        belegungsart.setEnabled(aenderbar);
+        zimmerklasse.setEnabled(aenderbar);
         speichern.setEnabled(aenderbar);
         anderesZimmer.setEnabled(aenderbar);
         defekt.setEnabled(defektWechsel);
@@ -150,7 +166,56 @@ public class BuchungAendernView extends VerticalLayout {
         bearbeitung.setVisible(true);
     }
 
-    // Schritt 5 bis 7: Änderung speichern.
+    // Schritt 5: "Änderung speichern" geklickt.
+    // Passt das bisherige Zimmer zur gewählten Kategorie, geht es mit diesem Zimmer weiter.
+    // Hat der Mitarbeiter Belegungsart oder Klasse geändert, muss er ein neues Zimmer wählen.
+    private void aenderungPruefen() {
+        Zimmer bisheriges = buchung.getZimmer();
+        if (belegungsart.getValue() == bisheriges.getBelegungsart()
+                && zimmerklasse.getValue() == bisheriges.getZimmerklasse()) {
+            bestaetigen(bisheriges);
+        } else {
+            freieZimmerZeigen("Die Zimmerkategorie hat sich geändert. Bitte ein freies Zimmer auswählen.");
+        }
+    }
+
+    // Schritt 8 und 9: Zusammenfassung mit altem und neuem Gesamtpreis, der Mitarbeiter bestätigt.
+    // Erweiterung "Abbruch nach der Zusammenfassung": Die Buchung bleibt unverändert.
+    private void bestaetigen(Zimmer zimmer) {
+        Preisaufstellung neuePreise;
+        try {
+            neuePreise = service.berechnePreis(zimmer, anreise.getValue(), abreise.getValue());
+        } catch (IllegalArgumentException fehler) {
+            // z. B. Abreise vor Anreise oder kein Preis hinterlegt (UC05 E2)
+            Anzeige.fehler(fehler.getMessage());
+            return;
+        }
+
+        Dialog dialog = new Dialog();
+        dialog.setHeaderTitle("Änderung von Buchung Nr. " + buchung.getBuchungsNr() + " bestätigen");
+        dialog.add(new Paragraph("Bisher: " + Anzeige.zimmer(buchung.getZimmer()) + ", "
+                        + Anzeige.zeitraum(buchung.getAnreise(), buchung.getAbreise())
+                        + ", " + Anzeige.preis(buchung.getGesamtpreis())),
+                new Paragraph("Neu: " + Anzeige.zimmer(zimmer) + ", "
+                        + Anzeige.zeitraum(anreise.getValue(), abreise.getValue())),
+                new PreisaufstellungAnzeige(neuePreise));
+
+        // Bleibt das Zimmer gleich, wird null übergeben (bisheriges Zimmer behalten).
+        Zimmer neuesZimmer = zimmer.getZimmerNr() == buchung.getZimmer().getZimmerNr() ? null : zimmer;
+        Button speichernKnopf = new Button("Änderung speichern", klick -> {
+            dialog.close();
+            speichern(neuesZimmer);
+        });
+        speichernKnopf.addThemeVariants(ButtonVariant.PRIMARY);
+        Button abbrechen = new Button("Abbrechen", klick -> {
+            dialog.close();
+            Anzeige.hinweis("Änderung nicht gespeichert. Die Buchung bleibt unverändert.");
+        });
+        dialog.getFooter().add(abbrechen, speichernKnopf);
+        dialog.open();
+    }
+
+    // Schritt 10: Änderung speichern.
     // Bekommt: das neue Zimmer, oder null, wenn das bisherige Zimmer bleiben soll.
     private void speichern(Zimmer neuesZimmer) {
         try {
@@ -160,12 +225,12 @@ public class BuchungAendernView extends VerticalLayout {
             fertig();
         } catch (IllegalStateException fehler) {
             Anzeige.fehler(fehler.getMessage());
-            // E1: Zimmer belegt → vergleichbare freie Zimmer anbieten.
+            // E1: Zimmer belegt → freie Zimmer der gewählten Kategorie anbieten.
             // Hat sich dagegen der Status geändert, die Buchung neu laden.
             Buchung aktuell = service.ladeBuchung(buchung.getBuchungsNr());
             if (service.darfGeaendertWerden(aktuell)) {
-                vergleichbareZimmerZeigen("Das Zimmer ist im neuen Zeitraum belegt. Vergleichbare freie Zimmer: "
-                        + "Ein Klick wählt das Zimmer und speichert die Änderung.");
+                freieZimmerZeigen("Das Zimmer ist im neuen Zeitraum belegt. Freie Zimmer der gewählten Kategorie: "
+                        + "Ein Klick wählt das Zimmer und zeigt den neuen Preis.");
             } else {
                 buchungAuswaehlen(aktuell);
             }
@@ -175,14 +240,16 @@ public class BuchungAendernView extends VerticalLayout {
         }
     }
 
-    // E1 Schritt 7 und 8: vergleichbare freie Zimmer für den neuen Zeitraum zeigen.
-    private void vergleichbareZimmerZeigen(String text) {
+    // Schritt 6 und 7 (und E1): freie Zimmer für neuen Zeitraum, Belegungsart und Klasse zeigen.
+    // Ein Klick auf ein Zimmer öffnet die Zusammenfassung mit dem neuen Preis.
+    private void freieZimmerZeigen(String text) {
         try {
-            List<Zimmer> zimmer = service.findeVergleichbareZimmer(
-                    buchung.getZimmer(), anreise.getValue(), abreise.getValue());
+            List<Zimmer> zimmer = service.findeFreieZimmer(buchung.getBuchungsNr(),
+                    anreise.getValue(), abreise.getValue(), belegungsart.getValue(), zimmerklasse.getValue());
             zeigeZimmerListe(zimmer, text,
-                    "Im neuen Zeitraum ist kein vergleichbares Zimmer frei. Bitte Zeitraum ändern oder abbrechen.",
-                    this::speichern);
+                    "Im neuen Zeitraum ist kein passendes Zimmer frei. "
+                            + "Bitte Zeitraum, Belegungsart oder Klasse ändern oder abbrechen.",
+                    this::bestaetigen);
         } catch (IllegalArgumentException fehler) {
             Anzeige.fehler(fehler.getMessage());
         }
