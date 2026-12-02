@@ -1,0 +1,70 @@
+@startuml PflegePreise
+' UC03 PflegePreise: neuen Nachtpreis festlegen, ein alter Preis endet am Vortag (E1).
+hide footbox
+actor Hotelleitung
+boundary PreisverwaltungView
+boundary PreisAnlegenDialog
+control PreisService
+entity "alt: Preis" as AlterPreis
+entity "neu: Preis" as NeuerPreis
+database "Datenbank" as DB
+
+== 1./2. Preisliste anzeigen ==
+Hotelleitung -> PreisverwaltungView: öffnePreise()
+activate PreisverwaltungView
+PreisverwaltungView -> PreisService: allePreise()
+activate PreisService
+PreisService -> DB: findByZimmerklasseAndBelegungsartOrderByGueltigAbAsc() je Kombination
+DB --> PreisService: preise
+PreisService --> PreisverwaltungView: preise
+deactivate PreisService
+
+== 3. Eintrag wählen und neuen Preis eingeben ==
+Hotelleitung -> PreisverwaltungView: zeileAuswaehlen(preis)
+Hotelleitung -> PreisverwaltungView: neuenPreisFestlegen()
+PreisverwaltungView -> PreisAnlegenDialog: <<create>> open()
+activate PreisAnlegenDialog
+Hotelleitung -> PreisAnlegenDialog: bestaetigen(nachtpreis, gueltigAb)
+
+== 4. Prüfen ==
+PreisAnlegenDialog -> PreisService: pruefeNeuenStart(klasse, art, gueltigAb)
+activate PreisService
+PreisService -> DB: findByZimmerklasseAndBelegungsartOrderByGueltigAbAsc()
+DB --> PreisService: preise
+
+alt Es beginnt schon ein Preis an diesem Tag oder später
+    PreisService --> PreisAnlegenDialog: Fehler
+    Hotelleitung <-- PreisAnlegenDialog: zeigeFehler(), Fenster bleibt offen
+else Starttag ist erlaubt
+    PreisService --> PreisAnlegenDialog: ok
+    deactivate PreisService
+    PreisAnlegenDialog -> PreisService: preisAmTag(klasse, art, gueltigAb)
+    activate PreisService
+    PreisService --> PreisAnlegenDialog: alterPreis oder null
+    deactivate PreisService
+
+    opt Am Starttag gilt noch ein alter Preis (E1)
+        Hotelleitung <-- PreisAnlegenDialog: zeigeRueckfrage("Alter Preis endet am Vortag")
+        Hotelleitung -> PreisAnlegenDialog: bestaetigen()
+    end
+
+    == 5. Speichern ==
+    PreisAnlegenDialog -> PreisService: preisAnlegen(klasse, art, nachtpreis, gueltigAb)
+    activate PreisService
+    PreisService -> PreisService: pruefeEingaben(), pruefeNeuenStart()
+    opt alter Preis vorhanden (E1, Schritt 7)
+        PreisService -> AlterPreis: beenden(gueltigAb − 1 Tag)
+        PreisService -> DB: save(alt)
+    end
+    PreisService -> NeuerPreis: <<create>> (klasse, art, nachtpreis, gueltigAb)
+    PreisService -> DB: save(neu)
+    DB --> PreisService: neu
+    PreisService --> PreisAnlegenDialog: neu
+    deactivate PreisService
+    Hotelleitung <-- PreisAnlegenDialog: zeigeErfolgsmeldung()
+    PreisAnlegenDialog -> PreisverwaltungView: tabelleAktualisieren()
+end
+
+deactivate PreisAnlegenDialog
+deactivate PreisverwaltungView
+@enduml

@@ -5,6 +5,7 @@ import com.hsbi.hotelverwaltung.startseite.MitarbeiterStartView;
 import com.hsbi.hotelverwaltung.domain.BenutzerRepository;
 import com.hsbi.hotelverwaltung.gast.ui.GastAnlegenView;
 import com.hsbi.hotelverwaltung.gast.ui.GastBearbeitenView;
+import com.hsbi.hotelverwaltung.kosten.KostenView;
 import com.hsbi.hotelverwaltung.preis.PreisverwaltungView;
 import com.hsbi.hotelverwaltung.verfuegbarkeit.VerfuegbarkeitView;
 import com.hsbi.hotelverwaltung.zimmer.ZimmerverwaltungView;
@@ -66,7 +67,7 @@ public class MitarbeiterLayout extends AppLayout {
             menue.add(gruppe("Verwaltung",
                     eintrag("Zimmerverwaltung", ZimmerverwaltungView.class),
                     eintrag("Preise", PreisverwaltungView.class),
-                    eintrag("Kosten", null),
+                    eintrag("Kosten", KostenView.class),
                     eintrag("Mitarbeiter & Rollen", null),
                     eintrag("Statistik & Export", null)));
         }

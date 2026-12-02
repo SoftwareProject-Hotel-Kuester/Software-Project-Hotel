@@ -1,0 +1,51 @@
+@startuml AendereZimmer
+' UC02 ÄndereZimmer: Belegungsart oder Klasse eines Zimmers ändern, mit Rückfrage bei künftigen Buchungen (E1, E2).
+hide footbox
+actor Hotelleitung
+boundary ZimmerverwaltungView
+boundary ZimmerBearbeitenDialog
+control ZimmerService
+entity "z: Zimmer" as Zimmer
+database "Datenbank" as DB
+
+Hotelleitung -> ZimmerverwaltungView: zimmerAuswaehlen(z), bearbeiten()
+activate ZimmerverwaltungView
+ZimmerverwaltungView -> ZimmerBearbeitenDialog: <<create>> open()
+activate ZimmerBearbeitenDialog
+Hotelleitung -> ZimmerBearbeitenDialog: bestaetigen(belegungsart, zimmerklasse)
+
+== 6. Künftige Buchungen prüfen ==
+ZimmerBearbeitenDialog -> ZimmerService: kuenftigeBuchungen(zimmerNr)
+activate ZimmerService
+ZimmerService -> DB: findByZimmer(z)
+DB --> ZimmerService: buchungen
+ZimmerService -> ZimmerService: nur GEBUCHT/EINGECHECKT und anstehend
+ZimmerService --> ZimmerBearbeitenDialog: kuenftigeBuchungen
+deactivate ZimmerService
+
+opt Es gibt künftige Buchungen (E1)
+    Hotelleitung <-- ZimmerBearbeitenDialog: zeigeRueckfrage(kuenftigeBuchungen)
+    alt Hotelleitung bricht ab (E2)
+        Hotelleitung -> ZimmerBearbeitenDialog: abbrechen()
+        Hotelleitung <-- ZimmerBearbeitenDialog: Fenster schließt, Zimmer bleibt unverändert
+    else Hotelleitung bestätigt
+        Hotelleitung -> ZimmerBearbeitenDialog: trotzdemAendern()
+    end
+end
+
+== 7. Speichern ==
+ZimmerBearbeitenDialog -> ZimmerService: zimmerAendern(zimmerNr, belegungsart, zimmerklasse)
+activate ZimmerService
+ZimmerService -> DB: findById(zimmerNr)
+DB --> ZimmerService: z
+ZimmerService -> Zimmer: setBelegungsart(), setZimmerklasse()
+ZimmerService -> DB: save(z)
+DB --> ZimmerService: z
+ZimmerService --> ZimmerBearbeitenDialog: z
+deactivate ZimmerService
+Hotelleitung <-- ZimmerBearbeitenDialog: zeigeErfolgsmeldung()
+ZimmerBearbeitenDialog -> ZimmerverwaltungView: tabelleAktualisieren()
+
+deactivate ZimmerBearbeitenDialog
+deactivate ZimmerverwaltungView
+@enduml
