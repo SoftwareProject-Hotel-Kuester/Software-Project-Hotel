@@ -1,5 +1,6 @@
 package com.hsbi.hotelverwaltung.gaesteportal;
 
+import com.hsbi.hotelverwaltung.zimmersuche.ZimmersucheView;
 import com.hsbi.hotelverwaltung.domain.Benutzer;
 import com.hsbi.hotelverwaltung.domain.BenutzerRepository;
 import com.hsbi.hotelverwaltung.startseite.Kachel;
@@ -38,7 +39,7 @@ public class GaesteStartView extends VerticalLayout {
 
         // Ziel null bedeutet: Die Seite gibt es noch nicht, die Kachel wird grau.
         raster.add(
-                new Kachel("Zimmer suchen & buchen", "Freie Zimmer finden und buchen.", null),
+                new Kachel("Zimmer suchen & buchen", "Freie Zimmer finden und buchen.", ZimmersucheView.class),
                 new Kachel("Meine Buchungen", "Ihre Buchungen ansehen.", MeineBuchungenView.class),
                 new Kachel("Zimmerreinigung", "Die Reinigung für Ihren Aufenthalt festlegen.", ZimmerreinigungView.class),
                 new Kachel("Mein Profil", "Name, Adresse, Telefon und Passwort bearbeiten.", null));
