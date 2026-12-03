@@ -8,6 +8,7 @@ import com.hsbi.hotelverwaltung.domain.Benutzer;
 import com.hsbi.hotelverwaltung.domain.BenutzerRepository;
 import com.hsbi.hotelverwaltung.gast.ui.GastAnlegenView;
 import com.hsbi.hotelverwaltung.gast.ui.GastBearbeitenView;
+import com.hsbi.hotelverwaltung.gast.ui.AufenthaltshistorieView;
 import com.hsbi.hotelverwaltung.layout.MitarbeiterLayout;
 import com.hsbi.hotelverwaltung.verfuegbarkeit.VerfuegbarkeitView;
 import com.hsbi.hotelverwaltung.preis.PreisverwaltungView;
@@ -64,6 +65,7 @@ public class MitarbeiterStartView extends VerticalLayout {
                         BuchungStornierenView.class),
                 new Kachel("Gast anlegen", "Ein Gästeprofil neu erfassen.", GastAnlegenView.class),
                 new Kachel("Gast bearbeiten", "Ein Gästeprofil suchen und ändern.", GastBearbeitenView.class),
+                new Kachel("Aufenthaltshistorie", "Frühere Aufenthalte eines Gastes ansehen.", AufenthaltshistorieView.class),
                 new Kachel("Zimmerstatus", "Belegung, Reinigung und Sperren der Zimmer.",
                         ZimmerstatusView.class));
 
