@@ -118,34 +118,32 @@ class AufenthaltServiceTest {
         assertThrows(IllegalArgumentException.class, () -> aufenthaltService.ladeAufenthalte(999999));
     }
 
-    // Welche Aufenthalte sind "aktuell" und werden grün markiert?
+    // Welche Aufenthalte sind "aktuell" und werden grün markiert? Nur eingecheckte.
     @Test
-    void aktuellIstNurEinLaufenderAufenthalt() {
+    void aktuellIstNurEinEingecheckterAufenthalt() {
         Gast gast = testgast("aktuell@uc13-test.de");
         Zimmer zimmer = zimmer101();
         LocalDate heute = LocalDate.now();
 
-        // Läuft gerade: seit gestern, bis übermorgen, gebucht → aktuell.
-        Buchung laufend = new Buchung(gast, zimmer, heute.minusDays(1), heute.plusDays(2), new BigDecimal("200.00"));
-        // Anreise heute → aktuell.
-        Buchung anreiseHeute = new Buchung(gast, zimmer, heute, heute.plusDays(3), new BigDecimal("200.00"));
-        // Abreise heute → NICHT mehr aktuell.
-        Buchung abreiseHeute = new Buchung(gast, zimmer, heute.minusDays(3), heute, new BigDecimal("200.00"));
-        // Liegt in der Zukunft → nicht aktuell.
-        Buchung zukunft = new Buchung(gast, zimmer, heute.plusDays(5), heute.plusDays(7), new BigDecimal("200.00"));
-        // Läuft zeitlich, ist aber storniert → nicht aktuell.
-        Buchung storniert = new Buchung(gast, zimmer, heute.minusDays(1), heute.plusDays(2), new BigDecimal("200.00"));
-        storniert.setStatus(Buchungsstatus.STORNIERT);
-        // Eingecheckt → immer aktuell.
+        // Eingecheckt → aktuell.
         Buchung eingecheckt = new Buchung(gast, zimmer, heute.minusDays(1), heute.plusDays(2), new BigDecimal("200.00"));
         eingecheckt.setStatus(Buchungsstatus.EINGECHECKT);
+        // Anreise heute, aber noch nicht eingecheckt → NICHT aktuell (Gast ist noch nicht da).
+        Buchung nochNichtDa = new Buchung(gast, zimmer, heute, heute.plusDays(3), new BigDecimal("200.00"));
+        // Liegt in der Zukunft → nicht aktuell.
+        Buchung zukunft = new Buchung(gast, zimmer, heute.plusDays(5), heute.plusDays(7), new BigDecimal("200.00"));
+        // Schon ausgecheckt → nicht aktuell.
+        Buchung ausgecheckt = new Buchung(gast, zimmer, heute.minusDays(5), heute.minusDays(2), new BigDecimal("200.00"));
+        ausgecheckt.setStatus(Buchungsstatus.AUSGECHECKT);
+        // Storniert → nicht aktuell.
+        Buchung storniert = new Buchung(gast, zimmer, heute.minusDays(1), heute.plusDays(2), new BigDecimal("200.00"));
+        storniert.setStatus(Buchungsstatus.STORNIERT);
 
-        assertTrue(aufenthaltService.istAktuell(laufend, heute));
-        assertTrue(aufenthaltService.istAktuell(anreiseHeute, heute));
-        assertFalse(aufenthaltService.istAktuell(abreiseHeute, heute));
-        assertFalse(aufenthaltService.istAktuell(zukunft, heute));
-        assertFalse(aufenthaltService.istAktuell(storniert, heute));
-        assertTrue(aufenthaltService.istAktuell(eingecheckt, heute));
+        assertTrue(aufenthaltService.istAktuell(eingecheckt));
+        assertFalse(aufenthaltService.istAktuell(nochNichtDa));
+        assertFalse(aufenthaltService.istAktuell(zukunft));
+        assertFalse(aufenthaltService.istAktuell(ausgecheckt));
+        assertFalse(aufenthaltService.istAktuell(storniert));
     }
 
     // ---------- Hilfsmethoden ----------

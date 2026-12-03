@@ -5,7 +5,6 @@ import com.hsbi.hotelverwaltung.domain.Buchungsstatus;
 import com.hsbi.hotelverwaltung.domain.Gast;
 import org.springframework.stereotype.Service;
 
-import java.time.LocalDate;
 import java.util.List;
 
 // Fachregeln für die Aufenthaltshistorie. Gehört zu UC13 ZeigeAufenthaltshistorie.
@@ -42,18 +41,11 @@ public class AufenthaltService {
     }
 
     // Prüft, ob ein Aufenthalt gerade läuft, damit die Liste ihn grün markieren kann.
-    // Aktuell ist ein Aufenthalt, wenn
-    //   - der Gast eingecheckt ist, oder
-    //   - die Buchung "gebucht" ist und heute zwischen Anreise und Abreise liegt
-    //     (Anreisetag zählt mit, Abreisetag nicht, weil der Gast dann auscheckt).
-    // Stornierte und ausgecheckte Buchungen sind nie aktuell.
-    // Bekommt: die Buchung und das heutige Datum. Gibt zurück: true oder false.
-    public boolean istAktuell(Buchung buchung, LocalDate heute) {
-        if (buchung.getStatus() == Buchungsstatus.EINGECHECKT) {
-            return true;
-        }
-        boolean angereist = !buchung.getAnreise().isAfter(heute);
-        boolean nochNichtAbgereist = buchung.getAbreise().isAfter(heute);
-        return buchung.getStatus() == Buchungsstatus.GEBUCHT && angereist && nochNichtAbgereist;
+    // Aktuell ist ein Aufenthalt nur, wenn der Gast eingecheckt ist (UC22) und noch nicht
+    // ausgecheckt hat (UC23). Eine Buchung, deren Anreise heute ist, zählt erst nach dem
+    // Check-in, denn bis dahin ist der Gast noch nicht im Hotel.
+    // Bekommt: die Buchung. Gibt zurück: true oder false.
+    public boolean istAktuell(Buchung buchung) {
+        return buchung.getStatus() == Buchungsstatus.EINGECHECKT;
     }
 }

@@ -3,6 +3,7 @@ package com.hsbi.hotelverwaltung.gast;
 import com.hsbi.hotelverwaltung.domain.Buchung;
 import com.hsbi.hotelverwaltung.domain.Buchungsstatus;
 import com.hsbi.hotelverwaltung.domain.Gast;
+import com.hsbi.hotelverwaltung.domain.Reinigungsstatus;
 import com.hsbi.hotelverwaltung.domain.Zimmer;
 import com.hsbi.hotelverwaltung.domain.ZimmerRepository;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
@@ -16,7 +17,8 @@ import java.util.Optional;
 // Beispiel-Aufenthalte zum Ausprobieren der Aufenthaltshistorie. Gehört zu UC13.
 // Thomas Becker (aus GastTestdaten) bekommt
 //   - einen früheren Aufenthalt (ausgecheckt) und
-//   - einen AKTUELLEN Aufenthalt (seit gestern, bis übermorgen) → wird in der Liste grün markiert.
+//   - einen AKTUELLEN Aufenthalt (seit gestern eingecheckt, bis übermorgen) → wird in der Liste grün markiert.
+//     Zimmer 102 wird dafür auf "belegt" gesetzt, so wie nach einem echten Check-in (UC22).
 // Anna Schmidt bekommt absichtlich nichts → zeigt den Hinweis "kein Aufenthalt" (E1).
 //
 // @EventListener(ApplicationReadyEvent.class): läuft erst, wenn die App fertig gestartet ist,
@@ -61,8 +63,20 @@ public class AufenthaltTestdaten {
         frueher.setStatus(Buchungsstatus.AUSGECHECKT);
         aufenthaltRepository.save(frueher);
 
-        // Aktueller Aufenthalt: seit gestern, Abreise übermorgen (Status "gebucht", Check-in kommt mit UC22).
-        aufenthaltRepository.save(new Buchung(thomas.get(), zimmer.get(),
-                heute.minusDays(1), heute.plusDays(2), new BigDecimal("240.00")));
+        // Aktueller Aufenthalt: seit gestern eingecheckt, Abreise übermorgen.
+        // Nur wenn das Zimmer nicht gesperrt ist. Ist es noch nicht belegt, wird es belegt
+        // (Check-in geht nur bei gereinigtem Zimmer, deshalb vorher auf "gereinigt").
+        Zimmer z = zimmer.get();
+        if (z.istGesperrt()) {
+            return;
+        }
+        if (!z.istBelegt()) {
+            z.reinigungsstatusAendern(Reinigungsstatus.GEREINIGT);
+            z.einchecken();
+            zimmerRepository.save(z);
+        }
+        Buchung aktuell = new Buchung(thomas.get(), z, heute.minusDays(1), heute.plusDays(2), new BigDecimal("240.00"));
+        aktuell.setStatus(Buchungsstatus.EINGECHECKT);
+        aufenthaltRepository.save(aktuell);
     }
 }

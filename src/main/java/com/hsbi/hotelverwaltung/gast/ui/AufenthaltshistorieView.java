@@ -19,7 +19,6 @@ import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import jakarta.annotation.security.RolesAllowed;
 
-import java.time.LocalDate;
 import java.util.List;
 
 // Seite "Aufenthaltshistorie". Gehört zu UC13 ZeigeAufenthaltshistorie.
@@ -156,12 +155,12 @@ public class AufenthaltshistorieView extends VerticalLayout {
     }
 
     // Farbiges Kennzeichen für die Spalte "Status".
-    // Aktuelle Aufenthalte (siehe AufenthaltService.istAktuell) sind grün und tragen "aktuell" davor.
+    // Aktuelle Aufenthalte (Gast ist eingecheckt) sind grün und tragen "aktuell" davor.
     // Bekommt: die Buchung. Gibt zurück: das Kennzeichen.
     private Span statusKennzeichen(Buchung buchung) {
         String status = buchung.getStatus().getBezeichnung();
         Span kennzeichen;
-        if (aufenthaltService.istAktuell(buchung, LocalDate.now())) {
+        if (aufenthaltService.istAktuell(buchung)) {
             kennzeichen = new Span("aktuell · " + status);
             kennzeichen.getStyle().set("color", "#1b7a3a").set("background-color", "#e3f6e9").set("font-weight", "600");
         } else {
