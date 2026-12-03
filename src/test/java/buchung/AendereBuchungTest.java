@@ -45,6 +45,7 @@ class AendereBuchungTest {
     private ZimmerRepository zimmerRepository;
     private VerfuegbarkeitService verfuegbarkeitService;
     private BuchungsSuche buchungsSuche;
+    private PreisRepository preisRepository;
     private AendereBuchung service;
 
     private Gast gast;
@@ -57,7 +58,7 @@ class AendereBuchungTest {
         zimmerRepository = mock(ZimmerRepository.class);
         verfuegbarkeitService = mock(VerfuegbarkeitService.class);
         buchungsSuche = mock(BuchungsSuche.class);
-        PreisRepository preisRepository = mock(PreisRepository.class);
+        preisRepository = mock(PreisRepository.class);
         service = new AendereBuchung(buchungRepository, zimmerRepository,
                 new PreisService(preisRepository), verfuegbarkeitService, buchungsSuche);
 
@@ -123,6 +124,53 @@ class AendereBuchungTest {
         assertThrows(IllegalArgumentException.class, () -> service.aendereBuchung(1, premium, ANREISE, ABREISE));
         assertEquals(zimmer304, buchung.getZimmer());
         assertEquals(new BigDecimal("200.00"), buchung.getGesamtpreis());
+        verify(buchungRepository, never()).save(any());
+    }
+
+    @Test
+    void wechselVonDoppelStandardZuEinzelEconomyBerechnetPreisDerNeuenKategorie() {
+        Zimmer zimmer101 = new Zimmer(101, 1, Belegungsart.EINZEL, Zimmerklasse.ECONOMY);
+        Preis economyEinzel = new Preis(Zimmerklasse.ECONOMY, Belegungsart.EINZEL, new BigDecimal("60.00"), LocalDate.of(2026, 1, 1));
+        when(preisRepository.findByZimmerklasseAndBelegungsartOrderByGueltigAbAsc(Zimmerklasse.ECONOMY, Belegungsart.EINZEL))
+                .thenReturn(List.of(economyEinzel));
+        when(verfuegbarkeitService.istFrei(zimmer101, ANREISE, ABREISE)).thenReturn(true);
+
+        service.aendereBuchung(1, zimmer101, ANREISE, ABREISE);
+
+        assertEquals(zimmer101, buchung.getZimmer());
+        assertEquals(new BigDecimal("120.00"), buchung.getGesamtpreis());
+    }
+
+    @Test
+    void freieZimmerEinerAnderenKategorieWerdenGefunden() {
+        Zimmer zimmer101 = new Zimmer(101, 1, Belegungsart.EINZEL, Zimmerklasse.ECONOMY);
+        when(verfuegbarkeitService.findeFreieZimmer(ANREISE, ABREISE, Belegungsart.EINZEL, Zimmerklasse.ECONOMY))
+                .thenReturn(List.of(zimmer101));
+
+        List<Zimmer> freie = service.findeFreieZimmer(1, ANREISE, ABREISE, Belegungsart.EINZEL, Zimmerklasse.ECONOMY);
+
+        // Das eigene Zimmer 304 (Doppel/Standard) passt nicht zur Kategorie und fehlt deshalb.
+        assertEquals(List.of(zimmer101), freie);
+    }
+
+    @Test
+    void eigenesZimmerStehtObenWennEsZurKategoriePasst() {
+        Zimmer zimmer305 = new Zimmer(305, 3, Belegungsart.DOPPEL, Zimmerklasse.STANDARD);
+        // Der VerfuegbarkeitService kennt die eigene Buchung nicht und meldet 304 deshalb als belegt.
+        when(verfuegbarkeitService.findeFreieZimmer(ANREISE, ABREISE, Belegungsart.DOPPEL, Zimmerklasse.STANDARD))
+                .thenReturn(List.of(zimmer305));
+
+        List<Zimmer> freie = service.findeFreieZimmer(1, ANREISE, ABREISE, Belegungsart.DOPPEL, Zimmerklasse.STANDARD);
+
+        assertEquals(List.of(zimmer304, zimmer305), freie);
+    }
+
+    @Test
+    void preisvorschauSpeichertNichts() {
+        Preisaufstellung preise = service.berechnePreis(zimmer304, ANREISE, ABREISE.plusDays(1));
+
+        assertEquals(new BigDecimal("320.00"), preise.gesamtpreis());
+        assertEquals(ABREISE, buchung.getAbreise());
         verify(buchungRepository, never()).save(any());
     }
 

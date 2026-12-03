@@ -1,11 +1,13 @@
 package com.hsbi.hotelverwaltung.buchung;
 
+import com.hsbi.hotelverwaltung.domain.Belegungsart;
 import com.hsbi.hotelverwaltung.domain.Buchung;
 import com.hsbi.hotelverwaltung.domain.BuchungRepository;
 import com.hsbi.hotelverwaltung.domain.Buchungsstatus;
 import com.hsbi.hotelverwaltung.domain.Reinigungsstatus;
 import com.hsbi.hotelverwaltung.domain.Zimmer;
 import com.hsbi.hotelverwaltung.domain.ZimmerRepository;
+import com.hsbi.hotelverwaltung.domain.Zimmerklasse;
 import com.hsbi.hotelverwaltung.preis.PreisService;
 import com.hsbi.hotelverwaltung.verfuegbarkeit.VerfuegbarkeitService;
 import org.springframework.stereotype.Service;
@@ -15,9 +17,10 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
-// UC09 ÄndereBuchung: Zeitraum oder Zimmer einer bestehenden Buchung ändern.
-//   Standardablauf: sucheBuchung → ladeBuchung → aendereBuchung
-//   E1 (Zimmer belegt): aendereBuchung meldet einen Fehler, findeVergleichbareZimmer zeigt Alternativen
+// UC09 ÄndereBuchung: Zeitraum, Zimmerkategorie (Belegungsart, Klasse) oder Zimmer einer
+// bestehenden Buchung ändern.
+//   Standardablauf: sucheBuchung → ladeBuchung → findeFreieZimmer → berechnePreis → aendereBuchung
+//   E1 (Zimmer belegt): aendereBuchung meldet einen Fehler, findeFreieZimmer zeigt Alternativen
 //   E2 (Zimmerwechsel wegen Defekt): findeErsatzzimmerWegenDefekt → wechsleZimmerWegenDefekt
 // Ablauf: View → AendereBuchung → Services/Repositories → Datenbank.
 //
@@ -81,7 +84,7 @@ public class AendereBuchung {
 	//   Ändert sich der Nachtpreis im Zeitraum, zeigt die Maske jede Nacht einzeln (UC05 E1).
 	// Wirft
 	// - eine IllegalStateException, wenn die Buchung nicht "gebucht" ist oder das Zimmer
-	//   im neuen Zeitraum belegt ist (E1). Die Oberfläche ruft dann findeVergleichbareZimmer(...) auf.
+	//   im neuen Zeitraum belegt ist (E1). Die Oberfläche ruft dann findeFreieZimmer(...) auf.
 	// - eine IllegalArgumentException, wenn der Zeitraum ungültig ist oder kein Preis
 	//   hinterlegt ist (UC05 E2). Die Buchung bleibt dann unverändert.
 	@Transactional
@@ -117,13 +120,37 @@ public class AendereBuchung {
 		return new BuchungMitPreisen(buchungRepository.save(buchung), preise);
 	}
 
-	// E1 Schritt 7: Vergleichbare freie Zimmer zeigen, wenn das gewünschte Zimmer belegt ist.
-	// "Vergleichbar" heißt: gleiche Belegungsart und gleiche Zimmerklasse.
-	// Bekommt: das gewünschte Zimmer und den neuen Zeitraum.
-	// Gibt zurück: die freien Alternativen (leer, wenn keine frei ist).
-	public List<Zimmer> findeVergleichbareZimmer(Zimmer gewuenschtesZimmer, LocalDate anreise, LocalDate abreise) {
-		return verfuegbarkeitService.findeFreieZimmer(
-				anreise, abreise, gewuenschtesZimmer.getBelegungsart(), gewuenschtesZimmer.getZimmerklasse());
+	// Schritt 6: Freie Zimmer für den neuen Zeitraum und die gewünschte Kategorie suchen (PrüfeVerfügbarkeit).
+	// Belegungsart und Klasse dürfen sich ändern, z. B. von Einzel- zu Doppelzimmer
+	// oder von Premium zu Economy. Der Preis wird dann nach der neuen Kategorie berechnet.
+	// Das eigene Zimmer der Buchung steht oben, wenn es zur Kategorie passt und im
+	// neuen Zeitraum frei ist (die Buchung blockiert sich dabei nicht selbst).
+	// Bekommt: Buchungsnummer, neuen Zeitraum, Belegungsart und Klasse (null = alle).
+	// Gibt zurück: die freien Zimmer (leer, wenn keins frei ist: E1).
+	public List<Zimmer> findeFreieZimmer(Integer buchungsNr, LocalDate anreise, LocalDate abreise,
+										 Belegungsart belegungsart, Zimmerklasse zimmerklasse) {
+		Buchung buchung = buchungsSuche.lade(buchungsNr);
+		List<Zimmer> freie = new ArrayList<>(
+				verfuegbarkeitService.findeFreieZimmer(anreise, abreise, belegungsart, zimmerklasse));
+
+		Zimmer eigenes = buchung.getZimmer();
+		freie.removeIf(zimmer -> zimmer.getZimmerNr() == eigenes.getZimmerNr());
+		boolean passtZurKategorie = (belegungsart == null || eigenes.getBelegungsart() == belegungsart)
+				&& (zimmerklasse == null || eigenes.getZimmerklasse() == zimmerklasse);
+		if (passtZurKategorie && istFreiFuerDieseBuchung(eigenes, anreise, abreise, buchung)) {
+			freie.addFirst(eigenes);
+		}
+		return freie;
+	}
+
+	// Schritt 8: Preis für ein Zimmer und einen Zeitraum berechnen, OHNE zu speichern (BerechnePreis).
+	// Die Maske zeigt damit alten und neuen Gesamtpreis, bevor der Mitarbeiter bestätigt.
+	// Bekommt: das Zimmer und den Zeitraum.
+	// Gibt zurück: die Preisaufstellung.
+	// Wirft eine IllegalArgumentException, wenn kein Preis hinterlegt ist (UC05 E2).
+	public Preisaufstellung berechnePreis(Zimmer zimmer, LocalDate anreise, LocalDate abreise) {
+		pruefeZeitraum(anreise, abreise);
+		return Preisaufstellung.berechne(preisService, zimmer, anreise, abreise);
 	}
 
 	// E2 Schritt 6: Ersatzzimmer für den restlichen Aufenthalt suchen, wenn das Zimmer defekt ist.
