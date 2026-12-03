@@ -1,5 +1,8 @@
 package com.hsbi.hotelverwaltung.layout;
 
+import com.hsbi.hotelverwaltung.buchung.ui.BuchungAendernView;
+import com.hsbi.hotelverwaltung.buchung.ui.BuchungErfassenView;
+import com.hsbi.hotelverwaltung.buchung.ui.BuchungStornierenView;
 import com.hsbi.hotelverwaltung.belegung.BelegungsuebersichtView;
 import com.hsbi.hotelverwaltung.startseite.MitarbeiterStartView;
 import com.hsbi.hotelverwaltung.domain.BenutzerRepository;
@@ -48,8 +51,9 @@ public class MitarbeiterLayout extends AppLayout {
 
         menue.add(gruppe("Buchungen",
                 eintrag("Verfügbarkeit prüfen", VerfuegbarkeitView.class),
-                eintrag("Neue Buchung", null),
-                eintrag("Buchungen", null),
+                eintrag("Neue Buchung", BuchungErfassenView.class),
+                eintrag("Buchung ändern", BuchungAendernView.class),
+                eintrag("Buchung stornieren", BuchungStornierenView.class),
                 eintrag("Belegungsübersicht", BelegungsuebersichtView.class)));
 
         menue.add(gruppe("Gäste",
