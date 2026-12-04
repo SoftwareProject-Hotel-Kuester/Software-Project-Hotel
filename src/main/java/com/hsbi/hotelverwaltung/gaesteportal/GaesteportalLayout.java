@@ -3,6 +3,7 @@ package com.hsbi.hotelverwaltung.gaesteportal;
 import com.hsbi.hotelverwaltung.domain.BenutzerRepository;
 import com.hsbi.hotelverwaltung.layout.Kopfzeile;
 import com.hsbi.hotelverwaltung.zimmerstatus.ui.ZimmerreinigungView;
+import com.hsbi.hotelverwaltung.zimmersuche.ZimmersucheView;
 import com.vaadin.flow.component.applayout.AppLayout;
 import com.vaadin.flow.component.applayout.DrawerToggle;
 import com.vaadin.flow.component.html.Anchor;
@@ -24,7 +25,7 @@ import com.vaadin.flow.spring.security.AuthenticationContext;
 public class GaesteportalLayout extends AppLayout {
 
     // Adressen der Seiten. TODO: an die echten Seiten anpassen, sobald es sie gibt.
-    static final String ROUTE_ZIMMERSUCHE = "zimmersuche";   // UC16, Gruppe 2
+    static final String ROUTE_ZIMMERSUCHE = "zimmersuche";   // UC16 (Seite: ZimmersucheView)
     static final String ROUTE_PROFIL = "profil";             // UC21, Gästeportal
 
     // Spring übergibt AuthenticationContext und BenutzerRepository automatisch.
@@ -33,8 +34,8 @@ public class GaesteportalLayout extends AppLayout {
     public GaesteportalLayout(AuthenticationContext authContext,
                               BenutzerRepository benutzerRepository) {
 
-        // Zimmersuche und Profil gibt es noch nicht, deshalb normale Links über die Adresse.
-        Anchor zimmersuche = new Anchor(ROUTE_ZIMMERSUCHE, "Zimmersuche");
+        // Das Profil gibt es noch nicht, deshalb ein normaler Link über die Adresse.
+        RouterLink zimmersuche = new RouterLink("Zimmersuche", ZimmersucheView.class); // UC16
         RouterLink meineBuchungen = new RouterLink("Meine Buchungen", MeineBuchungenView.class);
         Anchor profil = new Anchor(ROUTE_PROFIL, "Profil");
         RouterLink startseite = new RouterLink("Startseite", GaesteStartView.class);
