@@ -89,6 +89,26 @@ public class MailService {
         senden(an, "Ihre Buchung Nr. " + buchungsNr + " im Hotel Sparrenhof", text);
     }
 
+    // UC21 E1: Link an die NEUE Adresse, wenn ein Gast im Gästeportal seine E-Mail ändert.
+    // Erst mit dem Klick auf den Link gilt die neue Adresse als Anmeldename.
+    public void sendeEmailAenderungsLink(String an, String vorname, String link) {
+        String text = """
+                Guten Tag %s,
+
+                Sie möchten Ihre E-Mail-Adresse im Gästeportal des Hotel Sparrenhof ändern.
+                Bitte bestätigen Sie die neue Adresse über diesen Link:
+
+                %s
+
+                Der Link ist 24 Stunden gültig. Bis dahin melden Sie sich weiter mit
+                Ihrer bisherigen Adresse an. Wenn Sie das nicht waren, können Sie
+                diese Nachricht ignorieren.
+
+                Ihr Hotel Sparrenhof
+                """.formatted(vorname, link);
+        senden(an, "Bitte bestätigen Sie Ihre neue E-Mail-Adresse", text);
+    }
+
     // UC19: Bestätigung, nachdem ein Gast den Zeitraum seiner Buchung geändert hat.
     public void sendeAenderungsbestaetigung(String an, String vorname, int buchungsNr, int zimmerNr,
                                             String zeitraum, String gesamtpreis) {

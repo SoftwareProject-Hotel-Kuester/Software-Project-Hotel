@@ -7,7 +7,6 @@ import com.hsbi.hotelverwaltung.zimmersuche.ZimmersucheView;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.applayout.AppLayout;
 import com.vaadin.flow.component.applayout.DrawerToggle;
-import com.vaadin.flow.component.html.Anchor;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.router.BeforeEnterEvent;
 import com.vaadin.flow.router.BeforeEnterObserver;
@@ -30,9 +29,9 @@ import com.vaadin.flow.spring.security.AuthenticationContext;
 @AnonymousAllowed
 public class GaesteportalLayout extends AppLayout implements BeforeEnterObserver {
 
-    // Adressen der Seiten. TODO: an die echten Seiten anpassen, sobald es sie gibt.
+    // Adressen der Seiten, z. B. für Buttons, die dorthin wechseln.
     static final String ROUTE_ZIMMERSUCHE = "zimmersuche";   // UC16 (Seite: ZimmersucheView)
-    static final String ROUTE_PROFIL = "profil";             // UC21, Gästeportal
+    static final String ROUTE_PROFIL = "profil";             // UC21 (Seite: ProfilView)
 
     // transient, weil AuthenticationContext nicht serialisierbar ist (wie in Kopfzeile).
     private final transient AuthenticationContext authContext;
@@ -44,10 +43,9 @@ public class GaesteportalLayout extends AppLayout implements BeforeEnterObserver
                               BenutzerRepository benutzerRepository) {
         this.authContext = authContext;
 
-        // Das Profil gibt es noch nicht, deshalb ein normaler Link über die Adresse.
         RouterLink zimmersuche = new RouterLink("Zimmersuche", ZimmersucheView.class); // UC16
         RouterLink meineBuchungen = new RouterLink("Meine Buchungen", MeineBuchungenView.class);
-        Anchor profil = new Anchor(ROUTE_PROFIL, "Profil");
+        RouterLink profil = new RouterLink("Profil", ProfilView.class);                 // UC21
         RouterLink startseite = new RouterLink("Startseite", GaesteStartView.class);
         RouterLink zimmerreinigung = new RouterLink("Zimmerreinigung", ZimmerreinigungView.class); // UC07
 
