@@ -1,11 +1,15 @@
 package com.hsbi.hotelverwaltung.gaesteportal;
 
+import com.hsbi.hotelverwaltung.buchung.BucheZimmerAlsMitarbeiter;
+import com.hsbi.hotelverwaltung.buchung.BuchungMitPreisen;
+import com.hsbi.hotelverwaltung.buchung.Preisaufstellung;
 import com.hsbi.hotelverwaltung.domain.Belegungsart;
 import com.hsbi.hotelverwaltung.domain.Buchung;
 import com.hsbi.hotelverwaltung.domain.BuchungRepository;
 import com.hsbi.hotelverwaltung.domain.Buchungsstatus;
 import com.hsbi.hotelverwaltung.domain.Gast;
 import com.hsbi.hotelverwaltung.domain.Zimmer;
+import com.hsbi.hotelverwaltung.domain.ZimmerRepository;
 import com.hsbi.hotelverwaltung.domain.Zimmerklasse;
 import com.hsbi.hotelverwaltung.mail.MailService;
 import org.junit.jupiter.api.BeforeEach;
@@ -23,17 +27,20 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-// Tests für GaesteportalService. Gehört zu UC18 ZeigeEigeneBuchungen und UC20 StorniereEigeneBuchung.
-// Prüft: Sortierung der Buchungen, Zugriff nur auf eigene Buchungen, Stornieren.
+// Tests für GaesteportalService. Gehört zu UC17 BucheZimmerAlsGast, UC18 ZeigeEigeneBuchungen
+// und UC20 StorniereEigeneBuchung.
+// Prüft: Buchen, Sortierung der Buchungen, Zugriff nur auf eigene Buchungen, Stornieren.
 //
 // Diese Tests laufen ohne Datenbank und ohne Docker:
-// Statt des echten BuchungRepository und MailService nutzen wir "Mocks" (Attrappen) von Mockito.
+// Statt der echten Repositories und Services nutzen wir "Mocks" (Attrappen) von Mockito.
 // mock(...) erzeugt die Attrappe, when(...).thenReturn(...) legt fest, was sie zurückgibt.
 // verify(...) prüft danach, ob eine Methode der Attrappe aufgerufen wurde.
 class GaesteportalServiceTest {
@@ -43,6 +50,8 @@ class GaesteportalServiceTest {
 
     private BuchungRepository buchungRepository;
     private MailService mailService;
+    private ZimmerRepository zimmerRepository;
+    private BucheZimmerAlsMitarbeiter bucheZimmer;
     private GaesteportalService service;
     private Gast max;
     private Gast erika;
@@ -53,7 +62,9 @@ class GaesteportalServiceTest {
     void setUp() {
         buchungRepository = mock(BuchungRepository.class);
         mailService = mock(MailService.class);
-        service = new GaesteportalService(buchungRepository, mailService);
+        zimmerRepository = mock(ZimmerRepository.class);
+        bucheZimmer = mock(BucheZimmerAlsMitarbeiter.class);
+        service = new GaesteportalService(buchungRepository, mailService, zimmerRepository, bucheZimmer);
 
         max = testGast(1, "max@example.com");
         erika = testGast(2, "erika@example.com");
@@ -188,6 +199,66 @@ class GaesteportalServiceTest {
 
         assertEquals(Buchungsstatus.STORNIERT, buchung.getStatus());
         assertThrows(IllegalStateException.class, () -> buchung.stornieren());
+    }
+
+    // UC17: Die Vorschau kommt aus UC08 (BucheZimmerAlsMitarbeiter) und wird nicht gespeichert.
+    @Test
+    void buchungsvorschauWirdErstellt() {
+        BuchungMitPreisen vorschau = testVorschau(HEUTE.plusDays(5), HEUTE.plusDays(7));
+        when(zimmerRepository.findById(202)).thenReturn(Optional.of(zimmer));
+        when(bucheZimmer.erstelleBuchungsvorschau(max, zimmer, HEUTE.plusDays(5), HEUTE.plusDays(7)))
+                .thenReturn(vorschau);
+
+        assertSame(vorschau, service.buchungsvorschau(max, 202, HEUTE.plusDays(5), HEUTE.plusDays(7), HEUTE));
+        verify(buchungRepository, never()).save(any());
+    }
+
+    // UC17: Ein Zimmer, das es nicht gibt (z. B. Adresse von Hand geändert), führt zu einem Fehler.
+    @Test
+    void unbekanntesZimmerKannNichtGebuchtWerden() {
+        when(zimmerRepository.findById(999)).thenReturn(Optional.empty());
+
+        assertThrows(IllegalArgumentException.class,
+                () -> service.buchungsvorschau(max, 999, HEUTE.plusDays(5), HEUTE.plusDays(7), HEUTE));
+    }
+
+    // UC17: Eine Anreise in der Vergangenheit kann man nicht buchen.
+    @Test
+    void anreiseInDerVergangenheitKannNichtGebuchtWerden() {
+        when(zimmerRepository.findById(202)).thenReturn(Optional.of(zimmer));
+
+        assertThrows(IllegalArgumentException.class,
+                () -> service.buchungsvorschau(max, 202, HEUTE.minusDays(1), HEUTE.plusDays(2), HEUTE));
+        verifyNoInteractions(bucheZimmer);
+    }
+
+    // UC17 Schritt 4 bis 6: Buchung wird gespeichert und per E-Mail bestätigt.
+    @Test
+    void zimmerBuchenSpeichertUndSchicktMail() {
+        BuchungMitPreisen vorschau = testVorschau(HEUTE.plusDays(5), HEUTE.plusDays(7));
+        Buchung gespeichert = testBuchung(12, max, HEUTE.plusDays(5), HEUTE.plusDays(7));
+        when(bucheZimmer.buchungSpeichern(vorschau)).thenReturn(gespeichert);
+
+        assertSame(gespeichert, service.zimmerBuchen(vorschau));
+        verify(mailService).sendeBuchungsbestaetigung(eq("max@example.com"), eq("Test"), eq(12), eq(202),
+                eq("06.06.2027 bis 08.06.2027"), anyString());
+    }
+
+    // UC17 E2: Das Zimmer wurde inzwischen vergeben. Dann gibt es einen Fehler und keine Mail.
+    @Test
+    void vergebenesZimmerWirdNichtGebucht() {
+        BuchungMitPreisen vorschau = testVorschau(HEUTE.plusDays(5), HEUTE.plusDays(7));
+        when(bucheZimmer.buchungSpeichern(vorschau))
+                .thenThrow(new IllegalStateException("Zimmer 202 ist inzwischen nicht mehr frei."));
+
+        assertThrows(IllegalStateException.class, () -> service.zimmerBuchen(vorschau));
+        verifyNoInteractions(mailService);
+    }
+
+    // Hilfsmethode: ungespeicherte Buchung von Max mit Preisaufstellung, wie sie UC08 liefert.
+    private BuchungMitPreisen testVorschau(LocalDate anreise, LocalDate abreise) {
+        Buchung buchung = new Buchung(max, zimmer, anreise, abreise, null);
+        return new BuchungMitPreisen(buchung, new Preisaufstellung(List.of(), new BigDecimal("240.00")));
     }
 
     // Hilfsmethode: Gast mit fester Nummer erzeugen.
