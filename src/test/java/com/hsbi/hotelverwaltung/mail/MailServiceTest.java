@@ -56,6 +56,18 @@ class MailServiceTest {
         assertTrue(mail.getText().contains("360,00 €"));
     }
 
+    // UC19: Die Änderungsbestätigung nennt den neuen Zeitraum und den neuen Preis.
+    @Test
+    void aenderungsbestaetigungEnthaeltNeuenZeitraumUndPreis() {
+        mailService.sendeAenderungsbestaetigung("max@example.com", "Max", 7, 202,
+                "20.06.2027 bis 23.06.2027", "360,00 €");
+
+        SimpleMailMessage mail = gesendeteMail();
+        assertArrayEquals(new String[]{"max@example.com"}, mail.getTo());
+        assertTrue(mail.getText().contains("20.06.2027 bis 23.06.2027"));
+        assertTrue(mail.getText().contains("360,00 €"));
+    }
+
     // UC20: Die Stornobestätigung nennt Buchungsnummer und Zeitraum.
     @Test
     void stornobestaetigungEnthaeltBuchungsnummerUndZeitraum() {
