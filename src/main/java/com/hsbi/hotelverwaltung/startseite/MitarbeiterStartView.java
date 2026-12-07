@@ -8,6 +8,7 @@ import com.hsbi.hotelverwaltung.domain.Benutzer;
 import com.hsbi.hotelverwaltung.domain.BenutzerRepository;
 import com.hsbi.hotelverwaltung.gast.ui.GastAnlegenView;
 import com.hsbi.hotelverwaltung.gast.ui.GastBearbeitenView;
+import com.hsbi.hotelverwaltung.kosten.KostenView;
 import com.hsbi.hotelverwaltung.gast.ui.AufenthaltshistorieView;
 import com.hsbi.hotelverwaltung.layout.MitarbeiterLayout;
 import com.hsbi.hotelverwaltung.verfuegbarkeit.VerfuegbarkeitView;
@@ -74,6 +75,8 @@ public class MitarbeiterStartView extends VerticalLayout {
                     ZimmerverwaltungView.class));
             raster.add(new Kachel("Preise", "Nachtpreise je Klasse und Belegungsart pflegen.",
                     PreisverwaltungView.class));
+            raster.add(new Kachel("Kosten", "Kosten für einen Zeitraum berechnen und erfassen.",
+                    KostenView.class));
         }
 
         add(new H2("Willkommen, " + vorname + "!"), new Paragraph(heute), raster);
