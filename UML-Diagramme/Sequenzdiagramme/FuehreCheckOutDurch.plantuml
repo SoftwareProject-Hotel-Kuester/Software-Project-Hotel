@@ -1,0 +1,78 @@
+@startuml FuehreCheckOutDurch
+hide footbox
+actor Mitarbeiter
+boundary CheckoutView
+boundary CheckoutDialog
+control CheckoutService
+control PreisService
+entity "b: Buchung" as Buchung
+entity "z: Zimmer" as Zimmer
+database "Datenbank" as DB
+
+== 1.-2. Eingecheckte Gäste anzeigen ==
+Mitarbeiter -> CheckoutView: öffneCheckout()
+activate CheckoutView
+CheckoutView -> CheckoutService: ladeEingecheckte()
+activate CheckoutService
+CheckoutService -> DB: Buchungen "eingecheckt", nach Abreise sortiert
+activate DB
+DB --> CheckoutService: eingecheckte
+deactivate DB
+CheckoutService --> CheckoutView: eingecheckte
+deactivate CheckoutService
+Mitarbeiter <-- CheckoutView: zeigeAbreiseliste()
+note right of CheckoutView: gegliedert in\nÜberfällig / Heute / Später
+
+== 3.-4. Gast wählen, Aufenthaltsübersicht ==
+Mitarbeiter -> CheckoutView: gastAuswaehlen(b)
+CheckoutView -> CheckoutService: ladeBuchung(buchungsNr), reistFrueherAb(b, heute)
+CheckoutService --> CheckoutView: b, frueher
+CheckoutView -> CheckoutDialog: <<create>> (b, frueher)
+activate CheckoutDialog
+Mitarbeiter <-- CheckoutDialog: zeigeUebersicht(Zeitraum, Zimmer, Gesamtpreis)
+
+alt Abreise heute oder überfällig
+    == 5.-6. Check-out bestätigen ==
+    Mitarbeiter -> CheckoutDialog: auschecken()
+    CheckoutDialog --> CheckoutView: auschecken(b, verkuerzen = false)
+    deactivate CheckoutDialog
+else Gast reist früher ab (E1)
+    activate CheckoutDialog
+    Mitarbeiter <-- CheckoutDialog: frageVerkuerzen(gebuchteAbreise)
+    == E1 5.-6. Verkürzung bestätigen, Preis neu berechnen ==
+    Mitarbeiter -> CheckoutDialog: aufenthaltVerkuerzen()
+    CheckoutDialog -> CheckoutService: berechneVerkuerztenPreis(b, heute)
+    activate CheckoutService
+    CheckoutService -> PreisService: berechnePreis(z, anreise, heute)
+    activate PreisService
+    PreisService --> CheckoutService: neuerPreis
+    deactivate PreisService
+    CheckoutService --> CheckoutDialog: neuerPreis
+    deactivate CheckoutService
+    Mitarbeiter <-- CheckoutDialog: zeigeUebersicht(Abreise heute, neuerPreis)
+    note right of Mitarbeiter: noch nichts gespeichert
+    Mitarbeiter -> CheckoutDialog: auschecken()
+    CheckoutDialog --> CheckoutView: auschecken(b, verkuerzen = true)
+    deactivate CheckoutDialog
+end
+
+CheckoutView -> CheckoutService: auschecken(buchungsNr, verkuerzen, heute)
+activate CheckoutService
+opt verkuerzen (E1)
+    CheckoutService -> PreisService: berechnePreis(z, anreise, heute)
+    PreisService --> CheckoutService: neuerPreis
+    CheckoutService -> Buchung: setGesamtpreis(neuerPreis), setAbreise(heute)
+end
+CheckoutService -> Buchung: auschecken()
+note right: "eingecheckt" → "ausgecheckt"
+opt kein anderer eingecheckter Gast im Zimmer
+    CheckoutService -> Zimmer: auschecken()
+    note right: "belegt" → "nicht belegt"\n+ "zu reinigen"
+end
+CheckoutService -> DB: save(z), save(b)
+CheckoutService --> CheckoutView: b
+deactivate CheckoutService
+Mitarbeiter <-- CheckoutView: zeigeErfolg(zimmerNr)
+
+deactivate CheckoutView
+@enduml
