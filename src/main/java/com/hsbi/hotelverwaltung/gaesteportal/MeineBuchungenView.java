@@ -20,7 +20,7 @@ import java.util.Optional;
 
 // Seite "Meine Buchungen" (UC18 ZeigeEigeneBuchungen).
 // Der Gast sieht seine Buchungen mit Zeitraum, Zimmer, Preis und Status.
-// Ein Klick auf eine Zeile öffnet die Details. Dort kann er stornieren (UC20).
+// Ein Klick auf eine Zeile öffnet die Details. Dort kann er ändern (UC19) oder stornieren (UC20).
 //
 // @Route: Die Seite ist unter http://localhost:8080/meine-buchungen erreichbar.
 //   layout = GaesteportalLayout.class: Die Seite erscheint im Rahmen des Gästeportals
@@ -90,11 +90,15 @@ public class MeineBuchungenView extends VerticalLayout {
 
         // UC18 Schritt 4: Klick auf eine Zeile öffnet die Details.
         // Die Buchung wird dafür über den Service neu geladen. Der prüft, ob sie dem Gast gehört.
-        // Dem Dialog geben wir mit, was beim Stornieren passieren soll: die Methode storniere(...).
+        // Dem Dialog geben wir mit, was beim Ändern (UC19) und beim Stornieren (UC20) passieren soll.
+        // Nach dem Ändern lädt die Tabelle neu, damit der neue Zeitraum sofort zu sehen ist.
         tabelle.addItemClickListener(klick -> {
             try {
                 Buchung buchung = gaesteportalService.eigeneBuchung(gast, klick.getItem().getBuchungsNr());
-                new BuchungDetailsDialog(buchung, () -> storniere(gast, buchung, tabelle)).open();
+                Runnable tabelleNeuLaden = () -> tabelle.setItems(gaesteportalService.eigeneBuchungen(gast, LocalDate.now()));
+                new BuchungDetailsDialog(buchung,
+                        () -> new AendernDialog(gast, buchung, gaesteportalService, tabelleNeuLaden).open(),
+                        () -> storniere(gast, buchung, tabelle)).open();
             } catch (BuchungNichtGefundenException fehler) {
                 Notification.show(fehler.getMessage());
             }

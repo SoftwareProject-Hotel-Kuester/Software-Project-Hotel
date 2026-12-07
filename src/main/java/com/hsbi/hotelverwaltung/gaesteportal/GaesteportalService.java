@@ -1,7 +1,9 @@
 package com.hsbi.hotelverwaltung.gaesteportal;
 
+import com.hsbi.hotelverwaltung.buchung.AendereBuchung;
 import com.hsbi.hotelverwaltung.buchung.BucheZimmerAlsMitarbeiter;
 import com.hsbi.hotelverwaltung.buchung.BuchungMitPreisen;
+import com.hsbi.hotelverwaltung.buchung.Preisaufstellung;
 import com.hsbi.hotelverwaltung.domain.Buchung;
 import com.hsbi.hotelverwaltung.domain.BuchungRepository;
 import com.hsbi.hotelverwaltung.domain.Gast;
@@ -16,7 +18,8 @@ import java.util.Comparator;
 import java.util.List;
 
 // Fachlogik des Gästeportals (UC17 bis UC21).
-// Aktuell: UC17 BucheZimmerAlsGast, UC18 ZeigeEigeneBuchungen und UC20 StorniereEigeneBuchung.
+// Aktuell: UC17 BucheZimmerAlsGast, UC18 ZeigeEigeneBuchungen, UC19 ÄndereEigeneBuchung
+// und UC20 StorniereEigeneBuchung.
 // Ablauf: View → GaesteportalService → BuchungRepository → Datenbank.
 // Die View spricht nie direkt mit der Datenbank.
 //
@@ -39,15 +42,21 @@ public class GaesteportalService {
     // und schreiben die Logik nicht ein zweites Mal.
     private final BucheZimmerAlsMitarbeiter bucheZimmer;
 
+    // UC09 aus dem Team: Verfügbarkeit im neuen Zeitraum prüfen, Preis neu berechnen und speichern.
+    // Auch das läuft für Gast und Mitarbeiter gleich ab (UC19).
+    private final AendereBuchung aendereBuchung;
+
     // Konstruktor: Spring übergibt alle Objekte automatisch.
-    // Bekommt: BuchungRepository, MailService, ZimmerRepository und BucheZimmerAlsMitarbeiter.
-    // Gibt nichts zurück.
+    // Bekommt: BuchungRepository, MailService, ZimmerRepository, BucheZimmerAlsMitarbeiter
+    // und AendereBuchung. Gibt nichts zurück.
     public GaesteportalService(BuchungRepository buchungRepository, MailService mailService,
-                               ZimmerRepository zimmerRepository, BucheZimmerAlsMitarbeiter bucheZimmer) {
+                               ZimmerRepository zimmerRepository, BucheZimmerAlsMitarbeiter bucheZimmer,
+                               AendereBuchung aendereBuchung) {
         this.buchungRepository = buchungRepository;
         this.mailService = mailService;
         this.zimmerRepository = zimmerRepository;
         this.bucheZimmer = bucheZimmer;
+        this.aendereBuchung = aendereBuchung;
     }
 
     // UC17 Schritt 2: Zusammenfassung vorbereiten, bevor der Gast verbindlich bucht.
@@ -128,6 +137,81 @@ public class GaesteportalService {
 
         if (buchung == null || !buchung.getGast().istDerselbeWie(gast)) {
             throw new BuchungNichtGefundenException(buchungsNr);
+        }
+        return buchung;
+    }
+
+    // UC19 Schritt 4 und 5: Neuen Zeitraum prüfen und den Preis neu berechnen, OHNE zu speichern.
+    // Die Zusammenfassung zeigt damit den neuen Gesamtpreis, bevor der Gast bestätigt.
+    // Bekommt: den angemeldeten Gast, die Buchungsnummer, neue Anreise, neue Abreise und das heutige Datum.
+    // Gibt zurück: die Preisaufstellung für den neuen Zeitraum.
+    // Wirft
+    // - eine BuchungNichtGefundenException, wenn die Buchung nicht dem Gast gehört,
+    // - eine IllegalStateException, wenn die Buchung nicht mehr geändert werden darf
+    //   oder das Zimmer im neuen Zeitraum nicht frei ist (E1),
+    // - eine IllegalArgumentException, wenn der neue Zeitraum ungültig ist oder kein Preis hinterlegt ist.
+    public Preisaufstellung aenderungPruefen(Gast gast, Integer buchungsNr, LocalDate neueAnreise,
+                                             LocalDate neueAbreise, LocalDate heute) {
+        Buchung buchung = pruefeAenderung(gast, buchungsNr, neueAnreise, neueAbreise, heute);
+        Zimmer zimmer = buchung.getZimmer();
+
+        // Schritt 4: Ist das gebuchte Zimmer im neuen Zeitraum frei?
+        // findeFreieZimmer(...) aus UC09 zählt die eigene Buchung dabei nicht mit.
+        // Wir suchen nur nach Zimmern derselben Art und Klasse und schauen, ob unseres dabei ist.
+        List<Zimmer> freieZimmer = aendereBuchung.findeFreieZimmer(buchungsNr, neueAnreise, neueAbreise,
+                zimmer.getBelegungsart(), zimmer.getZimmerklasse());
+        boolean frei = false;
+        for (Zimmer freiesZimmer : freieZimmer) {
+            if (freiesZimmer.getZimmerNr() == zimmer.getZimmerNr()) {
+                frei = true;
+            }
+        }
+        if (!frei) {
+            // UC19 E1: Der Gast wählt einen anderen Zeitraum oder lässt die Buchung unverändert.
+            throw new IllegalStateException("Zimmer " + zimmer.getZimmerNr()
+                    + " ist im neuen Zeitraum leider nicht frei. Bitte wähle einen anderen Zeitraum.");
+        }
+
+        // Schritt 5: Gesamtpreis für den neuen Zeitraum berechnen (UC05).
+        return aendereBuchung.berechnePreis(zimmer, neueAnreise, neueAbreise);
+    }
+
+    // UC19 Schritt 6 und 7: Der Gast hat bestätigt, die Änderung wird gespeichert.
+    // aendereBuchung(...) aus UC09 prüft noch einmal, ob das Zimmer frei ist, berechnet den Preis
+    // neu und speichert. Zwischen Zusammenfassung und Klick kann ja jemand anderes gebucht haben.
+    // Bekommt: wie aenderungPruefen(...).
+    // Gibt zurück: die geänderte Buchung.
+    // Wirft dieselben Fehler wie aenderungPruefen(...). Dann bleibt die Buchung unverändert
+    // und es wird keine Mail verschickt.
+    public Buchung aenderungSpeichern(Gast gast, Integer buchungsNr, LocalDate neueAnreise,
+                                      LocalDate neueAbreise, LocalDate heute) {
+        pruefeAenderung(gast, buchungsNr, neueAnreise, neueAbreise, heute);
+
+        // null = das bisherige Zimmer behalten. Der Gast ändert nur den Zeitraum.
+        Buchung buchung = aendereBuchung.aendereBuchung(buchungsNr, null, neueAnreise, neueAbreise).buchung();
+
+        // Schritt 7: Bestätigung per E-Mail an den Gast.
+        mailService.sendeAenderungsbestaetigung(gast.getEmail(), gast.getVorname(),
+                buchung.getBuchungsNr(), buchung.getZimmer().getZimmerNr(), zeitraum(buchung),
+                DatumUndPreisFormat.preis(buchung.getGesamtpreis()));
+        return buchung;
+    }
+
+    // UC19 Vorbedingungen: Die Buchung gehört dem Gast, hat den Status "gebucht" und die
+    // Anreise liegt in der Zukunft. Auch die neue Anreise muss in der Zukunft liegen.
+    // Bekommt: wie aenderungPruefen(...). Gibt zurück: die Buchung des Gastes.
+    private Buchung pruefeAenderung(Gast gast, Integer buchungsNr, LocalDate neueAnreise,
+                                    LocalDate neueAbreise, LocalDate heute) {
+        Buchung buchung = eigeneBuchung(gast, buchungsNr);
+
+        if (!buchung.kannVomGastGeaendertWerden(heute)) {
+            throw new IllegalStateException("Diese Buchung kann nicht mehr online geändert werden.");
+        }
+        if (neueAnreise == null || neueAbreise == null) {
+            throw new IllegalArgumentException("Bitte Anreise und Abreise angeben.");
+        }
+        if (!neueAnreise.isAfter(heute)) {
+            throw new IllegalArgumentException("Die neue Anreise muss in der Zukunft liegen.");
         }
         return buchung;
     }

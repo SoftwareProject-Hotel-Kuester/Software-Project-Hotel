@@ -1,5 +1,6 @@
 package com.hsbi.hotelverwaltung.gaesteportal;
 
+import com.hsbi.hotelverwaltung.buchung.AendereBuchung;
 import com.hsbi.hotelverwaltung.buchung.BucheZimmerAlsMitarbeiter;
 import com.hsbi.hotelverwaltung.buchung.BuchungMitPreisen;
 import com.hsbi.hotelverwaltung.buchung.Preisaufstellung;
@@ -35,9 +36,9 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-// Tests für GaesteportalService. Gehört zu UC17 BucheZimmerAlsGast, UC18 ZeigeEigeneBuchungen
-// und UC20 StorniereEigeneBuchung.
-// Prüft: Buchen, Sortierung der Buchungen, Zugriff nur auf eigene Buchungen, Stornieren.
+// Tests für GaesteportalService. Gehört zu UC17 BucheZimmerAlsGast, UC18 ZeigeEigeneBuchungen,
+// UC19 ÄndereEigeneBuchung und UC20 StorniereEigeneBuchung.
+// Prüft: Buchen, Sortierung der Buchungen, Zugriff nur auf eigene Buchungen, Ändern, Stornieren.
 //
 // Diese Tests laufen ohne Datenbank und ohne Docker:
 // Statt der echten Repositories und Services nutzen wir "Mocks" (Attrappen) von Mockito.
@@ -52,6 +53,7 @@ class GaesteportalServiceTest {
     private MailService mailService;
     private ZimmerRepository zimmerRepository;
     private BucheZimmerAlsMitarbeiter bucheZimmer;
+    private AendereBuchung aendereBuchung;
     private GaesteportalService service;
     private Gast max;
     private Gast erika;
@@ -64,7 +66,9 @@ class GaesteportalServiceTest {
         mailService = mock(MailService.class);
         zimmerRepository = mock(ZimmerRepository.class);
         bucheZimmer = mock(BucheZimmerAlsMitarbeiter.class);
-        service = new GaesteportalService(buchungRepository, mailService, zimmerRepository, bucheZimmer);
+        aendereBuchung = mock(AendereBuchung.class);
+        service = new GaesteportalService(buchungRepository, mailService, zimmerRepository, bucheZimmer,
+                aendereBuchung);
 
         max = testGast(1, "max@example.com");
         erika = testGast(2, "erika@example.com");
@@ -253,6 +257,87 @@ class GaesteportalServiceTest {
 
         assertThrows(IllegalStateException.class, () -> service.zimmerBuchen(vorschau));
         verifyNoInteractions(mailService);
+    }
+
+    // UC19 Schritt 4 und 5: Zimmer ist im neuen Zeitraum frei, der neue Preis wird berechnet.
+    @Test
+    void aenderungPruefenLiefertNeuenPreis() {
+        Buchung buchung = testBuchung(7, max, HEUTE.plusDays(5), HEUTE.plusDays(7));
+        LocalDate neueAnreise = HEUTE.plusDays(10);
+        LocalDate neueAbreise = HEUTE.plusDays(13);
+        Preisaufstellung neuerPreis = new Preisaufstellung(List.of(), new BigDecimal("360.00"));
+        when(buchungRepository.findById(7)).thenReturn(Optional.of(buchung));
+        when(aendereBuchung.findeFreieZimmer(7, neueAnreise, neueAbreise, Belegungsart.DOPPEL, Zimmerklasse.STANDARD))
+                .thenReturn(List.of(zimmer));
+        when(aendereBuchung.berechnePreis(zimmer, neueAnreise, neueAbreise)).thenReturn(neuerPreis);
+
+        assertSame(neuerPreis, service.aenderungPruefen(max, 7, neueAnreise, neueAbreise, HEUTE));
+        verify(buchungRepository, never()).save(any());
+    }
+
+    // UC19 E1: Das Zimmer ist im neuen Zeitraum nicht frei.
+    @Test
+    void aenderungPruefenMeldetBelegtesZimmer() {
+        Buchung buchung = testBuchung(7, max, HEUTE.plusDays(5), HEUTE.plusDays(7));
+        LocalDate neueAnreise = HEUTE.plusDays(10);
+        LocalDate neueAbreise = HEUTE.plusDays(13);
+        when(buchungRepository.findById(7)).thenReturn(Optional.of(buchung));
+        when(aendereBuchung.findeFreieZimmer(7, neueAnreise, neueAbreise, Belegungsart.DOPPEL, Zimmerklasse.STANDARD))
+                .thenReturn(List.of());
+
+        assertThrows(IllegalStateException.class,
+                () -> service.aenderungPruefen(max, 7, neueAnreise, neueAbreise, HEUTE));
+    }
+
+    // UC19: Eine fremde Buchung darf man nicht ändern.
+    @Test
+    void fremdeBuchungKannNichtGeaendertWerden() {
+        Buchung vonErika = testBuchung(7, erika, HEUTE.plusDays(5), HEUTE.plusDays(7));
+        when(buchungRepository.findById(7)).thenReturn(Optional.of(vonErika));
+
+        assertThrows(BuchungNichtGefundenException.class,
+                () -> service.aenderungSpeichern(max, 7, HEUTE.plusDays(10), HEUTE.plusDays(12), HEUTE));
+        verifyNoInteractions(aendereBuchung);
+        verifyNoInteractions(mailService);
+    }
+
+    // UC19: Die neue Anreise darf nicht heute oder in der Vergangenheit liegen.
+    @Test
+    void neueAnreiseMussInDerZukunftLiegen() {
+        Buchung buchung = testBuchung(7, max, HEUTE.plusDays(5), HEUTE.plusDays(7));
+        when(buchungRepository.findById(7)).thenReturn(Optional.of(buchung));
+
+        assertThrows(IllegalArgumentException.class,
+                () -> service.aenderungPruefen(max, 7, HEUTE, HEUTE.plusDays(2), HEUTE));
+        verifyNoInteractions(aendereBuchung);
+    }
+
+    // UC19 Vorbedingung: Eine eingecheckte Buchung kann der Gast nicht mehr ändern.
+    @Test
+    void eingecheckteBuchungKannNichtGeaendertWerden() {
+        Buchung eingecheckt = testBuchung(7, max, HEUTE.minusDays(1), HEUTE.plusDays(2));
+        eingecheckt.setStatus(Buchungsstatus.EINGECHECKT);
+        when(buchungRepository.findById(7)).thenReturn(Optional.of(eingecheckt));
+
+        assertThrows(IllegalStateException.class,
+                () -> service.aenderungSpeichern(max, 7, HEUTE.plusDays(10), HEUTE.plusDays(12), HEUTE));
+        verifyNoInteractions(aendereBuchung);
+    }
+
+    // UC19 Schritt 6 und 7: Änderung wird über UC09 gespeichert und per E-Mail bestätigt.
+    @Test
+    void aenderungSpeichernSchicktMail() {
+        Buchung buchung = testBuchung(7, max, HEUTE.plusDays(5), HEUTE.plusDays(7));
+        LocalDate neueAnreise = HEUTE.plusDays(10);
+        LocalDate neueAbreise = HEUTE.plusDays(13);
+        Buchung geaendert = testBuchung(7, max, neueAnreise, neueAbreise);
+        when(buchungRepository.findById(7)).thenReturn(Optional.of(buchung));
+        when(aendereBuchung.aendereBuchung(7, null, neueAnreise, neueAbreise))
+                .thenReturn(new BuchungMitPreisen(geaendert, new Preisaufstellung(List.of(), new BigDecimal("300.00"))));
+
+        assertSame(geaendert, service.aenderungSpeichern(max, 7, neueAnreise, neueAbreise, HEUTE));
+        verify(mailService).sendeAenderungsbestaetigung(eq("max@example.com"), eq("Test"), eq(7), eq(202),
+                eq("11.06.2027 bis 14.06.2027"), anyString());
     }
 
     // Hilfsmethode: ungespeicherte Buchung von Max mit Preisaufstellung, wie sie UC08 liefert.
