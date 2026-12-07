@@ -1,0 +1,84 @@
+@startuml FuehreCheckInDurch
+hide footbox
+actor Mitarbeiter
+boundary CheckinView
+boundary CheckinDialog
+boundary ErsatzzimmerDialog
+control CheckinService
+entity "b: Buchung" as Buchung
+entity "z: Zimmer" as Zimmer
+database "Datenbank" as DB
+
+== 1.-2. Anreisen anzeigen ==
+Mitarbeiter -> CheckinView: öffneCheckin()
+activate CheckinView
+CheckinView -> CheckinService: ladeAnreisen(heute)
+activate CheckinService
+CheckinService -> DB: Buchungen "gebucht", Anreise <= heute < Abreise
+activate DB
+DB --> CheckinService: anreisen
+deactivate DB
+CheckinService --> CheckinView: anreisen
+deactivate CheckinService
+Mitarbeiter <-- CheckinView: zeigeAnreiseliste()
+
+alt Gast steht nicht in der Liste (E2)
+    Mitarbeiter -> CheckinView: buchungErfassen()
+    note right of CheckinView: weiter mit UC08 BucheZimmerAlsMitarbeiter
+else Gast steht in der Liste
+    == 3. Buchung wählen und Gästedaten bestätigen ==
+    Mitarbeiter -> CheckinView: buchungAuswaehlen(b)
+    CheckinView -> CheckinService: ladeBuchung(buchungsNr), istBezugsfertig(z)
+    CheckinService --> CheckinView: b, bezugsfertig
+    CheckinView -> CheckinDialog: <<create>> (b, bezugsfertig)
+    activate CheckinDialog
+
+    alt Zimmer ist bezugsfertig
+        == 4.-5. Einchecken ==
+        Mitarbeiter -> CheckinDialog: gaestedatenStimmenEinchecken()
+        CheckinDialog --> CheckinView: einchecken(b, null)
+        deactivate CheckinDialog
+        CheckinView -> CheckinService: einchecken(buchungsNr, null, heute)
+        activate CheckinService
+        CheckinService -> Zimmer: einchecken()
+        note right: prüft gereinigt,\nnicht gesperrt, nicht belegt\n→ "belegt"
+        CheckinService -> Buchung: einchecken()
+        note right: "gebucht" → "eingecheckt"
+        CheckinService -> DB: save(z), save(b)
+        CheckinService --> CheckinView: b
+        deactivate CheckinService
+        Mitarbeiter <-- CheckinView: zeigeErfolg(zimmerNr)
+    else Zimmer nicht gereinigt (E1)
+        activate CheckinDialog
+        Mitarbeiter -> CheckinDialog: ersatzzimmerWaehlen()
+        CheckinDialog --> CheckinView: ersatzzimmerAnbieten(b)
+        deactivate CheckinDialog
+        CheckinView -> CheckinService: findeErsatzzimmer(buchungsNr, heute)
+        activate CheckinService
+        note right of CheckinService: gleiche Klasse + Belegungsart,\nfrei (UC04) und bezugsfertig
+        CheckinService --> CheckinView: ersatzzimmer
+        deactivate CheckinService
+        CheckinView -> ErsatzzimmerDialog: <<create>> (b, ersatzzimmer)
+        activate ErsatzzimmerDialog
+        alt Mitarbeiter wählt ein Ersatzzimmer
+            Mitarbeiter -> ErsatzzimmerDialog: einchecken(ersatz)
+            ErsatzzimmerDialog --> CheckinView: einchecken(b, ersatz)
+            CheckinView -> CheckinService: einchecken(buchungsNr, ersatz, heute)
+            activate CheckinService
+            CheckinService -> Buchung: setZimmer(ersatz)
+            CheckinService -> Zimmer: einchecken() (Ersatzzimmer)
+            CheckinService -> Buchung: einchecken()
+            CheckinService -> DB: save(ersatz), save(b)
+            CheckinService --> CheckinView: b
+            deactivate CheckinService
+            Mitarbeiter <-- CheckinView: zeigeErfolg(neue zimmerNr)
+        else Mitarbeiter bricht ab
+            Mitarbeiter -> ErsatzzimmerDialog: abbrechen()
+            note right of Mitarbeiter: nichts wird geändert
+        end
+        deactivate ErsatzzimmerDialog
+    end
+end
+
+deactivate CheckinView
+@enduml

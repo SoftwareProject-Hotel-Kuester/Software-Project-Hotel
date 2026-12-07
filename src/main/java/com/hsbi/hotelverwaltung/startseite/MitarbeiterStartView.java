@@ -1,5 +1,6 @@
 package com.hsbi.hotelverwaltung.startseite;
 
+import com.hsbi.hotelverwaltung.rezeption.ui.CheckinView;
 import com.hsbi.hotelverwaltung.belegung.BelegungsuebersichtView;
 import com.hsbi.hotelverwaltung.buchung.ui.BuchungAendernView;
 import com.hsbi.hotelverwaltung.buchung.ui.BuchungErfassenView;
@@ -54,7 +55,7 @@ public class MitarbeiterStartView extends VerticalLayout {
 
         // Seite null bedeutet: gibt es noch nicht, die Kachel wird grau.
         raster.add(
-                new Kachel("Check-in", "Ankommende Gäste einchecken.", null),
+                new Kachel("Check-in", "Ankommende Gäste einchecken.", CheckinView.class),
                 new Kachel("Check-out", "Abreisende Gäste auschecken.", null),
                 new Kachel("Verfügbarkeit prüfen", "Freie Zimmer für einen Zeitraum suchen.",
                         VerfuegbarkeitView.class),
