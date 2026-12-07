@@ -1,8 +1,12 @@
 package com.hsbi.hotelverwaltung.gaesteportal;
 
+import com.hsbi.hotelverwaltung.buchung.BucheZimmerAlsMitarbeiter;
+import com.hsbi.hotelverwaltung.buchung.BuchungMitPreisen;
 import com.hsbi.hotelverwaltung.domain.Buchung;
 import com.hsbi.hotelverwaltung.domain.BuchungRepository;
 import com.hsbi.hotelverwaltung.domain.Gast;
+import com.hsbi.hotelverwaltung.domain.Zimmer;
+import com.hsbi.hotelverwaltung.domain.ZimmerRepository;
 import com.hsbi.hotelverwaltung.mail.MailService;
 import org.springframework.stereotype.Service;
 
@@ -12,7 +16,7 @@ import java.util.Comparator;
 import java.util.List;
 
 // Fachlogik des Gästeportals (UC17 bis UC21).
-// Aktuell: UC18 ZeigeEigeneBuchungen und UC20 StorniereEigeneBuchung.
+// Aktuell: UC17 BucheZimmerAlsGast, UC18 ZeigeEigeneBuchungen und UC20 StorniereEigeneBuchung.
 // Ablauf: View → GaesteportalService → BuchungRepository → Datenbank.
 // Die View spricht nie direkt mit der Datenbank.
 //
@@ -24,14 +28,63 @@ public class GaesteportalService {
     // Über das Repository lesen und speichern wir die Buchungen.
     private final BuchungRepository buchungRepository;
 
-    // Über den MailService verschicken wir die Stornobestätigung (UC20).
+    // Über den MailService verschicken wir die Bestätigungen (UC17, UC20).
     private final MailService mailService;
 
-    // Konstruktor: Spring übergibt Repository und MailService automatisch.
-    // Bekommt: das BuchungRepository und den MailService. Gibt nichts zurück.
-    public GaesteportalService(BuchungRepository buchungRepository, MailService mailService) {
+    // Über das ZimmerRepository laden wir das Zimmer, das der Gast buchen will (UC17).
+    private final ZimmerRepository zimmerRepository;
+
+    // UC08 aus dem Team: Vorschau mit Preis und Speichern einer Buchung.
+    // Das Buchen läuft für Gast und Mitarbeiter gleich ab, deshalb nutzen wir es mit
+    // und schreiben die Logik nicht ein zweites Mal.
+    private final BucheZimmerAlsMitarbeiter bucheZimmer;
+
+    // Konstruktor: Spring übergibt alle Objekte automatisch.
+    // Bekommt: BuchungRepository, MailService, ZimmerRepository und BucheZimmerAlsMitarbeiter.
+    // Gibt nichts zurück.
+    public GaesteportalService(BuchungRepository buchungRepository, MailService mailService,
+                               ZimmerRepository zimmerRepository, BucheZimmerAlsMitarbeiter bucheZimmer) {
         this.buchungRepository = buchungRepository;
         this.mailService = mailService;
+        this.zimmerRepository = zimmerRepository;
+        this.bucheZimmer = bucheZimmer;
+    }
+
+    // UC17 Schritt 2: Zusammenfassung vorbereiten, bevor der Gast verbindlich bucht.
+    // Die Buchung wird hier nur erzeugt, NICHT gespeichert. Bricht der Gast ab, bleibt nichts zurück.
+    // Bekommt: den angemeldeten Gast, die Zimmernummer, Anreise, Abreise und das heutige Datum.
+    // Gibt zurück: die ungespeicherte Buchung mit Preisaufstellung (UC05).
+    // Wirft eine IllegalArgumentException, wenn es das Zimmer nicht gibt, die Anreise
+    // in der Vergangenheit liegt oder kein Preis hinterlegt ist.
+    public BuchungMitPreisen buchungsvorschau(Gast gast, int zimmerNr, LocalDate anreise,
+                                              LocalDate abreise, LocalDate heute) {
+        Zimmer zimmer = zimmerRepository.findById(zimmerNr)
+                .orElseThrow(() -> new IllegalArgumentException("Zimmer " + zimmerNr + " gibt es nicht."));
+
+        if (anreise.isBefore(heute)) {
+            throw new IllegalArgumentException("Die Anreise darf nicht in der Vergangenheit liegen.");
+        }
+
+        // Preis berechnen und Buchung vorbereiten macht UC08 (bindet UC05 BerechnePreis ein).
+        return bucheZimmer.erstelleBuchungsvorschau(gast, zimmer, anreise, abreise);
+    }
+
+    // UC17 Schritt 3 bis 6: Der Gast hat bestätigt, die Buchung wird gespeichert.
+    // buchungSpeichern(...) aus UC08 prüft noch einmal, ob das Zimmer frei ist (Schritt 4),
+    // speichert die Buchung mit Status "gebucht" und die Datenbank vergibt die Buchungsnummer.
+    // Bekommt: die Vorschau aus buchungsvorschau(...).
+    // Gibt zurück: die gespeicherte Buchung mit Buchungsnummer.
+    // Wirft eine IllegalStateException, wenn das Zimmer inzwischen vergeben ist (UC17 E2).
+    //   Dann wird keine Mail verschickt.
+    public Buchung zimmerBuchen(BuchungMitPreisen vorschau) {
+        Buchung buchung = bucheZimmer.buchungSpeichern(vorschau);
+
+        // Bestätigung per E-Mail an den Gast (Schritt 5).
+        Gast gast = buchung.getGast();
+        mailService.sendeBuchungsbestaetigung(gast.getEmail(), gast.getVorname(),
+                buchung.getBuchungsNr(), buchung.getZimmer().getZimmerNr(), zeitraum(buchung),
+                DatumUndPreisFormat.preis(buchung.getGesamtpreis()));
+        return buchung;
     }
 
     // UC18: Lädt alle Buchungen des Gastes und sortiert sie.
@@ -99,9 +152,13 @@ public class GaesteportalService {
         buchungRepository.save(buchung);
 
         // Schritt 4: Bestätigung per E-Mail an den Gast.
-        String zeitraum = DatumUndPreisFormat.datum(buchung.getAnreise())
-                + " bis " + DatumUndPreisFormat.datum(buchung.getAbreise());
         mailService.sendeStornobestaetigung(gast.getEmail(), gast.getVorname(),
-                buchung.getBuchungsNr(), buchung.getZimmer().getZimmerNr(), zeitraum);
+                buchung.getBuchungsNr(), buchung.getZimmer().getZimmerNr(), zeitraum(buchung));
+    }
+
+    // Hilfsmethode für die Mails: Zeitraum als Text, z. B. "15.06.2027 bis 18.06.2027".
+    private String zeitraum(Buchung buchung) {
+        return DatumUndPreisFormat.datum(buchung.getAnreise())
+                + " bis " + DatumUndPreisFormat.datum(buchung.getAbreise());
     }
 }

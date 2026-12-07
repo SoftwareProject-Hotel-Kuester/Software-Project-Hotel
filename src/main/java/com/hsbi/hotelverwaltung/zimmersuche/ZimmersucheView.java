@@ -2,6 +2,7 @@ package com.hsbi.hotelverwaltung.zimmersuche;
 
 import com.hsbi.hotelverwaltung.domain.Zimmerklasse;
 import com.hsbi.hotelverwaltung.gaesteportal.GaesteportalLayout;
+import com.hsbi.hotelverwaltung.gaesteportal.ZimmerBuchenView;
 import com.hsbi.hotelverwaltung.zimmersuche.ZimmersucheService.Treffer;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
@@ -48,6 +49,11 @@ public class ZimmersucheView extends VerticalLayout {
     private final Grid<Treffer> tabelle = new Grid<>();
     private final Paragraph hinweis = new Paragraph();
 
+    // Zeitraum der letzten Suche. Damit bucht der Gast genau das, was in der Tabelle steht,
+    // auch wenn er die Datumsfelder danach noch ändert (UC17).
+    private LocalDate gesuchteAnreise;
+    private LocalDate gesuchteAbreise;
+
     public ZimmersucheView(ZimmersucheService service) {
         this.service = service;
 
@@ -79,6 +85,14 @@ public class ZimmersucheView extends VerticalLayout {
         tabelle.addColumn(treffer -> treffer.zimmer().getZimmerklasse().getBezeichnung()).setHeader("Zimmerklasse");
         tabelle.addColumn(treffer -> geld(treffer.nachtpreis())).setHeader("Nachtpreis");
         tabelle.addColumn(treffer -> geld(treffer.gesamtpreis())).setHeader("Gesamtpreis");
+
+        // UC17 Schritt 1: In jeder Zeile ein Button "Buchen".
+        // Ohne Preis (UC05 E2) darf nicht gebucht werden, dann ist der Button ausgegraut.
+        tabelle.addComponentColumn(treffer -> {
+            Button buchen = new Button("Buchen", klick -> buchen(treffer));
+            buchen.setEnabled(treffer.gesamtpreis() != null);
+            return buchen;
+        });
         tabelle.setVisible(false);
 
         add(new H2("Zimmersuche"), formular, hinweis, tabelle);
@@ -96,6 +110,8 @@ public class ZimmersucheView extends VerticalLayout {
                 hinweis.setText("Im gewählten Zeitraum ist kein passendes Zimmer frei. "
                         + "Bitte Zeitraum oder Filter ändern.");
             } else {
+                gesuchteAnreise = anreise.getValue();
+                gesuchteAbreise = abreise.getValue();
                 tabelle.setItems(treffer);
                 tabelle.setVisible(true);
                 long naechte = ChronoUnit.DAYS.between(anreise.getValue(), abreise.getValue());
@@ -106,6 +122,11 @@ public class ZimmersucheView extends VerticalLayout {
             tabelle.setVisible(false);
             hinweis.setText(fehler.getMessage());
         }
+    }
+
+    // UC17: Weiter zur Zusammenfassung im Gästeportal (siehe ZimmerBuchenView).
+    private void buchen(Treffer treffer) {
+        ZimmerBuchenView.oeffnen(treffer.zimmer().getZimmerNr(), gesuchteAnreise, gesuchteAbreise);
     }
 
     private static String geld(BigDecimal betrag) {

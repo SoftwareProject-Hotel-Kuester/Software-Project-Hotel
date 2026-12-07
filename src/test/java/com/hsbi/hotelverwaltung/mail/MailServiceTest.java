@@ -43,6 +43,19 @@ class MailServiceTest {
         assertTrue(mail.getText().contains("http://localhost:8080/login"));
     }
 
+    // UC17: Die Buchungsbestätigung nennt Buchungsnummer, Zeitraum und Preis.
+    @Test
+    void buchungsbestaetigungEnthaeltBuchungsnummerZeitraumUndPreis() {
+        mailService.sendeBuchungsbestaetigung("max@example.com", "Max", 12, 202,
+                "15.06.2027 bis 18.06.2027", "360,00 €");
+
+        SimpleMailMessage mail = gesendeteMail();
+        assertArrayEquals(new String[]{"max@example.com"}, mail.getTo());
+        assertTrue(mail.getSubject().contains("12"));
+        assertTrue(mail.getText().contains("15.06.2027 bis 18.06.2027"));
+        assertTrue(mail.getText().contains("360,00 €"));
+    }
+
     // UC20: Die Stornobestätigung nennt Buchungsnummer und Zeitraum.
     @Test
     void stornobestaetigungEnthaeltBuchungsnummerUndZeitraum() {
