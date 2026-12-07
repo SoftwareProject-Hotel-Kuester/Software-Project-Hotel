@@ -111,6 +111,19 @@ public class Buchung {
         status = Buchungsstatus.EINGECHECKT;
     }
 
+    /**
+     * Checkt den Gast aus (UC23 FühreCheckOutDurch).
+     * Nur eine Buchung im Status "eingecheckt" kann ausgecheckt werden (Vorbedingung 1).
+     * Das Zimmer setzt zimmer.auschecken() auf "nicht belegt" und "zu reinigen".
+     * Beides zusammen erledigt der CheckoutService.
+     */
+    public void auschecken() {
+        if (status != Buchungsstatus.EINGECHECKT) {
+            throw new IllegalStateException("Nur eingecheckte Buchungen können ausgecheckt werden.");
+        }
+        status = Buchungsstatus.AUSGECHECKT;
+    }
+
     public Integer getBuchungsNr() {
         return buchungsNr;
     }
