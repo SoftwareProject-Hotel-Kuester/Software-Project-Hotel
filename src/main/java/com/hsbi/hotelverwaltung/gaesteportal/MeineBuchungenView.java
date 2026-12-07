@@ -65,7 +65,6 @@ public class MeineBuchungenView extends VerticalLayout {
     }
 
     // UC18 E1: Der Gast hat noch nichts gebucht. Er bekommt einen Button zur Zimmersuche.
-    // Die Zimmersuche (UC16) baut Gruppe 2. Bis es sie gibt, führt der Button noch ins Leere.
     private void zeigeHinweisKeineBuchung() {
         Button zurSuche = new Button("Zimmer suchen",
                 klick -> UI.getCurrent().navigate(GaesteportalLayout.ROUTE_ZIMMERSUCHE));
