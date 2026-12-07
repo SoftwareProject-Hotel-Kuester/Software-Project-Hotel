@@ -1,11 +1,15 @@
 package com.hsbi.hotelverwaltung.layout;
 
+import com.hsbi.hotelverwaltung.buchung.ui.BuchungAendernView;
+import com.hsbi.hotelverwaltung.buchung.ui.BuchungErfassenView;
+import com.hsbi.hotelverwaltung.buchung.ui.BuchungStornierenView;
 import com.hsbi.hotelverwaltung.belegung.BelegungsuebersichtView;
 import com.hsbi.hotelverwaltung.startseite.MitarbeiterStartView;
 import com.hsbi.hotelverwaltung.domain.BenutzerRepository;
 import com.hsbi.hotelverwaltung.gast.ui.GastAnlegenView;
 import com.hsbi.hotelverwaltung.gast.ui.GastBearbeitenView;
 import com.hsbi.hotelverwaltung.kosten.KostenView;
+import com.hsbi.hotelverwaltung.gast.ui.AufenthaltshistorieView;
 import com.hsbi.hotelverwaltung.preis.PreisverwaltungView;
 import com.hsbi.hotelverwaltung.verfuegbarkeit.VerfuegbarkeitView;
 import com.hsbi.hotelverwaltung.zimmer.ZimmerverwaltungView;
@@ -49,13 +53,15 @@ public class MitarbeiterLayout extends AppLayout {
 
         menue.add(gruppe("Buchungen",
                 eintrag("Verfügbarkeit prüfen", VerfuegbarkeitView.class),
-                eintrag("Neue Buchung", null),
-                eintrag("Buchungen", null),
+                eintrag("Neue Buchung", BuchungErfassenView.class),
+                eintrag("Buchung ändern", BuchungAendernView.class),
+                eintrag("Buchung stornieren", BuchungStornierenView.class),
                 eintrag("Belegungsübersicht", BelegungsuebersichtView.class)));
 
         menue.add(gruppe("Gäste",
                 eintrag("Gast anlegen", GastAnlegenView.class),
-                eintrag("Gast bearbeiten", GastBearbeitenView.class)));
+                eintrag("Gast bearbeiten", GastBearbeitenView.class),
+                eintrag("Aufenthaltshistorie", AufenthaltshistorieView.class)));
 
         menue.add(gruppe("Zimmer & Reinigung",
                 eintrag("Zimmerstatus", ZimmerstatusView.class),
