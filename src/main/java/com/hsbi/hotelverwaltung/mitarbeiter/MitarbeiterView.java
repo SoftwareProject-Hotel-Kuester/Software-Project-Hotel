@@ -113,9 +113,10 @@ public class MitarbeiterView extends VerticalLayout {
     // Beschreibt, was eine Rolle darf (UC30, Schritt 4).
     // Muss angepasst werden, wenn sich @RolesAllowed an den Seiten ändert.
     private String rechteText(Rolle rolle) {
-        String basis = "Verfügbarkeit prüfen, Belegungsübersicht, Gäste anlegen und bearbeiten, Zimmerstatus";
+        String basis = "Check-in, Check-out, Verfügbarkeit prüfen, Buchungen erfassen, ändern und stornieren, "
+                + "Belegungsübersicht, Gäste anlegen und bearbeiten, Aufenthaltshistorie, Zimmerstatus";
         if (rolle == Rolle.HOTELLEITUNG) {
-            return "Rechte: " + basis + ", Zimmerverwaltung, Preise, Mitarbeiter & Rollen";
+            return "Rechte: " + basis + ", Zimmerverwaltung, Preise, Kosten, Mitarbeiter & Rollen";
         }
         return "Rechte: " + basis;
     }

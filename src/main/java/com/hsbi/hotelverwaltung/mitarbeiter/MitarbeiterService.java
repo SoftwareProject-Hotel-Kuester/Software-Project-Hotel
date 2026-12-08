@@ -101,6 +101,10 @@ public class MitarbeiterService {
     public void bearbeiten(Integer personalNr, MitarbeiterDaten daten) {
         pruefeEingaben(daten);
         Mitarbeiter mitarbeiter = finde(personalNr);
+        if (mitarbeiter.getAustrittsdatum() != null
+                && daten.eintrittsdatum().isAfter(mitarbeiter.getAustrittsdatum())) {
+            throw new IllegalArgumentException("Der Eintritt darf nicht nach dem Austritt liegen.");
+        }
 
         mitarbeiter.setVorname(daten.vorname().trim());
         mitarbeiter.setNachname(daten.nachname().trim());
