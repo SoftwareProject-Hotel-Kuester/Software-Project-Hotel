@@ -116,7 +116,7 @@ public class MitarbeiterView extends VerticalLayout {
         String basis = "Check-in, Check-out, Verfügbarkeit prüfen, Buchungen erfassen, ändern und stornieren, "
                 + "Belegungsübersicht, Gäste anlegen und bearbeiten, Aufenthaltshistorie, Zimmerstatus";
         if (rolle == Rolle.HOTELLEITUNG) {
-            return "Rechte: " + basis + ", Zimmerverwaltung, Preise, Kosten, Mitarbeiter & Rollen";
+            return "Rechte: " + basis + ", Zimmerverwaltung, Preise, Kosten, Mitarbeiter & Rollen, Statistik & Export";
         }
         return "Rechte: " + basis;
     }
