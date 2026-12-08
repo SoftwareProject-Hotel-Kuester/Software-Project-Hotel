@@ -52,6 +52,16 @@ class TokenServiceTest {
         assertEquals(64, gespeichert.getTokenHash().length());
     }
 
+    // UC21 E1: Der Token merkt sich die neue E-Mail-Adresse.
+    @Test
+    void emailTokenMerktSichDieNeueAdresse() {
+        String geheimnis = tokenService.erzeugen(gast, TokenZweck.EMAIL_AENDERN, "neu@uc-test.de");
+
+        Optional<BestaetigungsToken> token = tokenService.einloesenToken(geheimnis, TokenZweck.EMAIL_AENDERN);
+        assertTrue(token.isPresent());
+        assertEquals("neu@uc-test.de", token.get().getNeueEmail());
+    }
+
     @Test
     void gueltigerTokenLiefertDenBenutzer() {
         String geheimnis = tokenService.erzeugen(gast, TokenZweck.KONTO_BESTAETIGEN);
