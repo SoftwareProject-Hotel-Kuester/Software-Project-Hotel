@@ -1,6 +1,6 @@
 package com.hsbi.hotelverwaltung.domain;
 
-/** Klasse eines Zimmers (laut Domänen-Klassendiagramm). */
+// Ausstattung eines Zimmers: Economy, Standard oder Premium. Davon hängt der Preis ab.
 public enum Zimmerklasse {
 
     ECONOMY("Economy"),
@@ -13,7 +13,7 @@ public enum Zimmerklasse {
         this.bezeichnung = bezeichnung;
     }
 
-    /** Lesbarer Name für die Oberfläche, z. B. in Tabellen und Auswahllisten. */
+    // Gibt den Namen zurück, der auf der Oberfläche angezeigt wird.
     public String getBezeichnung() {
         return bezeichnung;
     }
