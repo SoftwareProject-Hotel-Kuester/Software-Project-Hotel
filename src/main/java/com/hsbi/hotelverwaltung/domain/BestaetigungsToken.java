@@ -48,6 +48,9 @@ public class BestaetigungsToken {
     /** Leer, solange der Link noch nicht benutzt wurde. */
     private Instant eingeloestAm;
 
+    /** Nur bei EMAIL_AENDERN (UC21 E1): die neue Adresse, die nach dem Klick gelten soll. Sonst leer. */
+    private String neueEmail;
+
     /** Für JPA. */
     protected BestaetigungsToken() {
     }
@@ -58,6 +61,13 @@ public class BestaetigungsToken {
         this.zweck = zweck;
         this.tokenHash = tokenHash;
         this.gueltigBis = gueltigBis;
+    }
+
+    /** UC21 E1: Token für eine E-Mail-Änderung, merkt sich zusätzlich die neue Adresse. */
+    public BestaetigungsToken(Benutzer benutzer, TokenZweck zweck,
+                              String tokenHash, Instant gueltigBis, String neueEmail) {
+        this(benutzer, zweck, tokenHash, gueltigBis);
+        this.neueEmail = neueEmail;
     }
 
     /** Gültig heißt: noch nicht benutzt und noch nicht abgelaufen. */
@@ -84,6 +94,10 @@ public class BestaetigungsToken {
 
     public TokenZweck getZweck() {
         return zweck;
+    }
+
+    public String getNeueEmail() {
+        return neueEmail;
     }
 
     public Instant getGueltigBis() {

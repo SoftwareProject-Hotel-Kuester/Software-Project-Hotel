@@ -1,66 +1,49 @@
 @startuml
 hide footbox
 actor Hotelleitung
-boundary DashboardUI
-control ReportingService
+boundary "StatistikView" as View
+control "StatistikService" as Service
+control "StatistikDiagramm" as Diagramm
 database "Datenbank" as DB
 entity "s: Statistik" as Statistik
-entity "b: Buchung" as Buchung
-entity "k: Kostenposten" as Kostenposten
 
-Hotelleitung -> DashboardUI: berichtAnfordern(von, bis, art)
-activate DashboardUI
+Hotelleitung -> View: oeffnen()
+activate View
+View --> Hotelleitung: Maske mit Art, Zeitraum, Zimmerklasse
 
-DashboardUI -> DashboardUI: validiereZeitraum(von < bis)
-DashboardUI -> ReportingService: generiereStatistik(von, bis, art)
-activate ReportingService
+Hotelleitung -> View: anzeigen(art, von, bis, klasse)
+View -> Service: erstelle(art, von, bis, klasse)
+activate Service
+Service -> Service: pruefeEingaben(art, von, bis)
 
-ReportingService -> DB: ladeBuchungen(von, bis)
-activate DB
-DB --> ReportingService: liste(Buchungen)
-deactivate DB
-
-ReportingService -> DB: ladeKostenposten(von, bis)
-activate DB
-DB --> ReportingService: liste(Kostenposten)
-deactivate DB
-
-ReportingService -> Statistik: <<create>> (von, bis, art)
-activate Statistik
-Statistik --> ReportingService: s
-deactivate Statistik
-
-ReportingService -> Statistik: berechnen(listeBuchungen, listeKostenposten)
-activate Statistik
-
-loop für jede Buchung b in listeBuchungen
-    Statistik -> Buchung: anzahlNaechte()
-    activate Buchung
-    Buchung --> Statistik: naechte
-    deactivate Buchung
-    
-    Statistik -> Buchung: getGesamtpreis()
-    activate Buchung
-    Buchung --> Statistik: preis
-    deactivate Buchung
+alt art = Kosten
+    Service -> DB: kostenpostenRepository.findAll()
+    DB --> Service: Kostenposten
+else Gästezahlen, Auslastung oder Umsatz
+    Service -> DB: findUeberschneidende(von, bis + 1, status)
+    DB --> Service: Buchungen
+    opt art = Auslastung
+        Service -> DB: zimmerRepository.findAll()
+        DB --> Service: Zimmer
+    end
 end
 
-loop für jeden Kostenposten k in listeKostenposten
-    Statistik -> Kostenposten: getBetrag()
-    activate Kostenposten
-    Kostenposten --> Statistik: betrag
-    deactivate Kostenposten
+Service -> Statistik: <<create>> (spalten, zeilen, gesamt, hatDaten, hinweise)
+Service --> View: s
+deactivate Service
+
+alt s.hatDaten()
+    View -> Diagramm: alsPng(s)
+    Diagramm --> View: Bild
+    View --> Hotelleitung: Diagramm und Tabelle, "Exportieren" aktiv
+else E1: keine Daten im Zeitraum
+    View -> Service: vorschlagBeiLeeremZeitraum(art, klasse)
+    Service --> View: Vorschlag
+    View --> Hotelleitung: Meldung mit Vorschlag
 end
 
-Statistik -> Statistik: setzeAuslastung(kalkuliert)
-Statistik -> Statistik: setzeUmsatz(kalkuliert)
-Statistik -> Statistik: zeigeStatistik()
-Statistik --> ReportingService: aufbereiteteDaten
-deactivate Statistik
-
-ReportingService --> DashboardUI: reportDaten
-deactivate ReportingService
-
-DashboardUI --> Hotelleitung: zeigeGraphenUndTabellen()
-deactivate DashboardUI
+opt E2: Hotelleitung wählt "Exportieren"
+    ref over Hotelleitung, View: ExportiereAuswertung
+end
+deactivate View
 @enduml

@@ -44,13 +44,19 @@ public class TokenService {
     // Das Geheimnis gehört in den Link der E-Mail und darf nirgends sonst stehen.
     @Transactional
     public String erzeugen(Benutzer benutzer, TokenZweck zweck) {
+        return erzeugen(benutzer, zweck, null);
+    }
+
+    // Wie oben, merkt sich zusätzlich eine neue E-Mail-Adresse im Token (UC21 E1, sonst null).
+    @Transactional
+    public String erzeugen(Benutzer benutzer, TokenZweck zweck, String neueEmail) {
         byte[] zufallsBytes = new byte[GEHEIMNIS_BYTES];
         zufall.nextBytes(zufallsBytes);
         // URL-tauglich kodiert: nur Buchstaben, Ziffern, "-" und "_", ohne "=" am Ende.
         String geheimnis = Base64.getUrlEncoder().withoutPadding().encodeToString(zufallsBytes);
 
         tokenRepository.save(new BestaetigungsToken(
-                benutzer, zweck, hash(geheimnis), Instant.now().plus(GUELTIGKEIT)));
+                benutzer, zweck, hash(geheimnis), Instant.now().plus(GUELTIGKEIT), neueEmail));
         return geheimnis;
     }
 
@@ -74,6 +80,13 @@ public class TokenService {
     // egal ob es den Token nicht gibt, er abgelaufen ist oder schon benutzt wurde.
     @Transactional
     public Optional<Benutzer> einloesen(String geheimnis, TokenZweck zweck) {
+        return einloesenToken(geheimnis, zweck).map(BestaetigungsToken::getBenutzer);
+    }
+
+    // Wie einloesen(...), gibt aber den ganzen Token zurück.
+    // UC21 E1 braucht das, um die neue E-Mail-Adresse aus dem Token zu lesen.
+    @Transactional
+    public Optional<BestaetigungsToken> einloesenToken(String geheimnis, TokenZweck zweck) {
         if (geheimnis == null || geheimnis.isBlank()) {
             return Optional.empty();
         }
@@ -83,7 +96,7 @@ public class TokenService {
                 .filter(token -> token.istGueltig(jetzt))
                 .map(token -> {
                     token.einloesen(jetzt);
-                    return token.getBenutzer();
+                    return token;
                 });
     }
 

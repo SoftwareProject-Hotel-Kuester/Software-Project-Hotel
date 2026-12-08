@@ -42,7 +42,7 @@ public class GaesteStartView extends VerticalLayout {
                 new Kachel("Zimmer suchen & buchen", "Freie Zimmer finden und buchen.", ZimmersucheView.class),
                 new Kachel("Meine Buchungen", "Ihre Buchungen ansehen.", MeineBuchungenView.class),
                 new Kachel("Zimmerreinigung", "Die Reinigung für Ihren Aufenthalt festlegen.", ZimmerreinigungView.class),
-                new Kachel("Mein Profil", "Name, Adresse, Telefon und Passwort bearbeiten.", null));
+                new Kachel("Mein Profil", "Adresse, Telefon, E-Mail und Präferenzen bearbeiten.", ProfilView.class));
 
         add(new H2("Willkommen zurück, " + vorname + "!"),
                 new Paragraph("Hier finden Sie alle Funktionen für Ihren Aufenthalt."),
