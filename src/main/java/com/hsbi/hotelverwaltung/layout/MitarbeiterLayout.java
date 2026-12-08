@@ -1,6 +1,7 @@
 package com.hsbi.hotelverwaltung.layout;
 
 import com.hsbi.hotelverwaltung.belegung.BelegungsuebersichtView;
+import com.hsbi.hotelverwaltung.mitarbeiter.MitarbeiterView;
 import com.hsbi.hotelverwaltung.startseite.MitarbeiterStartView;
 import com.hsbi.hotelverwaltung.domain.BenutzerRepository;
 import com.hsbi.hotelverwaltung.gast.ui.GastAnlegenView;
@@ -67,7 +68,7 @@ public class MitarbeiterLayout extends AppLayout {
                     eintrag("Zimmerverwaltung", ZimmerverwaltungView.class),
                     eintrag("Preise", PreisverwaltungView.class),
                     eintrag("Kosten", null),
-                    eintrag("Mitarbeiter & Rollen", null),
+                    eintrag("Mitarbeiter & Rollen", MitarbeiterView.class),
                     eintrag("Statistik & Export", null)));
         }
 

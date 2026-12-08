@@ -96,8 +96,7 @@ public class MailService {
 
                 %s
 
-                Der Link ist 24 Stunden gültig. Ist er abgelaufen, bitten Sie die
-                Hotelleitung um einen neuen.
+                Der Link ist 24 Stunden gültig.
 
                 Ihr Hotel Sparrenhof
                 """.formatted(vorname, link);

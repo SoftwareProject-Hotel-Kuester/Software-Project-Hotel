@@ -22,8 +22,6 @@ import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.times;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 // Tests für den MitarbeiterService. Docker Desktop muss laufen (echte Datenbank).
@@ -41,6 +39,8 @@ class MitarbeiterServiceTest {
     private RegistrationService registrationService;
     @Autowired
     private BenutzerDetailsService benutzerDetailsService;
+    @Autowired
+    private MitarbeiterRepository mitarbeiterRepository;
 
     // Gültige Eingaben. Nur die E-Mail wechselt von Test zu Test.
     private MitarbeiterDaten daten(String email) {
@@ -71,26 +71,86 @@ class MitarbeiterServiceTest {
                 () -> mitarbeiterService.anlegen(daten("DOPPELT@ma-test.de")));
     }
 
-    @Test
-    void mitGesetztemPasswortGibtEsKeinenNeuenLink() {
-        Mitarbeiter neu = mitarbeiterService.anlegen(daten("fertig@ma-test.de"));
-        // Irgendein Wert reicht, der Service prüft nur, ob ein Passwort da ist.
-        neu.setPasswort("hash");
-
-        assertThrows(IllegalStateException.class,
-                () -> mitarbeiterService.linkErneutSenden(neu.getPersonalNr()));
-        // Nur die Einladung vom Anlegen, keine zweite.
-        verify(mailService, times(1)).sendeEinladung(any(), any(), any());
+    // Legt die einzige aktive Hotelleitung an.
+    private Mitarbeiter einzigeHotelleitung() {
+        mitarbeiterRepository.findByRolle(Rolle.HOTELLEITUNG)
+                .forEach(m -> m.setRolle(Rolle.MITARBEITER));
+        Mitarbeiter leitung = mitarbeiterService.anlegen(daten("einzig@ma-test.de"));
+        leitung.setRolle(Rolle.HOTELLEITUNG);
+        leitung.setAktiv(true);
+        return leitung;
     }
 
     @Test
-    void nachEinemAustrittGibtEsKeinenNeuenLink() {
-        Mitarbeiter neu = mitarbeiterService.anlegen(daten("weg@ma-test.de"));
-        neu.setAustrittsdatum(LocalDate.of(2026, 12, 2));
+    void letzteHotelleitungBehaeltIhreRolle() {
+        Mitarbeiter leitung = einzigeHotelleitung();
+        // Eine eingeladene, noch nicht aktive Leitung zählt nicht.
+        mitarbeiterService.anlegen(daten("eingeladen@ma-test.de")).setRolle(Rolle.HOTELLEITUNG);
 
         assertThrows(IllegalStateException.class,
-                () -> mitarbeiterService.linkErneutSenden(neu.getPersonalNr()));
-        verify(mailService, times(1)).sendeEinladung(any(), any(), any());
+                () -> mitarbeiterService.rolleAendern(leitung.getPersonalNr(), Rolle.MITARBEITER));
+        assertEquals(Rolle.HOTELLEITUNG, leitung.getRolle());
+    }
+
+    @Test
+    void mitZweiterAktiverLeitungKlapptDerWechsel() {
+        Mitarbeiter leitung = einzigeHotelleitung();
+        Mitarbeiter zweite = mitarbeiterService.anlegen(daten("zweite@ma-test.de"));
+        mitarbeiterService.rolleAendern(zweite.getPersonalNr(), Rolle.HOTELLEITUNG);
+        zweite.setAktiv(true);
+
+        mitarbeiterService.rolleAendern(leitung.getPersonalNr(), Rolle.MITARBEITER);
+
+        assertEquals(Rolle.MITARBEITER, leitung.getRolle());
+    }
+
+    // Mitarbeiter, der sich anmelden kann.
+    private Mitarbeiter aktiverMitarbeiter(String email) {
+        Mitarbeiter neu = mitarbeiterService.anlegen(daten(email));
+        neu.setEintrittsdatum(LocalDate.now().minusYears(1));
+        neu.setPasswort("hash");
+        neu.setAktiv(true);
+        return neu;
+    }
+
+    @Test
+    void bearbeitenAendertStammdatenAberNichtDieEmail() {
+        Mitarbeiter neu = mitarbeiterService.anlegen(daten("alt@ma-test.de"));
+
+        mitarbeiterService.bearbeiten(neu.getPersonalNr(), new MitarbeiterDaten("Nora", "Anders",
+                "andere@ma-test.de", "0521 9999", "Nebenweg", "7", "33604", "Bielefeld", "",
+                LocalDate.of(2026, 11, 1), Rolle.HOTELLEITUNG));
+
+        assertEquals("Nora Anders", neu.getVollerName());
+        assertEquals("Nebenweg", neu.getAdresse().getStrasse());
+        assertEquals("alt@ma-test.de", neu.getEmail());
+        assertEquals(Rolle.MITARBEITER, neu.getRolle());
+    }
+
+    @Test
+    void abDemAustrittsdatumIstDasKontoGesperrt() {
+        Mitarbeiter neu = aktiverMitarbeiter("heute@ma-test.de");
+
+        mitarbeiterService.deaktivieren(neu.getPersonalNr(), LocalDate.now());
+
+        assertFalse(benutzerDetailsService.loadUserByUsername("heute@ma-test.de").isEnabled());
+    }
+
+    @Test
+    void vorDemAustrittsdatumBleibtDasKontoOffen() {
+        Mitarbeiter neu = aktiverMitarbeiter("spaeter@ma-test.de");
+
+        mitarbeiterService.deaktivieren(neu.getPersonalNr(), LocalDate.now().plusDays(1));
+
+        assertTrue(benutzerDetailsService.loadUserByUsername("spaeter@ma-test.de").isEnabled());
+    }
+
+    @Test
+    void letzteHotelleitungKannNichtDeaktiviertWerden() {
+        Mitarbeiter leitung = einzigeHotelleitung();
+
+        assertThrows(IllegalStateException.class,
+                () -> mitarbeiterService.deaktivieren(leitung.getPersonalNr(), LocalDate.now().plusYears(1)));
     }
 
     @Test

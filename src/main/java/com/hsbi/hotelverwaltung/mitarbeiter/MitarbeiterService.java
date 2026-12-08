@@ -4,6 +4,7 @@ import com.hsbi.hotelverwaltung.domain.Adresse;
 import com.hsbi.hotelverwaltung.domain.Benutzer;
 import com.hsbi.hotelverwaltung.domain.BenutzerRepository;
 import com.hsbi.hotelverwaltung.domain.Mitarbeiter;
+import com.hsbi.hotelverwaltung.domain.Rolle;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.hsbi.hotelverwaltung.domain.TokenZweck;
@@ -11,6 +12,8 @@ import com.hsbi.hotelverwaltung.mail.MailService;
 import com.hsbi.hotelverwaltung.registrierung.TokenService;
 import org.springframework.beans.factory.annotation.Value;
 import java.util.Optional;
+import java.util.List;
+import java.time.LocalDate;
 
 /**
  * Regeln zur Mitarbeiterverwaltung durch die Hotelleitung (UC28 bis UC30).
@@ -39,6 +42,11 @@ public class MitarbeiterService {
         this.basisUrl = basisUrl;
     }
 
+    // Für die Liste auf der Seite "Mitarbeiter & Rollen".
+    public List<Mitarbeiter> alleMitarbeiter() {
+        return mitarbeiterRepository.findAllByOrderByNachnameAscVornameAsc();
+    }
+
     // Legt einen Mitarbeiter ohne Passwort an (UC28). Das Konto bleibt gesperrt,
     // bis die Person über ihren Link ein Passwort festgelegt hat.
     @Transactional
@@ -64,19 +72,74 @@ public class MitarbeiterService {
         return benutzerRepository.findByEmailIgnoreCase(email.trim());
     }
 
-    // Neuer Link, falls der alte abgelaufen ist. Nur solange noch kein Passwort gesetzt wurde.
+    // Ändert die Rolle (UC30). Sie wirkt ab der nächsten Anmeldung der Person.
     @Transactional
-    public void linkErneutSenden(Integer personalNr) {
-        Mitarbeiter mitarbeiter = mitarbeiterRepository.findById(personalNr)
+    public void rolleAendern(Integer personalNr, Rolle neueRolle) {
+        if (neueRolle == null) {
+            throw new IllegalArgumentException("Bitte eine Rolle auswählen.");
+        }
+        Mitarbeiter mitarbeiter = finde(personalNr);
+
+        if (mitarbeiter.istHotelleitung() && neueRolle != Rolle.HOTELLEITUNG
+                && !gibtEsEineAndereHotelleitung(mitarbeiter)) {
+            throw new IllegalStateException("Es muss mindestens eine aktive Hotelleitung geben.");
+        }
+        // Kein save nötig: Am Ende der Transaktion wird die Änderung gespeichert.
+        mitarbeiter.setRolle(neueRolle);
+    }
+
+    // Zählt nur Personen, die sich wirklich anmelden können.
+    private boolean gibtEsEineAndereHotelleitung(Mitarbeiter ausser) {
+        return mitarbeiterRepository.findByRolle(Rolle.HOTELLEITUNG).stream()
+                .anyMatch(m -> !m.getPersonalNr().equals(ausser.getPersonalNr())
+                        && m.isAktiv()
+                        && m.getAustrittsdatum() == null);
+    }
+
+    // Ändert die Stammdaten (UC29). E-Mail und Rolle aus "daten" werden nicht übernommen.
+    @Transactional
+    public void bearbeiten(Integer personalNr, MitarbeiterDaten daten) {
+        pruefeEingaben(daten);
+        Mitarbeiter mitarbeiter = finde(personalNr);
+
+        mitarbeiter.setVorname(daten.vorname().trim());
+        mitarbeiter.setNachname(daten.nachname().trim());
+        mitarbeiter.setTelefon(daten.telefon() == null ? null : daten.telefon().trim());
+        mitarbeiter.setEintrittsdatum(daten.eintrittsdatum());
+        // Vorhandene Adresse ändern, sonst bliebe die alte ungenutzt in der Datenbank.
+        Adresse neu = erstelleAdresse(daten);
+        Adresse alt = mitarbeiter.getAdresse();
+        if (alt == null) {
+            mitarbeiter.setAdresse(neu);
+        } else {
+            alt.setStrasse(neu.getStrasse());
+            alt.setHausnummer(neu.getHausnummer());
+            alt.setPlz(neu.getPlz());
+            alt.setOrt(neu.getOrt());
+            alt.setLand(neu.getLand());
+        }
+    }
+
+    // Trägt den Austritt ein (UC29 E1). Gelöscht wird nichts.
+    @Transactional
+    public void deaktivieren(Integer personalNr, LocalDate austrittsdatum) {
+        if (austrittsdatum == null) {
+            throw new IllegalArgumentException("Bitte ein Austrittsdatum eingeben.");
+        }
+        Mitarbeiter mitarbeiter = finde(personalNr);
+        if (mitarbeiter.getEintrittsdatum() != null
+                && austrittsdatum.isBefore(mitarbeiter.getEintrittsdatum())) {
+            throw new IllegalArgumentException("Der Austritt darf nicht vor dem Eintritt liegen.");
+        }
+        if (mitarbeiter.istHotelleitung() && !gibtEsEineAndereHotelleitung(mitarbeiter)) {
+            throw new IllegalStateException("Es muss mindestens eine aktive Hotelleitung geben.");
+        }
+        mitarbeiter.setAustrittsdatum(austrittsdatum);
+    }
+
+    private Mitarbeiter finde(Integer personalNr) {
+        return mitarbeiterRepository.findById(personalNr)
                 .orElseThrow(() -> new IllegalArgumentException("Diesen Mitarbeiter gibt es nicht."));
-        if (mitarbeiter.getPasswort() != null) {
-            throw new IllegalStateException("Das Passwort wurde bereits festgelegt.");
-        }
-        // Ein neuer Link würde sonst das Konto einer ausgeschiedenen Person freischalten.
-        if (mitarbeiter.getAustrittsdatum() != null) {
-            throw new IllegalStateException("Für diese Person ist ein Austritt eingetragen.");
-        }
-        linkSchicken(mitarbeiter);
     }
 
     private void linkSchicken(Mitarbeiter mitarbeiter) {
