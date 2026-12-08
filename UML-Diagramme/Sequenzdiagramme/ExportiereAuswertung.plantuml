@@ -1,0 +1,32 @@
+@startuml
+hide footbox
+actor Hotelleitung
+boundary "ExportDialog" as Dialog
+control "ExportService" as Service
+control "StatistikDiagramm" as Diagramm
+
+Hotelleitung -> Dialog: klickt in der Auswertung auf "Exportieren"
+activate Dialog
+Dialog --> Hotelleitung: Formate: PDF, CSV, Excel
+
+loop bis die Datei erstellt ist oder die Hotelleitung abbricht
+    Hotelleitung -> Dialog: herunterladen(format)
+    Dialog -> Service: exportiere(statistik, format, jetzt)
+    activate Service
+    opt format = PDF
+        Service -> Diagramm: alsPng(statistik)
+        Diagramm --> Service: Bild
+    end
+    alt Datei erzeugt
+        Service --> Dialog: Datei (Kopf: Zeitraum, Filter, Erstellungsdatum)
+        Dialog -> Service: dateiname(statistik, format)
+        Service --> Dialog: name
+        Dialog --> Hotelleitung: Download startet, Erfolgsmeldung
+    else E1: Erzeugen fehlgeschlagen
+        Service --> Dialog: ExportException
+        Dialog --> Hotelleitung: Fehlermeldung, keine Datei
+    end
+    deactivate Service
+end
+deactivate Dialog
+@enduml
