@@ -1,0 +1,75 @@
+@startuml ErfasseKosten
+' UC33 ErfasseKosten: Kosten für einen Zeitraum berechnen (nur anzeigen) und für die Statistik speichern.
+hide footbox
+actor Hotelleitung
+boundary KostenView
+control KostenService
+entity "p: Kostenposten" as Posten
+database "Datenbank" as DB
+
+== 1. Seite öffnen ==
+Hotelleitung -> KostenView: öffneKosten()
+activate KostenView
+KostenView -> KostenService: kostenpostenDesLetztenZeitraums()
+activate KostenService
+KostenService -> DB: findAllByOrderByKostenNrDesc()
+DB --> KostenService: kostenposten
+KostenService --> KostenView: kostenposten
+deactivate KostenService
+Hotelleitung <-- KostenView: zeigeKosten("Zuletzt gespeicherter Zeitraum")
+
+== 2./3. Kosten berechnen (beliebig oft, ohne Speichern) ==
+Hotelleitung -> KostenView: kostenBerechnen(von, bis)
+KostenView -> KostenService: kostenBerechnen(von, bis)
+activate KostenService
+KostenService -> KostenService: pruefeZeitraum(von, bis)
+KostenService -> DB: findUeberschneidende(von, bis + 1, GEBUCHT/EINGECHECKT/AUSGECHECKT)
+DB --> KostenService: buchungen
+
+loop für jede Zimmerklasse (Economy, Standard, Premium)
+    KostenService -> DB: findAll() Zimmer
+    DB --> KostenService: zimmer
+    KostenService -> KostenService: zaehleZimmer(klasse)
+    KostenService -> DB: findById(klasse) Kostensatz
+    DB --> KostenService: satz
+    KostenService -> KostenService: zaehleBelegteNaechte(klasse, von, bis, buchungen)
+    note right of KostenService
+      unbelegte Nächte =
+      Zimmer × Nächte − belegte Nächte
+    end note
+    KostenService -> Posten: <<create>> (von, bis, klasse)
+    activate Posten
+    KostenService -> Posten: berechnen(belegteNaechte, unbelegteNaechte, satz)
+    Posten --> KostenService: betrag
+    deactivate Posten
+end
+
+KostenService --> KostenView: kostenposten (nicht gespeichert)
+deactivate KostenService
+Hotelleitung <-- KostenView: zeigeKosten("Berechnet, noch nicht gespeichert") + Gesamtkosten
+
+== 4./5. Kosten speichern ==
+Hotelleitung -> KostenView: kostenSpeichern(von, bis)
+KostenView -> KostenService: kostenSpeichern(von, bis)
+activate KostenService
+KostenService -> KostenService: pruefeZeitraum(von, bis)
+KostenService -> DB: existsByZeitraumVonLessThanEqualAndZeitraumBisGreaterThanEqual(bis, von)
+DB --> KostenService: schonGespeichert
+
+alt Zeitraum ist ganz oder teilweise schon gespeichert (E1)
+    KostenService --> KostenView: Fehler
+    Hotelleitung <-- KostenView: zeigeFehler(), berechnete Kosten bleiben sichtbar
+else Zeitraum ist noch frei
+    KostenService -> KostenService: kostenBerechnen(von, bis)
+    note right of KostenService: wie in Schritt 2./3.
+    loop für jeden Kostenposten
+        KostenService -> DB: save(p)
+        DB --> KostenService: ok
+    end
+    KostenService --> KostenView: gespeicherte Kostenposten
+    Hotelleitung <-- KostenView: zeigeKosten("Gespeichert") + Erfolgsmeldung
+end
+
+deactivate KostenService
+deactivate KostenView
+@enduml

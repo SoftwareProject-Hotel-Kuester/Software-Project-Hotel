@@ -1,0 +1,42 @@
+@startuml BerechnePreis
+' UC05 BerechnePreis: Gesamtpreis eines Aufenthalts, jede Nacht mit dem Preis, der an diesem Tag gilt.
+' Aufrufer hier: Verfügbarkeit prüfen (UC04). Genauso rufen Buchung (UC08, UC09) und Gästeportal die Methode auf.
+hide footbox
+actor Mitarbeiter
+boundary VerfuegbarkeitView
+control PreisService
+entity "p: Preis" as Preis
+database "Datenbank" as DB
+
+Mitarbeiter -> VerfuegbarkeitView: suchen(anreise, abreise)
+activate VerfuegbarkeitView
+note right of VerfuegbarkeitView: freie Zimmer kommen aus dem VerfuegbarkeitService (UC04)
+
+loop für jedes freie Zimmer
+    VerfuegbarkeitView -> PreisService: berechnePreis(zimmer, anreise, abreise)
+    activate PreisService
+
+    alt Abreise liegt nicht nach der Anreise
+        PreisService --> VerfuegbarkeitView: Fehler
+    else gültiger Zeitraum
+        loop für jede Nacht von anreise bis abreise − 1 Tag
+            PreisService -> PreisService: preisAmTag(klasse, art, nacht)
+            PreisService -> DB: findByZimmerklasseAndBelegungsartOrderByGueltigAbAsc()
+            DB --> PreisService: preise
+            PreisService -> Preis: giltAm(nacht)
+            Preis --> PreisService: true / false
+
+            alt kein Preis für diese Nacht (E2)
+                PreisService --> VerfuegbarkeitView: Fehler "kein Preis hinterlegt"
+            else Preis gefunden
+                PreisService -> PreisService: gesamtpreis = gesamtpreis + nachtpreis
+            end
+        end
+        PreisService --> VerfuegbarkeitView: gesamtpreis
+    end
+    deactivate PreisService
+end
+
+Mitarbeiter <-- VerfuegbarkeitView: zeigeZimmer mit Nächten, Nachtpreis und Gesamtpreis
+deactivate VerfuegbarkeitView
+@enduml

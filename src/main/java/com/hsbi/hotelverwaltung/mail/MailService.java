@@ -67,6 +67,48 @@ public class MailService {
         senden(an, "Ihr Konto im Hotel Sparrenhof", text);
     }
 
+    // UC17: Bestätigung, nachdem ein Gast im Gästeportal ein Zimmer gebucht hat.
+    // Zeitraum und Preis kommen schon als fertiger Text, z. B. "360,00 €".
+    public void sendeBuchungsbestaetigung(String an, String vorname, int buchungsNr, int zimmerNr,
+                                          String zeitraum, String gesamtpreis) {
+        String text = """
+                Guten Tag %s,
+
+                vielen Dank für Ihre Buchung im Hotel Sparrenhof.
+
+                Buchungsnummer: %d
+                Zimmer: %d
+                Zeitraum: %s
+                Gesamtpreis: %s
+
+                Ihre Buchungen finden Sie jederzeit im Gästeportal unter "Meine Buchungen".
+
+                Wir freuen uns auf Ihren Besuch.
+                Ihr Hotel Sparrenhof
+                """.formatted(vorname, buchungsNr, zimmerNr, zeitraum, gesamtpreis);
+        senden(an, "Ihre Buchung Nr. " + buchungsNr + " im Hotel Sparrenhof", text);
+    }
+
+    // UC19: Bestätigung, nachdem ein Gast den Zeitraum seiner Buchung geändert hat.
+    public void sendeAenderungsbestaetigung(String an, String vorname, int buchungsNr, int zimmerNr,
+                                            String zeitraum, String gesamtpreis) {
+        String text = """
+                Guten Tag %s,
+
+                Ihre Buchung Nr. %d wurde geändert.
+
+                Zimmer: %d
+                Neuer Zeitraum: %s
+                Neuer Gesamtpreis: %s
+
+                Wenn Sie diese Änderung nicht selbst vorgenommen haben,
+                melden Sie sich bitte bei uns.
+
+                Ihr Hotel Sparrenhof
+                """.formatted(vorname, buchungsNr, zimmerNr, zeitraum, gesamtpreis);
+        senden(an, "Ihre Buchung Nr. " + buchungsNr + " wurde geändert", text);
+    }
+
     // UC20: Bestätigung, nachdem ein Gast seine Buchung im Gästeportal storniert hat.
     // Zimmer und Zeitraum kommen schon als fertiger Text, z. B. "15.06.2027 bis 18.06.2027".
     public void sendeStornobestaetigung(String an, String vorname, int buchungsNr, int zimmerNr, String zeitraum) {

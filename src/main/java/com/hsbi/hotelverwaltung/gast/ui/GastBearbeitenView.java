@@ -5,26 +5,19 @@ import com.hsbi.hotelverwaltung.domain.Gast;
 import com.hsbi.hotelverwaltung.gast.GastDaten;
 import com.hsbi.hotelverwaltung.gast.GastService;
 import com.hsbi.hotelverwaltung.layout.MitarbeiterLayout;
-import com.vaadin.flow.component.Key;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
-import com.vaadin.flow.component.grid.Grid;
-import com.vaadin.flow.component.grid.GridVariant;
 import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.H3;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
-import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
-import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import jakarta.annotation.security.RolesAllowed;
 
-import java.time.format.DateTimeFormatter;
-import java.util.List;
 import java.util.Optional;
 
 // Seite "Gästeprofil bearbeiten". Gehört zu UC12 BearbeiteGastprofil.
@@ -32,9 +25,8 @@ import java.util.Optional;
 // Wie bei UC11 prüft die View selbst keine Regeln, sondern fragt den GastService.
 //
 // Aufbau der Seite von oben nach unten:
-//   1. Suchfeld + Knopf "Suchen"         (Schritt 2 und 3)
-//   2. Trefferliste                       (Schritt 3)
-//   3. Bearbeitungsbereich mit Formular   (Schritt 4 bis 7), erst sichtbar, wenn ein Gast gewählt ist
+//   1. Gastsuche mit Trefferliste         (Schritte 2 und 3, Baustein GastSuche)
+//   2. Bearbeitungsbereich mit Formular   (Schritte 4 bis 7), erst sichtbar, wenn ein Gast gewählt ist
 //
 // @Route: Die Seite ist unter /gaeste/bearbeiten erreichbar, im Rahmen des Mitarbeiterportals.
 // @RolesAllowed: Nur Mitarbeiter und Hotelleitung dürfen Gästeprofile bearbeiten.
@@ -43,19 +35,13 @@ import java.util.Optional;
 @RolesAllowed({"MITARBEITER", "HOTELLEITUNG"})
 public class GastBearbeitenView extends VerticalLayout {
 
-    // Deutsches Datumsformat für die Tabelle, z. B. 04.03.1992.
-    private static final DateTimeFormatter DATUM = DateTimeFormatter.ofPattern("dd.MM.yyyy");
-
     // Der Service mit den Regeln aus UC11 und UC12.
     private final GastService gastService;
 
-    // ---------- 1. Suche ----------
-    private final TextField suchfeld = new TextField();
+    // ---------- 1. Gastsuche (Suchfeld + Trefferliste) ----------
+    private final GastSuche gastSuche;
 
-    // ---------- 2. Trefferliste ----------
-    private final Grid<Gast> trefferliste = new Grid<>();
-
-    // ---------- 3. Bearbeitungsbereich ----------
+    // ---------- 2. Bearbeitungsbereich ----------
     private final VerticalLayout bearbeitungsbereich = new VerticalLayout();
     private final H3 ueberschrift = new H3();
     private final GastFormular formular = new GastFormular();
@@ -71,46 +57,13 @@ public class GastBearbeitenView extends VerticalLayout {
     public GastBearbeitenView(GastService gastService) {
         this.gastService = gastService;
 
-        add(new H2("Gästeprofil bearbeiten"), erstelleSuchleiste(), erstelleTrefferliste(), erstelleBearbeitungsbereich());
+        // Die Suche meldet den angeklickten Gast an gastAuswaehlen().
+        this.gastSuche = new GastSuche(gastService, gast -> gastAuswaehlen(gast));
+
+        add(new H2("Gästeprofil bearbeiten"), gastSuche, erstelleBearbeitungsbereich());
     }
 
     // ---------- Aufbau der Seite ----------
-
-    // Suchfeld und Knopf nebeneinander. Enter im Suchfeld löst die Suche ebenfalls aus.
-    // Bekommt nichts. Gibt zurück: die fertige Suchleiste.
-    private HorizontalLayout erstelleSuchleiste() {
-        suchfeld.setLabel("Gast suchen");
-        suchfeld.setPlaceholder("Name, E-Mail-Adresse oder Gastnummer");
-        suchfeld.setWidth("24rem");
-
-        Button suchen = new Button("Suchen", event -> suchen());
-        suchen.addThemeVariants(ButtonVariant.PRIMARY);
-        suchen.addClickShortcut(Key.ENTER);
-
-        HorizontalLayout leiste = new HorizontalLayout(suchfeld, suchen);
-        leiste.setAlignItems(FlexComponent.Alignment.BASELINE);
-        return leiste;
-    }
-
-    // Tabelle mit den gefundenen Gästen. Ein Klick auf eine Zeile öffnet den Gast zum Bearbeiten.
-    // Bekommt nichts. Gibt zurück: die Tabelle (anfangs versteckt).
-    private Grid<Gast> erstelleTrefferliste() {
-        trefferliste.addColumn(Gast::getGastNr).setHeader("Gastnr.").setAutoWidth(true).setFlexGrow(0);
-        trefferliste.addColumn(Gast::getVollerName).setHeader("Name").setAutoWidth(true);
-        trefferliste.addColumn(gast -> datumAlsText(gast)).setHeader("Geburtsdatum").setAutoWidth(true);
-        trefferliste.addColumn(Gast::getEmail).setHeader("E-Mail").setAutoWidth(true);
-        trefferliste.addColumn(gast -> ortAlsText(gast)).setHeader("Ort").setFlexGrow(1);
-        trefferliste.setEmptyStateText("Kein Gast gefunden.");
-        trefferliste.addThemeVariants(GridVariant.ROW_STRIPES);
-        trefferliste.setAllRowsVisible(true);
-
-        // Schritt 3: Mitarbeiter wählt den Gast aus.
-        trefferliste.addItemClickListener(event -> gastAuswaehlen(event.getItem()));
-
-        // Erst nach der ersten Suche anzeigen.
-        trefferliste.setVisible(false);
-        return trefferliste;
-    }
 
     // Bereich mit Überschrift, Formular, Hinweis und Knöpfen.
     // Bekommt nichts. Gibt zurück: den Bereich (anfangs versteckt).
@@ -133,19 +86,6 @@ public class GastBearbeitenView extends VerticalLayout {
     }
 
     // ---------- Ablauf ----------
-
-    // Klick auf "Suchen" oder Enter (UC12 Schritt 3).
-    // Bekommt nichts. Gibt nichts zurück.
-    private void suchen() {
-        try {
-            List<Gast> treffer = gastService.sucheGaeste(suchfeld.getValue());
-            trefferliste.setItems(treffer);
-            trefferliste.setVisible(true);
-        } catch (IllegalArgumentException fehler) {
-            // Leeres Suchfeld → Meldung, die Liste bleibt, wie sie ist.
-            zeigeFehler(fehler.getMessage());
-        }
-    }
 
     // Der Mitarbeiter hat einen Gast in der Trefferliste angeklickt (UC12 Schritt 4).
     // Der Gast wird neu geladen, damit die Maske den aktuellen Stand zeigt.
@@ -234,27 +174,8 @@ public class GastBearbeitenView extends VerticalLayout {
     // Bekommt nichts. Gibt nichts zurück.
     private void sucheZuruecksetzen() {
         ausgewaehlterGast = null;
-        suchfeld.clear();
-        trefferliste.setItems(List.of());
-        trefferliste.setVisible(false);
         bearbeitungsbereich.setVisible(false);
-        suchfeld.focus();
-    }
-
-    // Geburtsdatum als Text für die Tabelle, z. B. "04.03.1992" (oder "–", wenn keins hinterlegt ist).
-    private String datumAlsText(Gast gast) {
-        if (gast.getGeburtsdatum() == null) {
-            return "–";
-        }
-        return gast.getGeburtsdatum().format(DATUM);
-    }
-
-    // Ort aus der Adresse für die Tabelle (oder "–", wenn keine Adresse hinterlegt ist).
-    private String ortAlsText(Gast gast) {
-        if (gast.getAdresse() == null) {
-            return "–";
-        }
-        return gast.getAdresse().getOrt();
+        gastSuche.zuruecksetzen();
     }
 
     // Grüne Meldung unten links, verschwindet nach 5 Sekunden.

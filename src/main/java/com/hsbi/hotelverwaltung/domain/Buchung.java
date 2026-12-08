@@ -98,6 +98,32 @@ public class Buchung {
         status = Buchungsstatus.STORNIERT;
     }
 
+    /**
+     * Checkt den Gast ein (UC22 FühreCheckInDurch).
+     * Nur eine Buchung im Status "gebucht" kann eingecheckt werden.
+     * Das Zimmer setzt zimmer.einchecken() auf "belegt". Beides zusammen
+     * erledigt der CheckinService, damit Buchung und Zimmer immer zusammenpassen.
+     */
+    public void einchecken() {
+        if (status != Buchungsstatus.GEBUCHT) {
+            throw new IllegalStateException("Nur gebuchte Buchungen können eingecheckt werden.");
+        }
+        status = Buchungsstatus.EINGECHECKT;
+    }
+
+    /**
+     * Checkt den Gast aus (UC23 FühreCheckOutDurch).
+     * Nur eine Buchung im Status "eingecheckt" kann ausgecheckt werden (Vorbedingung 1).
+     * Das Zimmer setzt zimmer.auschecken() auf "nicht belegt" und "zu reinigen".
+     * Beides zusammen erledigt der CheckoutService.
+     */
+    public void auschecken() {
+        if (status != Buchungsstatus.EINGECHECKT) {
+            throw new IllegalStateException("Nur eingecheckte Buchungen können ausgecheckt werden.");
+        }
+        status = Buchungsstatus.AUSGECHECKT;
+    }
+
     public Integer getBuchungsNr() {
         return buchungsNr;
     }

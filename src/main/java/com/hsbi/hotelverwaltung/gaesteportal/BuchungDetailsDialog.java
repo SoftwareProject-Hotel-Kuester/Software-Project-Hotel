@@ -12,8 +12,7 @@ import java.time.LocalDate;
 // Fenster mit den Details einer Buchung (UC18 Schritt 4).
 // extends Dialog: ein Fenster, das sich über die Seite legt.
 //
-// Von hier aus kann der Gast seine Buchung stornieren (UC20).
-// Der Button "Ändern" (UC19) ist schon da, funktioniert aber erst, wenn UC19 umgesetzt ist.
+// Von hier aus kann der Gast seine Buchung ändern (UC19) oder stornieren (UC20).
 class BuchungDetailsDialog extends Dialog {
 
     // Kontaktdaten für UC20 E1. Platzhalter, die echten Daten stimmen wir im Team ab.
@@ -21,8 +20,8 @@ class BuchungDetailsDialog extends Dialog {
     private static final String HOTEL_EMAIL = "rezeption@sparrenhof.test";
 
     // Bekommt: die Buchung, deren Details angezeigt werden sollen,
-    // und das, was beim Stornieren passieren soll (kommt von MeineBuchungenView).
-    BuchungDetailsDialog(Buchung buchung, Runnable beimStornieren) {
+    // und das, was beim Ändern und beim Stornieren passieren soll (kommt von MeineBuchungenView).
+    BuchungDetailsDialog(Buchung buchung, Runnable beimAendern, Runnable beimStornieren) {
         setHeaderTitle("Buchung Nr. " + buchung.getBuchungsNr());
 
         Zimmer zimmer = buchung.getZimmer();
@@ -36,15 +35,20 @@ class BuchungDetailsDialog extends Dialog {
         add(new Paragraph("Status: " + buchung.getStatus().getBezeichnung()));
         add(new Paragraph("Gebucht am: " + DatumUndPreisFormat.datum(buchung.getErstelltAm())));
 
-        // TODO UC19: Klick-Aktion für "Ändern" ergänzen.
-        Button aendern = new Button("Ändern");
-        aendern.setEnabled(false);
-
-        // UC20: Stornieren geht, wenn die Buchung "gebucht" ist und die Anreise in der Zukunft liegt.
-        // Bei eingecheckten Buchungen ist der Button auch aktiv, zeigt aber die Hotelkontakte (E1).
-        // Bei stornierten oder vergangenen Buchungen ist er ausgegraut.
-        boolean darfStornieren = buchung.kannVomGastGeaendertWerden(LocalDate.now());
+        // UC19 und UC20: Ändern und Stornieren gehen nur, wenn die Buchung "gebucht" ist
+        // und die Anreise in der Zukunft liegt. Die Regel steht in der Klasse Buchung.
+        boolean darfGeaendertWerden = buchung.kannVomGastGeaendertWerden(LocalDate.now());
         boolean istEingecheckt = buchung.getStatus() == Buchungsstatus.EINGECHECKT;
+
+        // UC19: Ändern öffnet das Fenster zum Ändern des Zeitraums.
+        Button aendern = new Button("Ändern", klick -> {
+            close();
+            beimAendern.run();
+        });
+        aendern.setEnabled(darfGeaendertWerden);
+
+        // UC20: Bei eingecheckten Buchungen ist "Stornieren" auch aktiv, zeigt aber die Hotelkontakte (E1).
+        // Bei stornierten oder vergangenen Buchungen sind beide Buttons ausgegraut.
 
         Button stornieren = new Button("Stornieren", klick -> {
             if (istEingecheckt) {
@@ -54,7 +58,7 @@ class BuchungDetailsDialog extends Dialog {
                 new StornierenDialog(buchung, beimStornieren).open();
             }
         });
-        stornieren.setEnabled(darfStornieren || istEingecheckt);
+        stornieren.setEnabled(darfGeaendertWerden || istEingecheckt);
 
         Button schliessen = new Button("Schließen", klick -> close());
         getFooter().add(aendern, stornieren, schliessen);
