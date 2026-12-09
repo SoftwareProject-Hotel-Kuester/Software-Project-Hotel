@@ -85,7 +85,8 @@ public class StorniereBuchung {
 		try {
 			mailService.sendeStornierungDurchHotel(gast.getEmail(), gast.getVorname(), buchung.getBuchungsNr(),
 					buchung.getZimmer().getZimmerNr(),
-					DatumUndPreisFormat.zeitraum(buchung.getAnreise(), buchung.getAbreise()));
+					DatumUndPreisFormat.datum(buchung.getAnreise()) + " bis "
+							+ DatumUndPreisFormat.datum(buchung.getAbreise()));
 			return true;
 		} catch (MailException fehler) {
 			log.warn("Stornomail für Buchung {} konnte nicht verschickt werden.", buchung.getBuchungsNr(), fehler);
