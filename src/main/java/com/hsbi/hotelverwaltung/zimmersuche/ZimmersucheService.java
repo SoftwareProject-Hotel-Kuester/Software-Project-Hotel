@@ -35,6 +35,14 @@ public class ZimmersucheService {
     public record Treffer(Zimmer zimmer, BigDecimal nachtpreis, BigDecimal gesamtpreis) {
     }
 
+    /**
+     * Eine Zimmerkategorie für Maske 2: günstigstes freies Zimmer der Klasse mit Preisen.
+     * Nachtpreis und Gesamtpreis sind null, wenn kein Preis hinterlegt ist.
+     */
+    public record Kategorie(Zimmerklasse zimmerklasse, Zimmer zimmer, int anzahlFrei,
+                            BigDecimal nachtpreis, BigDecimal gesamtpreis) {
+    }
+
     private final VerfuegbarkeitService verfuegbarkeitService;
     private final PreisService preisService;
 
@@ -68,6 +76,37 @@ public class ZimmersucheService {
                 // Zimmer ohne Gesamtpreis (null) ans Ende, der Rest aufsteigend nach Preis.
                 .sorted(Comparator.comparing(Treffer::gesamtpreis, Comparator.nullsLast(Comparator.naturalOrder())))
                 .toList();
+    }
+
+    /**
+     * Freie Zimmer, zusammengefasst nach Zimmerklasse (Maske 2 der Buchung).
+     * Pro Klasse kommt das günstigste passende Zimmer mit seinen Preisen.
+     * Klassen ohne freies Zimmer fehlen. Reihenfolge: Economy, Standard, Premium.
+     */
+    public List<Kategorie> kategorien(LocalDate anreise, LocalDate abreise, int personen) {
+        List<Treffer> treffer = suche(anreise, abreise, personen, null);
+        List<Kategorie> ergebnis = new java.util.ArrayList<>();
+        for (Zimmerklasse klasse : Zimmerklasse.values()) {
+            List<Treffer> derKlasse = treffer.stream()
+                    .filter(t -> t.zimmer().getZimmerklasse() == klasse).toList();
+            if (!derKlasse.isEmpty()) {
+                Treffer erster = derKlasse.get(0); // bereits nach Preis sortiert
+                ergebnis.add(new Kategorie(klasse, erster.zimmer(), derKlasse.size(),
+                        erster.nachtpreis(), erster.gesamtpreis()));
+            }
+        }
+        return ergebnis;
+    }
+
+    /**
+     * Wählt das Zimmer für die gewählte Klasse: das günstigste freie, das zur Personenzahl passt.
+     * @throws IllegalStateException wenn in der Klasse nichts mehr frei ist
+     */
+    public Zimmer waehleZimmer(LocalDate anreise, LocalDate abreise, int personen, Zimmerklasse klasse) {
+        return suche(anreise, abreise, personen, klasse).stream().findFirst()
+                .orElseThrow(() -> new IllegalStateException(
+                        "In der Kategorie " + klasse.getBezeichnung() + " ist leider nichts mehr frei."))
+                .zimmer();
     }
 
     /**

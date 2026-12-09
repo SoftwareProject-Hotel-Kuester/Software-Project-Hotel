@@ -3,6 +3,12 @@ package com.hsbi.hotelverwaltung.gaesteportal;
 import com.hsbi.hotelverwaltung.buchung.BuchungMitPreisen;
 import com.hsbi.hotelverwaltung.domain.Buchung;
 import com.hsbi.hotelverwaltung.domain.Gast;
+import com.hsbi.hotelverwaltung.domain.Zimmer;
+import com.hsbi.hotelverwaltung.domain.Zimmerklasse;
+import com.hsbi.hotelverwaltung.gast.GastService;
+import com.hsbi.hotelverwaltung.gast.ui.GastFormular;
+import com.hsbi.hotelverwaltung.zimmersuche.ZimmersucheService;
+import com.hsbi.hotelverwaltung.zimmersuche.ZimmersucheView;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
@@ -24,47 +30,39 @@ import org.springframework.mail.MailException;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.Map;
+import java.util.NoSuchElementException;
 import java.util.Optional;
 
-// Seite "Zimmer buchen" (UC17 BucheZimmerAlsGast).
-// Der Gast kommt aus der Zimmersuche (UC16), nachdem er bei einem Zimmer auf "Buchen" geklickt hat.
-// Zimmer und Zeitraum stehen in der Adresse, z. B.
-//   /zimmer-buchen?zimmer=202&anreise=2026-12-20&abreise=2026-12-23
+// Maske 3 der Buchung (UC17 BucheZimmerAlsGast): Dateneingabe und Buchen.
+// Der Gast kommt aus Maske 2 (ZimmerkategorienView) mit gewählter Zimmerklasse, z. B.
+//   /zimmer-buchen?klasse=STANDARD&anreise=2026-12-20&abreise=2026-12-23&personen=2
+// Hier gibt er seine persönlichen Daten ein (Vorname, Nachname, Geburtsdatum, E-Mail und
+// Adresse in einzelnen Feldern, alles Pflicht). Ein passendes freies Zimmer der Klasse wird
+// beim Buchen automatisch gewählt.
 //
-// @RolesAllowed("GAST"): Nur angemeldete Gäste dürfen buchen.
-//   UC17 E1: Wer nicht angemeldet ist, schickt Vaadin automatisch zum Login.
-//   Damit der Gast danach wieder hier landet, merkt sich oeffnen(...) die Adresse
-//   und GaesteportalLayout leitet nach dem Login dorthin weiter.
-// BeforeEnterObserver: Vaadin ruft beforeEnter(...) auf, bevor die Seite angezeigt wird.
-//   Dort lesen wir Zimmer und Zeitraum aus der Adresse.
+// @RolesAllowed("GAST"): Nur angemeldete Gäste dürfen buchen (UC17 E1: sonst Login,
+// danach geht es über NACH_LOGIN_ZIEL hierher zurück).
 @Route(value = ZimmerBuchenView.ROUTE, layout = GaesteportalLayout.class)
-@PageTitle("Zimmer buchen | Hotel Sparrenhof")
+@PageTitle("Dateneingabe | Hotel Sparrenhof")
 @RolesAllowed("GAST")
 public class ZimmerBuchenView extends VerticalLayout implements BeforeEnterObserver {
 
-    // Adresse der Seite.
     static final String ROUTE = "zimmer-buchen";
-
-    // Name, unter dem wir uns in der Sitzung die Zusammenfassung merken,
-    // wenn der Gast vorher noch zum Login muss (UC17 E1).
     static final String NACH_LOGIN_ZIEL = "nachLoginZiel";
 
     private final AktuellerGast aktuellerGast;
     private final GaesteportalService gaesteportalService;
+    private final ZimmersucheService zimmersucheService;
+    private final GastService gastService;
 
-    // UC17 Schritt 1: Wechselt zur Zusammenfassung für ein Zimmer und einen Zeitraum.
-    // Die Zimmersuche (UC16) ruft diese Methode beim Klick auf "Buchen" auf.
-    // static: Man ruft sie ohne Objekt auf, z. B. ZimmerBuchenView.oeffnen(202, anreise, abreise).
-    // Bekommt: Zimmernummer, Anreise und Abreise. Gibt nichts zurück.
-    public static void oeffnen(int zimmerNr, LocalDate anreise, LocalDate abreise) {
-        // Zimmer und Zeitraum kommen in die Adresse, z. B. zimmer-buchen?zimmer=202&anreise=...
+    // Maske 2 -> Maske 3. Merkt sich bei fehlender Anmeldung das Ziel für nach dem Login.
+    public static void oeffnen(Zimmerklasse klasse, LocalDate anreise, LocalDate abreise, int personen) {
         QueryParameters parameter = QueryParameters.simple(Map.of(
-                "zimmer", String.valueOf(zimmerNr),
+                "klasse", klasse.name(),
                 "anreise", anreise.toString(),
-                "abreise", abreise.toString()));
+                "abreise", abreise.toString(),
+                "personen", String.valueOf(personen)));
 
-        // UC17 E1: Ist niemand angemeldet (kein "Principal"), geht es gleich zum Login.
-        // Wir merken uns vorher in der Sitzung, wohin es danach weitergehen soll.
         if (VaadinService.getCurrentRequest().getUserPrincipal() == null) {
             VaadinSession.getCurrent().getSession()
                     .setAttribute(NACH_LOGIN_ZIEL, ROUTE + "?" + parameter.getQueryString());
@@ -72,18 +70,18 @@ public class ZimmerBuchenView extends VerticalLayout implements BeforeEnterObser
         UI.getCurrent().navigate(ROUTE, parameter);
     }
 
-    // Konstruktor: Spring übergibt AktuellerGast und GaesteportalService automatisch.
-    public ZimmerBuchenView(AktuellerGast aktuellerGast, GaesteportalService gaesteportalService) {
+    public ZimmerBuchenView(AktuellerGast aktuellerGast, GaesteportalService gaesteportalService,
+                            ZimmersucheService zimmersucheService, GastService gastService) {
         this.aktuellerGast = aktuellerGast;
         this.gaesteportalService = gaesteportalService;
+        this.zimmersucheService = zimmersucheService;
+        this.gastService = gastService;
     }
 
-    // Wird aufgerufen, bevor die Seite erscheint.
-    // Bekommt: das Event mit der aufgerufenen Adresse.
     @Override
     public void beforeEnter(BeforeEnterEvent event) {
         removeAll();
-        add(new H2("Zimmer buchen"));
+        add(new H2("Persönliche Daten"));
 
         Optional<Gast> gast = aktuellerGast.get();
         if (gast.isEmpty()) {
@@ -91,53 +89,57 @@ public class ZimmerBuchenView extends VerticalLayout implements BeforeEnterObser
             return;
         }
 
-        // Schritt 1: Zimmer und Zeitraum aus der Adresse lesen.
         QueryParameters parameter = event.getLocation().getQueryParameters();
-        Optional<String> zimmer = parameter.getSingleParameter("zimmer");
-        Optional<String> anreise = parameter.getSingleParameter("anreise");
-        Optional<String> abreise = parameter.getSingleParameter("abreise");
-
-        if (zimmer.isEmpty() || anreise.isEmpty() || abreise.isEmpty()) {
-            zeigeFehler("Bitte wähle zuerst ein Zimmer in der Zimmersuche aus.");
-            return;
-        }
-
         try {
-            // Schritt 2: Zusammenfassung mit Preis vorbereiten. Gespeichert wird noch nichts.
-            BuchungMitPreisen vorschau = gaesteportalService.buchungsvorschau(gast.get(),
-                    Integer.parseInt(zimmer.get()), LocalDate.parse(anreise.get()),
-                    LocalDate.parse(abreise.get()), LocalDate.now());
-            zeigeZusammenfassung(vorschau);
-        } catch (NumberFormatException | DateTimeParseException fehler) {
-            // Die Adresse wurde von Hand verändert und passt nicht mehr.
-            zeigeFehler("Bitte wähle zuerst ein Zimmer in der Zimmersuche aus.");
+            Zimmerklasse klasse = Zimmerklasse.valueOf(parameter.getSingleParameter("klasse").orElseThrow());
+            LocalDate anreise = LocalDate.parse(parameter.getSingleParameter("anreise").orElseThrow());
+            LocalDate abreise = LocalDate.parse(parameter.getSingleParameter("abreise").orElseThrow());
+            int personen = Integer.parseInt(parameter.getSingleParameter("personen").orElseThrow());
+
+            zeigeFormular(gast.get(), klasse, anreise, abreise, personen);
+        } catch (NoSuchElementException | NumberFormatException | DateTimeParseException fehler) {
+            zeigeFehler("Bitte wähle zuerst eine Zimmerkategorie aus.");
         } catch (IllegalArgumentException fehler) {
-            // Zimmer gibt es nicht, Anreise liegt in der Vergangenheit oder es fehlt ein Preis.
+            // Auch ungültiger Klassenname (valueOf) oder ungültiger Zeitraum.
+            zeigeFehler(fehler.getMessage());
+        } catch (IllegalStateException fehler) {
             zeigeFehler(fehler.getMessage());
         }
     }
 
-    // UC17 Schritt 2: Zusammenfassung mit Zimmer, Zeitraum und Gesamtpreis.
-    private void zeigeZusammenfassung(BuchungMitPreisen vorschau) {
-        Buchung buchung = vorschau.buchung();
+    // Vorschau (Zimmer, Zeitraum, Preis) und Formular für die persönlichen Daten.
+    private void zeigeFormular(Gast gast, Zimmerklasse klasse, LocalDate anreise, LocalDate abreise, int personen) {
+        Zimmer zimmer = zimmersucheService.waehleZimmer(anreise, abreise, personen, klasse);
+        BuchungMitPreisen vorschau = gaesteportalService.buchungsvorschau(gast, zimmer.getZimmerNr(),
+                anreise, abreise, LocalDate.now());
 
-        add(new Paragraph("Bitte prüfe deine Angaben:"));
-        add(new Paragraph("Zimmer: " + buchung.getZimmer().getKurzbeschreibung()));
-        add(new Paragraph("Zeitraum: " + DatumUndPreisFormat.datum(buchung.getAnreise())
-                + " bis " + DatumUndPreisFormat.datum(buchung.getAbreise())));
-        add(new Paragraph("Nächte: " + vorschau.preise().anzahlNaechte()));
-        add(new Paragraph("Gesamtpreis: " + DatumUndPreisFormat.preis(vorschau.preise().gesamtpreis())));
+        add(new Paragraph("Kategorie: " + klasse.getBezeichnung() + " · "
+                + DatumUndPreisFormat.datum(anreise) + " bis " + DatumUndPreisFormat.datum(abreise)
+                + " (" + vorschau.preise().anzahlNaechte() + " Nächte) · Gesamtpreis: "
+                + DatumUndPreisFormat.preis(vorschau.preise().gesamtpreis())));
 
-        // Schritt 3: Der Gast bestätigt verbindlich.
-        // setDisableOnClick: Nach dem ersten Klick ist der Button aus. So wird bei einem Doppelklick nicht zweimal gebucht.
-        Button buchen = new Button("Verbindlich buchen", klick -> bestaetigen(vorschau));
+        // Vorbelegt mit den Daten des Kontos. Alle Pflichtfelder prüft der GastService.
+        GastFormular formular = new GastFormular();
+        formular.fuelleMit(gast);
+        Paragraph fehler = new Paragraph();
+        fehler.getStyle().set("color", "var(--lumo-error-text-color)");
+
+        Button buchen = new Button("Verbindlich buchen");
         buchen.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-        buchen.setDisableOnClick(true);
+        buchen.addClickListener(klick -> {
+            fehler.setText("");
+            try {
+                // Daten prüfen und im Gästeprofil speichern, dann mit dem aktuellen Gast buchen.
+                Gast aktualisiert = gastService.gastprofilBearbeiten(gast.getBenutzerId(), formular.leseEingaben());
+                bestaetigen(gaesteportalService.buchungsvorschau(aktualisiert, zimmer.getZimmerNr(),
+                        anreise, abreise, LocalDate.now()));
+            } catch (IllegalArgumentException ungueltig) {
+                fehler.setText(ungueltig.getMessage());
+            }
+        });
 
-        Button zurueck = new Button("Zurück zur Suche",
-                klick -> UI.getCurrent().navigate(GaesteportalLayout.ROUTE_ZIMMERSUCHE));
-
-        add(new HorizontalLayout(zurueck, buchen));
+        Button zurueck = new Button("Zurück", klick -> UI.getCurrent().getPage().getHistory().back());
+        add(formular, fehler, new HorizontalLayout(zurueck, buchen));
     }
 
     // UC17 Schritt 4 bis 6: Buchung speichern und Bestätigung zeigen.
@@ -148,7 +150,7 @@ public class ZimmerBuchenView extends VerticalLayout implements BeforeEnterObser
         } catch (IllegalStateException fehler) {
             // UC17 E2: Das Zimmer wurde inzwischen anderweitig gebucht. Zurück zur Suche.
             Notification.show(fehler.getMessage());
-            UI.getCurrent().navigate(GaesteportalLayout.ROUTE_ZIMMERSUCHE);
+            UI.getCurrent().navigate(ZimmersucheView.ROUTE);
         } catch (MailException fehler) {
             // Die Buchung ist gespeichert, nur die E-Mail ging nicht raus.
             zeigeBestaetigung(vorschau.buchung());
@@ -168,6 +170,6 @@ public class ZimmerBuchenView extends VerticalLayout implements BeforeEnterObser
     // Zeigt eine Meldung und einen Weg zurück zur Zimmersuche.
     private void zeigeFehler(String meldung) {
         add(new Paragraph(meldung));
-        add(new Button("Zur Zimmersuche", klick -> UI.getCurrent().navigate(GaesteportalLayout.ROUTE_ZIMMERSUCHE)));
+        add(new Button("Zur Zimmersuche", klick -> UI.getCurrent().navigate(ZimmersucheView.ROUTE)));
     }
 }

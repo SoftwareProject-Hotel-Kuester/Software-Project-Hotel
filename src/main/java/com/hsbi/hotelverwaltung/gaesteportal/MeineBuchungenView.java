@@ -67,7 +67,7 @@ public class MeineBuchungenView extends VerticalLayout {
     // UC18 E1: Der Gast hat noch nichts gebucht. Er bekommt einen Button zur Zimmersuche.
     private void zeigeHinweisKeineBuchung() {
         Button zurSuche = new Button("Zimmer suchen",
-                klick -> UI.getCurrent().navigate(GaesteportalLayout.ROUTE_ZIMMERSUCHE));
+                klick -> UI.getCurrent().navigate(com.hsbi.hotelverwaltung.zimmersuche.ZimmersucheView.ROUTE));
         add(new Paragraph("Du hast noch keine Buchung."), zurSuche);
     }
 
