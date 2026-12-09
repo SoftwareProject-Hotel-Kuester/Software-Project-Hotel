@@ -13,50 +13,38 @@ import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.component.textfield.IntegerField;
 
 // Fenster "Zimmer anlegen". Gehört zu UC01 LegeZimmerAn.
-// Die Hotelleitung gibt hier Zimmernummer, Etage, Belegungsart und Klasse ein
-// und bestätigt. Das Speichern selbst übernimmt der ZimmerService.
-//
-// extends Dialog: ein Fenster, das sich über die aktuelle Seite legt.
-// Es ist an keine bestimmte Seite gebunden. Jede Seite kann es mit
-// new ZimmerAnlegenDialog(...).open() öffnen.
+// Eingegeben werden Nummer, Etage, Belegungsart und Klasse, gespeichert wird über den ZimmerService.
+// extends Dialog: ein Fenster über der aktuellen Seite. Jede Seite öffnet es mit new ZimmerAnlegenDialog(...).open().
 public class ZimmerAnlegenDialog extends Dialog {
 
-    // Über den Service wird das Zimmer geprüft und gespeichert (View → Service → Datenbank).
     private final ZimmerService zimmerService;
 
-    // Wird nach dem erfolgreichen Speichern aufgerufen, z. B. damit die Seite ihre Tabelle neu lädt.
-    // Runnable ist eine Methode ohne Parameter und ohne Rückgabewert, die man weitergeben kann.
+    // Läuft nach dem Speichern, damit die Seite ihre Tabelle neu lädt.
+    // Runnable: eine Methode ohne Parameter und Rückgabe, die man weitergeben kann.
     private final Runnable nachSpeichern;
 
-    // Eingabefelder der Maske (UC01, Schritt 3).
-    // IntegerField: Eingabefeld, das nur ganze Zahlen annimmt.
+    // Felder der Maske (UC01, Schritt 3). IntegerField nimmt nur ganze Zahlen an.
     private final IntegerField zimmerNr = new IntegerField("Zimmernummer");
     private final IntegerField etage = new IntegerField("Etage");
-    // ComboBox: Auswahlliste, aus der man genau einen Wert wählt.
+    // ComboBox: Auswahlliste mit genau einem Wert.
     private final ComboBox<Belegungsart> belegungsart = new ComboBox<>("Belegungsart");
     private final ComboBox<Zimmerklasse> zimmerklasse = new ComboBox<>("Zimmerklasse");
 
-    // Baut das Fenster mit allen Feldern und Buttons auf (UC01, Schritt 2: Maske öffnen).
-    // Bekommt: den ZimmerService und die Methode, die nach dem Speichern laufen soll.
-    // Gibt nichts zurück. Geöffnet wird das Fenster erst mit open().
+    // Baut das Fenster auf (UC01, Schritt 2). Geöffnet wird es erst mit open().
     public ZimmerAnlegenDialog(ZimmerService zimmerService, Runnable nachSpeichern) {
         this.zimmerService = zimmerService;
         this.nachSpeichern = nachSpeichern;
 
         setHeaderTitle("Zimmer anlegen");
 
-        // Schritt 1: Zahlenfelder vorbereiten.
-        // Das Sternchen zeigt der Hotelleitung, dass alle Felder Pflicht sind.
-        // Die Mindestwerte passen zu den Regeln im ZimmerService (Nummer > 0, Etage >= 0).
+        // Schritt 1: Pflichtfelder mit Sternchen. Mindestwerte wie im ZimmerService (Nummer > 0, Etage >= 0).
         zimmerNr.setRequiredIndicatorVisible(true);
         zimmerNr.setMin(1);
         etage.setRequiredIndicatorVisible(true);
         etage.setMin(0);
         etage.setHelperText("0 = Erdgeschoss");
 
-        // Schritt 2: Auswahllisten mit allen Belegungsarten und Klassen füllen.
-        // setItemLabelGenerator legt fest, welcher Text in der Liste steht:
-        // "Doppelzimmer" statt des Enum-Namens "DOPPEL".
+        // Schritt 2: Auswahllisten füllen. setItemLabelGenerator zeigt "Doppelzimmer" statt "DOPPEL".
         belegungsart.setItems(Belegungsart.values());
         belegungsart.setItemLabelGenerator(Belegungsart::getBezeichnung);
         belegungsart.setRequiredIndicatorVisible(true);
@@ -64,28 +52,20 @@ public class ZimmerAnlegenDialog extends Dialog {
         zimmerklasse.setItemLabelGenerator(Zimmerklasse::getBezeichnung);
         zimmerklasse.setRequiredIndicatorVisible(true);
 
-        // Schritt 3: Felder in ein Formular setzen.
-        // FormLayout ordnet die Felder ordentlich in Spalten an.
+        // Schritt 3: FormLayout ordnet die Felder in Spalten an.
         FormLayout formular = new FormLayout(zimmerNr, etage, belegungsart, zimmerklasse);
         add(formular);
 
-        // Schritt 4: Buttons unten im Fenster.
-        // "Abbrechen" schließt das Fenster, ohne etwas zu speichern.
+        // Schritt 4: "Abbrechen" schließt ohne Speichern, "Zimmer anlegen" bestätigt (UC01, Schritt 3).
         Button abbrechen = new Button("Abbrechen", klick -> close());
-        // "Zimmer anlegen" bestätigt die Eingabe (UC01, Ende von Schritt 3).
         Button anlegen = new Button("Zimmer anlegen", klick -> zimmerAnlegen());
         anlegen.addThemeVariants(ButtonVariant.PRIMARY);
         getFooter().add(abbrechen, anlegen);
     }
 
-    // Wird beim Klick auf "Zimmer anlegen" aufgerufen (UC01, Schritte 3 bis 5 und E1).
-    // Liest die Eingaben, lässt das Zimmer vom ZimmerService prüfen und speichern
-    // und zeigt eine Erfolgs- oder Fehlermeldung.
-    // Bekommt: nichts (die Werte stehen in den Feldern). Gibt nichts zurück.
+    // Klick auf "Zimmer anlegen" (UC01, Schritte 3 bis 5 und E1): Service prüft und speichert, dann Meldung.
     private void zimmerAnlegen() {
-        // Schritt 1: Sind alle Felder ausgefüllt?
-        // Ein leeres Feld liefert null. Ohne diese Prüfung würde das Programm
-        // beim Umwandeln von null in eine Zahl abstürzen.
+        // Schritt 1: Leere Felder liefern null, das würde beim Umwandeln in eine Zahl abstürzen.
         if (zimmerNr.getValue() == null || etage.getValue() == null
                 || belegungsart.getValue() == null || zimmerklasse.getValue() == null) {
             Notification fehlt = Notification.show("Bitte alle Felder ausfüllen.");
@@ -94,22 +74,18 @@ public class ZimmerAnlegenDialog extends Dialog {
         }
 
         try {
-            // Schritt 2: Der Service prüft die Eingaben und ob die Nummer frei ist (UC01, Schritt 4),
-            // und speichert das Zimmer mit dem Status "zu reinigen" (UC01, Schritt 5).
+            // Schritt 2: Service prüft die Nummer (UC01, Schritt 4) und speichert "zu reinigen" (Schritt 5).
             Zimmer neuesZimmer = zimmerService.zimmerAnlegen(
                     zimmerNr.getValue(), etage.getValue(),
                     belegungsart.getValue(), zimmerklasse.getValue());
 
-            // Schritt 3: Erfolgsmeldung anzeigen, Fenster schließen
-            // und der Seite Bescheid geben, z. B. damit sie ihre Tabelle neu lädt.
+            // Schritt 3: Erfolg melden, Fenster schließen, Seite neu laden lassen.
             Notification erfolg = Notification.show("Zimmer " + neuesZimmer.getZimmerNr() + " wurde angelegt.");
             erfolg.addThemeVariants(NotificationVariant.SUCCESS);
             close();
             nachSpeichern.run();
         } catch (IllegalArgumentException fehler) {
-            // E1 (Nummer vergeben) oder ungültige Eingabe, z. B. Etage -1:
-            // Meldung des Service anzeigen. Das Fenster bleibt offen und
-            // die Eingaben bleiben stehen, damit die Hotelleitung sie korrigieren kann.
+            // E1 oder ungültige Eingabe: Meldung zeigen, Fenster und Eingaben bleiben zum Korrigieren.
             Notification meldung = Notification.show(fehler.getMessage());
             meldung.addThemeVariants(NotificationVariant.ERROR);
         }

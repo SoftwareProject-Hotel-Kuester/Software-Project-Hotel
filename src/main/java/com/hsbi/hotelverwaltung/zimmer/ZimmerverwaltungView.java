@@ -17,62 +17,50 @@ import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import jakarta.annotation.security.RolesAllowed;
 import com.hsbi.hotelverwaltung.layout.MitarbeiterLayout;
-// Seite "Zimmerverwaltung" der Hotelleitung (wie im Mockup "Übersicht aller Zimmer").
-// Gehört zu UC01 LegeZimmerAn, UC02 ÄndereZimmer und UC34 LöscheZimmer.
-// Oben stehen die Buttons "Zimmer anlegen", "Bearbeiten" und "Löschen", darunter eine Tabelle mit allen Zimmern.
-// Vorne in jeder Zeile ist ein Kreis. Ein Klick auf die Zeile wählt das Zimmer aus (UC02, Schritt 3),
-// danach kann man es bearbeiten oder löschen.
-//
-// @Route: Die Seite ist im Browser unter http://localhost:8080/verwaltung/zimmer erreichbar.
-// @PageTitle: Text im Browser-Tab.
-// @RolesAllowed("HOTELLEITUNG"): Nur angemeldete Personen mit der Rolle Hotelleitung dürfen die Seite öffnen.
-//   Laut UC01, UC02 und UC34 ist die Hotelleitung der einzige Nutzer. Wer nicht angemeldet ist,
-//   landet automatisch auf der Login-Seite. Ein normaler Mitarbeiter oder Gast wird abgewiesen.
+// Seite "Zimmerverwaltung" der Hotelleitung. Gehört zu UC01 LegeZimmerAn, UC02 ÄndereZimmer und UC34 LöscheZimmer.
+// Oben die Buttons, darunter alle Zimmer. Eine Zeile anklicken wählt das Zimmer aus (UC02, Schritt 3).
+// @Route: erreichbar unter /verwaltung/zimmer. @PageTitle: Text im Browser-Tab.
+// @RolesAllowed("HOTELLEITUNG"): Nur die Hotelleitung darf die Seite öffnen, alle anderen werden abgewiesen.
 @Route(value = "verwaltung/zimmer", layout = MitarbeiterLayout.class)
 // extends VerticalLayout: Die Bestandteile der Seite stehen untereinander.
 @PageTitle("Zimmerverwaltung | Hotel Sparrenhof")
 @RolesAllowed("HOTELLEITUNG")
 public class ZimmerverwaltungView extends VerticalLayout {
 
-    // Über den Service werden die Zimmer geladen, geändert und gelöscht (View → Service → Datenbank).
     private final ZimmerService zimmerService;
 
-    // Grid = Tabelle. Jede Zeile ist ein Zimmer.
+    // Grid = Tabelle, jede Zeile ist ein Zimmer.
     private final Grid<Zimmer> tabelle = new Grid<>();
 
-    // Buttons für das ausgewählte Zimmer. Sie sind nur klickbar, wenn ein Zimmer ausgewählt ist.
+    // Nur klickbar, wenn ein Zimmer ausgewählt ist.
     private final Button bearbeiten = new Button("Bearbeiten");
     private final Button loeschen = new Button("Löschen");
 
-    // Das Zimmer, das gerade ausgewählt ist. null heißt: Es ist keins ausgewählt.
+    // null heißt: Es ist keins ausgewählt.
     private Zimmer ausgewaehltesZimmer;
 
-    // Baut die Seite auf. Wird jedes Mal aufgerufen, wenn jemand die Seite öffnet.
-    // Bekommt: den ZimmerService (Spring übergibt ihn automatisch). Gibt nichts zurück.
+    // Baut die Seite auf. Spring übergibt den ZimmerService automatisch.
     public ZimmerverwaltungView(ZimmerService zimmerService) {
         this.zimmerService = zimmerService;
 
-        // UC01, Schritt 1: Die Hotelleitung ruft die Funktion "Zimmer anlegen" auf.
-        // Der Klick öffnet das Fenster. Nach dem Speichern ruft das Fenster
-        // tabelleAktualisieren() auf, damit das neue Zimmer sofort in der Tabelle steht.
+        // Schritt 1: "Zimmer anlegen" öffnet das Fenster (UC01, Schritt 1). Danach wird die Tabelle neu geladen.
         Button zimmerAnlegen = new Button("Zimmer anlegen",
                 klick -> new ZimmerAnlegenDialog(zimmerService, this::tabelleAktualisieren).open());
         zimmerAnlegen.addThemeVariants(ButtonVariant.PRIMARY);
 
-        // UC02, Schritt 1 und 4: "Bearbeiten" öffnet die Maske mit den Daten des ausgewählten Zimmers.
+        // Schritt 2: "Bearbeiten" öffnet die Maske mit den Daten des Zimmers (UC02, Schritte 1 und 4).
         bearbeiten.addClickListener(klick ->
                 new ZimmerBearbeitenDialog(zimmerService, ausgewaehltesZimmer, this::tabelleAktualisieren).open());
 
-        // "Löschen" fragt erst nach, ob das Zimmer wirklich gelöscht werden soll.
-        // ButtonVariant.ERROR färbt den Button rot, damit man sieht, dass er etwas entfernt.
+        // Schritt 3: "Löschen" ist rot und fragt erst nach (UC34).
         loeschen.addThemeVariants(ButtonVariant.ERROR);
         loeschen.addClickListener(klick -> zeigeLoeschRueckfrage());
 
-        // Am Anfang ist kein Zimmer ausgewählt, also sind beide Buttons ausgegraut.
+        // Am Anfang ist nichts ausgewählt, also beide Buttons aus.
         bearbeiten.setEnabled(false);
         loeschen.setEnabled(false);
 
-        // HorizontalLayout: Die Buttons stehen nebeneinander in einer Reihe.
+        // HorizontalLayout: Die Buttons stehen nebeneinander.
         HorizontalLayout buttonLeiste = new HorizontalLayout(zimmerAnlegen, bearbeiten, loeschen);
 
         erstelleTabelle();
@@ -81,38 +69,29 @@ public class ZimmerverwaltungView extends VerticalLayout {
         add(new H2("Übersicht aller Zimmer"), buttonLeiste, tabelle);
     }
 
-    // Legt die Spalten der Tabelle fest (wie im Mockup) und reagiert auf die Auswahl einer Zeile.
-    // Bekommt: nichts. Gibt nichts zurück.
+    // Legt die Spalten fest und reagiert auf die Auswahl einer Zeile.
     private void erstelleTabelle() {
-        // Erste Spalte: der Auswahlkreis. addComponentColumn zeigt in jeder Zelle ein Bauteil statt Text.
-        // setFlexGrow(0) und setAutoWidth(true): Die Spalte ist nur so breit wie der Kreis.
+        // addComponentColumn zeigt in jeder Zelle ein Bauteil statt Text, hier den Auswahlkreis.
         tabelle.addComponentColumn(zimmer -> erstelleAuswahlKreis(zimmer))
                 .setAutoWidth(true)
                 .setFlexGrow(0);
 
-        // Jede weitere Spalte bekommt ein Zimmer und gibt den Text für die Zelle zurück.
         tabelle.addColumn(zimmer -> zimmer.getZimmerNr()).setHeader("Zimmer-Nr.");
         tabelle.addColumn(zimmer -> zimmer.getEtage()).setHeader("Etage");
         tabelle.addColumn(zimmer -> zimmer.getZimmerklasse().getBezeichnung()).setHeader("Klasse");
         tabelle.addColumn(zimmer -> zimmer.getBelegungsart().getBezeichnung()).setHeader("Belegungsart");
-        // Belegung und Reinigungsstatus stehen hier bewusst nicht.
-        // Dafür gibt es die eigene Seite "Zimmerstatus" (Gruppe 7), sonst stünde alles doppelt.
+        // Belegung und Reinigung stehen auf der Seite "Zimmerstatus" (Gruppe 7), sonst stünde alles doppelt.
 
-        // Alle Zeilen anzeigen, ohne eigenen Scrollbalken in der Tabelle.
+        // Alle Zeilen ohne eigenen Scrollbalken.
         tabelle.setAllRowsVisible(true);
 
-        // Ein Klick auf eine Zeile wählt das Zimmer aus (UC02, Schritt 3).
-        // asSingleSelect: Es kann immer nur ein Zimmer gleichzeitig ausgewählt sein.
-        // Ein zweiter Klick auf dieselbe Zeile hebt die Auswahl wieder auf.
+        // asSingleSelect: Es ist immer nur ein Zimmer ausgewählt (UC02, Schritt 3).
         tabelle.asSingleSelect().addValueChangeListener(auswahl -> zimmerAuswaehlen(auswahl.getValue()));
     }
 
-    // Erstellt den Kreis vorne in einer Zeile.
-    // Ausgewähltes Zimmer: Kreis mit Punkt. Alle anderen: leerer Kreis.
-    // Bekommt: das Zimmer der Zeile.
-    // Gibt zurück: das passende Kreis-Symbol.
+    // Gibt den Kreis vorne in der Zeile zurück: mit Punkt, wenn das Zimmer ausgewählt ist, sonst leer.
     private Icon erstelleAuswahlKreis(Zimmer zimmer) {
-        // VaadinIcon: fertige Symbole, die bei Vaadin kostenlos dabei sind.
+        // VaadinIcon: fertige, kostenlose Symbole von Vaadin.
         if (zimmer == ausgewaehltesZimmer) {
             return VaadinIcon.DOT_CIRCLE.create();
         } else {
@@ -120,25 +99,20 @@ public class ZimmerverwaltungView extends VerticalLayout {
         }
     }
 
-    // Merkt sich das ausgewählte Zimmer und schaltet die Buttons passend an oder aus.
-    // Bekommt: das ausgewählte Zimmer oder null, wenn die Auswahl aufgehoben wurde.
-    // Gibt nichts zurück.
+    // Merkt sich das gewählte Zimmer (oder null) und schaltet die Buttons passend an oder aus.
     private void zimmerAuswaehlen(Zimmer zimmer) {
         ausgewaehltesZimmer = zimmer;
 
-        // Bearbeiten und Löschen gehen nur, wenn ein Zimmer ausgewählt ist.
         boolean istEinZimmerAusgewaehlt = zimmer != null;
         bearbeiten.setEnabled(istEinZimmerAusgewaehlt);
         loeschen.setEnabled(istEinZimmerAusgewaehlt);
 
-        // Die Tabelle neu zeichnen, damit die Kreise zur neuen Auswahl passen.
+        // Tabelle neu zeichnen, damit die Auswahlkreise stimmen.
         tabelle.getDataProvider().refreshAll();
     }
 
-    // Zeigt ein Fenster mit der Frage, ob das ausgewählte Zimmer wirklich gelöscht werden soll (UC34, Schritt 4).
-    // Die Rückfrage verhindert, dass ein Zimmer durch einen Fehlklick verschwindet.
-    // "Abbrechen" schließt nur die Rückfrage, das Zimmer bleibt unverändert (UC34, E2).
-    // Bekommt: nichts. Gibt nichts zurück.
+    // Fragt nach, ob das Zimmer wirklich gelöscht werden soll (UC34, Schritt 4), damit ein Fehlklick nichts löscht.
+    // "Abbrechen" schließt nur die Rückfrage (UC34, E2).
     private void zeigeLoeschRueckfrage() {
         Dialog rueckfrage = new Dialog();
         rueckfrage.setHeaderTitle("Zimmer löschen");
@@ -155,9 +129,8 @@ public class ZimmerverwaltungView extends VerticalLayout {
         rueckfrage.open();
     }
 
-    // Löscht das ausgewählte Zimmer über den ZimmerService und lädt die Tabelle neu (UC34, Schritte 5 bis 7).
-    // Hat das Zimmer Buchungen, lehnt der Service das Löschen ab und hier erscheint die Meldung (UC34, E1).
-    // Bekommt: nichts. Gibt nichts zurück.
+    // Löscht das gewählte Zimmer und lädt die Tabelle neu (UC34, Schritte 5 bis 7).
+    // Lehnt der Service ab (z. B. wegen Buchungen), erscheint seine Meldung (UC34, E1).
     private void zimmerLoeschen() {
         int zimmerNr = ausgewaehltesZimmer.getZimmerNr();
         try {
@@ -171,10 +144,7 @@ public class ZimmerverwaltungView extends VerticalLayout {
         }
     }
 
-    // Lädt alle Zimmer neu aus der Datenbank und zeigt sie in der Tabelle.
-    // Wird beim Öffnen der Seite und nach jedem Anlegen, Ändern oder Löschen aufgerufen.
-    // Danach ist kein Zimmer mehr ausgewählt.
-    // Bekommt: nichts. Gibt nichts zurück.
+    // Lädt alle Zimmer neu (beim Öffnen und nach jeder Änderung). Danach ist nichts ausgewählt.
     private void tabelleAktualisieren() {
         tabelle.setItems(zimmerService.alleZimmer());
         tabelle.deselectAll();

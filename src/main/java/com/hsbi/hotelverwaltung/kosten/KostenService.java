@@ -15,11 +15,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 // Berechnet die Kosten für einen Zeitraum und speichert sie auf Wunsch. Gehört zu UC33 ErfasseKosten.
-// Die gespeicherten Kosten liest später die Statistik (UC31) über gespeicherteKostenposten(...).
-// Ablauf: KostenView → KostenService → Repositories → Datenbank.
-//
-// Eine "Nacht" wird wie in UC05 nach ihrem Datum benannt.
-// Der Zeitraum 01.11. bis 30.11. hat also 30 Nächte, beide Tage zählen mit.
+// Die Statistik (UC31) liest sie über gespeicherteKostenposten(...).
+// Eine Nacht heißt wie ihr Datum: 01.11. bis 30.11. sind 30 Nächte, beide Tage zählen mit.
 @Service
 public class KostenService {
 
@@ -44,17 +41,14 @@ public class KostenService {
         this.buchungRepository = buchungRepository;
     }
 
-    // Berechnet die Kosten für einen Zeitraum, OHNE zu speichern (UC33, Schritt 3).
-    // Geht beliebig oft und für jeden Zeitraum, z. B. "Was hat diese eine Woche gekostet?".
-    // Bekommt: erste und letzte Nacht des Zeitraums.
-    // Gibt zurück: einen Kostenposten pro Zimmerklasse (noch nicht in der Datenbank).
+    // Berechnet die Kosten für einen Zeitraum, OHNE zu speichern (UC33, Schritt 3). Geht beliebig oft.
+    // Gibt einen Kostenposten pro Zimmerklasse zurück (noch nicht in der Datenbank).
     // Wirft eine IllegalArgumentException, wenn der Zeitraum ungültig ist oder ein Kostensatz fehlt.
     public List<Kostenposten> kostenBerechnen(LocalDate von, LocalDate bis) {
         // Schritt 1: Zeitraum prüfen.
         pruefeZeitraum(von, bis);
 
-        // Schritt 2: Alle Buchungen holen, die in den Zeitraum fallen.
-        // Die Abfrage erwartet ein Ende, das nicht mehr mitzählt, deshalb bis + 1 Tag.
+        // Schritt 2: Buchungen im Zeitraum holen. Die Abfrage zählt das Ende nicht mit, deshalb + 1 Tag.
         List<Buchung> buchungen = buchungRepository.findUeberschneidende(von, bis.plusDays(1), BELEGENDE_STATUS);
 
         // Schritt 3: Für jede Zimmerklasse die Kosten berechnen.
@@ -68,20 +62,15 @@ public class KostenService {
         return ergebnis;
     }
 
-    // Berechnet die Kosten für einen Zeitraum und speichert sie für die Statistik (UC33, Schritte 4 und 5).
-    // Bekommt: erste und letzte Nacht des Zeitraums.
-    // Gibt zurück: die gespeicherten Kostenposten.
-    // Wirft eine IllegalArgumentException, wenn der Zeitraum ungültig ist, ein Kostensatz fehlt
-    // oder der Zeitraum schon ganz oder teilweise gespeichert ist (UC33, E1).
-    //
+    // Berechnet und speichert die Kosten für die Statistik (UC33, Schritte 4 und 5).
+    // Wirft eine IllegalArgumentException wie oben oder wenn der Zeitraum schon gespeichert ist (UC33, E1).
     // @Transactional: Entweder werden alle Kostenposten gespeichert oder keiner.
     @Transactional
     public List<Kostenposten> kostenSpeichern(LocalDate von, LocalDate bis) {
         // Schritt 1: Zeitraum prüfen, damit der Datumsvergleich unten nicht an null scheitert.
         pruefeZeitraum(von, bis);
 
-        // Schritt 2: Jede Nacht darf nur einmal gespeichert sein (UC33, E1).
-        // Sonst zählt die Statistik (UC31) die Kosten dieser Nächte doppelt.
+        // Schritt 2: Jede Nacht nur einmal speichern, sonst zählt die Statistik doppelt (UC33, E1).
         if (kostenpostenRepository.existsByZeitraumVonLessThanEqualAndZeitraumBisGreaterThanEqual(bis, von)) {
             throw new IllegalArgumentException("Für diesen Zeitraum sind schon Kosten gespeichert "
                     + "(ganz oder teilweise). Berechnen geht weiterhin, Speichern nicht.");
@@ -95,21 +84,15 @@ public class KostenService {
         return gespeichert;
     }
 
-    // Für die Statistik (UC31, Gruppe 2): alle gespeicherten Kostenposten, die ganz im Zeitraum liegen.
-    // Weil sich gespeicherte Zeiträume nie überschneiden (E1), darf man die Beträge einfach addieren.
-    // Bekommt: Anfang und Ende des Auswertungszeitraums.
-    // Gibt zurück: die passenden Kostenposten (leer, wenn für den Zeitraum nichts gespeichert ist).
+    // Für die Statistik (UC31): alle gespeicherten Kostenposten, die ganz im Zeitraum liegen.
+    // Gespeicherte Zeiträume überschneiden sich nie (E1), die Beträge darf man also addieren.
     public List<Kostenposten> gespeicherteKostenposten(LocalDate von, LocalDate bis) {
         return kostenpostenRepository.findByZeitraumVonGreaterThanEqualAndZeitraumBisLessThanEqual(von, bis);
     }
 
-    // Berechnet den Kostenposten für eine einzelne Zimmerklasse.
-    // Bekommt: die Klasse, den Zeitraum und alle Buchungen im Zeitraum.
-    // Gibt zurück: den berechneten (noch nicht gespeicherten) Kostenposten,
-    // oder null, wenn es von dieser Klasse keine Zimmer gibt.
+    // Berechnet den Kostenposten einer Zimmerklasse, oder null, wenn es von der Klasse keine Zimmer gibt.
     private Kostenposten kostenFuerKlasse(Zimmerklasse klasse, LocalDate von, LocalDate bis,
                                           List<Buchung> buchungen) {
-        // Ohne Zimmer dieser Klasse entstehen auch keine Kosten.
         int anzahlZimmer = zaehleZimmer(klasse);
         if (anzahlZimmer == 0) {
             return null;
@@ -132,9 +115,7 @@ public class KostenService {
         return posten;
     }
 
-    // Zählt, wie viele Zimmer es von einer Klasse gibt.
-    // Gesperrte Zimmer zählen mit, weil sie trotzdem Kosten verursachen (z. B. Heizung).
-    // Bekommt: die Zimmerklasse. Gibt zurück: die Anzahl der Zimmer.
+    // Zählt die Zimmer einer Klasse. Gesperrte zählen mit, sie kosten trotzdem (z. B. Heizung).
     private int zaehleZimmer(Zimmerklasse klasse) {
         int anzahl = 0;
         for (Zimmer zimmer : zimmerRepository.findAll()) {
@@ -146,13 +127,10 @@ public class KostenService {
     }
 
     // Zählt die belegten Nächte aller Zimmer einer Klasse im Zeitraum.
-    // Bekommt: die Klasse, den Zeitraum und alle Buchungen im Zeitraum.
-    // Gibt zurück: die Summe der belegten Nächte.
     private int zaehleBelegteNaechte(Zimmerklasse klasse, LocalDate von, LocalDate bis,
                                      List<Buchung> buchungen) {
         int summe = 0;
         for (Buchung buchung : buchungen) {
-            // Nur Buchungen für Zimmer dieser Klasse zählen.
             if (buchung.getZimmer().getZimmerklasse() == klasse) {
                 summe = summe + naechteDerBuchungImZeitraum(buchung, von, bis);
             }
@@ -160,15 +138,13 @@ public class KostenService {
         return summe;
     }
 
-    // Zählt, wie viele Nächte einer Buchung in den Zeitraum fallen.
-    // Beispiel: Buchung 28.10. bis 03.11., Zeitraum November → nur 01.11. und 02.11. zählen (2 Nächte).
-    // Bekommt: die Buchung und den Zeitraum. Gibt zurück: die Anzahl Nächte (0 oder mehr).
+    // Zählt die Nächte einer Buchung im Zeitraum. Beispiel: Buchung 28.10.–03.11., Zeitraum November → 2 Nächte.
     private int naechteDerBuchungImZeitraum(Buchung buchung, LocalDate von, LocalDate bis) {
         // Die letzte Nacht einer Buchung ist der Tag vor der Abreise.
         LocalDate ersteNacht = buchung.getAnreise();
         LocalDate letzteNacht = buchung.getAbreise().minusDays(1);
 
-        // Auf den Zeitraum zuschneiden: nicht vor "von" anfangen, nicht nach "bis" aufhören.
+        // Auf den Zeitraum zuschneiden.
         if (ersteNacht.isBefore(von)) {
             ersteNacht = von;
         }
@@ -183,14 +159,11 @@ public class KostenService {
         return naechteImZeitraum(ersteNacht, letzteNacht);
     }
 
-    // Zählt die Nächte von "von" bis "bis", beide Tage zählen mit.
-    // Beispiel: 01.11. bis 30.11. = 30 Nächte.
-    // ChronoUnit.DAYS.between zählt die Tage dazwischen (29), deshalb + 1.
+    // Nächte von "von" bis "bis", beide mitgezählt. ChronoUnit.DAYS.between zählt nur die Abstände, deshalb + 1.
     private int naechteImZeitraum(LocalDate von, LocalDate bis) {
         return (int) ChronoUnit.DAYS.between(von, bis) + 1;
     }
 
-    // Prüft, ob der Zeitraum gültig ist.
     // Wirft eine IllegalArgumentException, wenn ein Datum fehlt oder "bis" vor "von" liegt.
     private void pruefeZeitraum(LocalDate von, LocalDate bis) {
         if (von == null || bis == null) {
@@ -201,9 +174,8 @@ public class KostenService {
         }
     }
 
-    // Lädt die Kostenposten des zuletzt erfassten Zeitraums, für die Tabelle mit Gesamtsumme.
-    // Nur ein Zeitraum, damit die Summe nicht mehrere Zeiträume vermischt.
-    // Gibt zurück: die Posten in der Reihenfolge Economy, Standard, Premium (leer, wenn noch nichts erfasst ist).
+    // Kostenposten des zuletzt erfassten Zeitraums für die Tabelle (nur einer, damit die Summe stimmt).
+    // Reihenfolge Economy, Standard, Premium; leer, wenn noch nichts erfasst ist.
     public List<Kostenposten> kostenpostenDesLetztenZeitraums() {
         List<Kostenposten> ergebnis = new ArrayList<>();
         List<Kostenposten> alle = kostenpostenRepository.findAllByOrderByKostenNrDesc();
@@ -211,12 +183,12 @@ public class KostenService {
             return ergebnis;
         }
 
-        // Der neueste Posten bestimmt den Zeitraum. Alle Posten mit demselben Zeitraum gehören dazu.
+        // Der neueste Posten bestimmt den Zeitraum.
         Kostenposten neuester = alle.get(0);
         for (Kostenposten posten : alle) {
             if (posten.getZeitraumVon().equals(neuester.getZeitraumVon())
                     && posten.getZeitraumBis().equals(neuester.getZeitraumBis())) {
-                // Vorne einfügen: Die Liste kommt "neueste zuerst", so wird daraus Economy, Standard, Premium.
+                // Vorne einfügen, weil die Liste "neueste zuerst" kommt.
                 ergebnis.add(0, posten);
             }
         }

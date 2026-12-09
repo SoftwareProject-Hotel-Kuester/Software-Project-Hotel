@@ -19,32 +19,26 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 // Fenster "Zimmer bearbeiten". Gehört zu UC02 ÄndereZimmer.
-// Es sieht aus wie das Fenster "Zimmer anlegen", nur sind die Werte des Zimmers schon eingetragen.
-// Die Hotelleitung darf hier nur Belegungsart und Klasse ändern.
-// Zimmernummer und Etage werden deshalb nur angezeigt.
+// Wie "Zimmer anlegen", aber mit eingetragenen Werten. Ändern lassen sich nur Belegungsart und Klasse.
 public class ZimmerBearbeitenDialog extends Dialog {
 
-    // Datumsformat für die Liste der Buchungen, z. B. "18.11.2026".
     private static final DateTimeFormatter DATUMSFORMAT = DateTimeFormatter.ofPattern("dd.MM.yyyy");
 
-    // Über den Service wird das Zimmer geprüft und gespeichert (View → Service → Datenbank).
     private final ZimmerService zimmerService;
 
-    // Das Zimmer, das bearbeitet wird. Daraus kommen die Werte, die schon eingetragen sind.
+    // Das Zimmer, das bearbeitet wird.
     private final Zimmer zimmer;
 
-    // Wird nach dem erfolgreichen Speichern aufgerufen, damit die Seite ihre Tabelle neu lädt.
+    // Läuft nach dem Speichern, damit die Seite ihre Tabelle neu lädt.
     private final Runnable nachSpeichern;
 
-    // Eingabefelder der Maske (UC02, Schritt 4).
+    // Felder der Maske (UC02, Schritt 4).
     private final IntegerField zimmerNr = new IntegerField("Zimmernummer");
     private final IntegerField etage = new IntegerField("Etage");
     private final ComboBox<Belegungsart> belegungsart = new ComboBox<>("Belegungsart");
     private final ComboBox<Zimmerklasse> zimmerklasse = new ComboBox<>("Zimmerklasse");
 
-    // Baut das Fenster auf und trägt die aktuellen Werte des Zimmers ein (UC02, Schritt 4).
-    // Bekommt: den ZimmerService, das ausgewählte Zimmer und die Methode, die nach dem Speichern laufen soll.
-    // Gibt nichts zurück. Geöffnet wird das Fenster erst mit open().
+    // Baut das Fenster mit den aktuellen Werten auf (UC02, Schritt 4). Geöffnet wird es erst mit open().
     public ZimmerBearbeitenDialog(ZimmerService zimmerService, Zimmer zimmer, Runnable nachSpeichern) {
         this.zimmerService = zimmerService;
         this.zimmer = zimmer;
@@ -52,9 +46,7 @@ public class ZimmerBearbeitenDialog extends Dialog {
 
         setHeaderTitle("Zimmer " + zimmer.getZimmerNr() + " bearbeiten");
 
-        // Schritt 1: Zimmernummer und Etage nur anzeigen.
-        // setReadOnly(true): Das Feld zeigt den Wert, man kann ihn aber nicht ändern.
-        // Die Nummer ist der Schlüssel, an dem die Buchungen hängen, und UC02 erlaubt hier keine Änderung.
+        // Schritt 1: Nummer und Etage nur anzeigen (setReadOnly). An der Nummer hängen die Buchungen.
         zimmerNr.setValue(zimmer.getZimmerNr());
         zimmerNr.setReadOnly(true);
         etage.setValue(zimmer.getEtage());
@@ -70,25 +62,19 @@ public class ZimmerBearbeitenDialog extends Dialog {
         zimmerklasse.setRequiredIndicatorVisible(true);
         zimmerklasse.setValue(zimmer.getZimmerklasse());
 
-        // Schritt 3: Felder in ein Formular setzen.
         FormLayout formular = new FormLayout(zimmerNr, etage, belegungsart, zimmerklasse);
         add(formular);
 
-        // Schritt 4: Buttons unten im Fenster.
+        // Schritt 3: "Bestätigen" schließt UC02, Schritt 5 ab.
         Button abbrechen = new Button("Abbrechen", klick -> close());
-        // "Bestätigen" schließt UC02, Schritt 5 ab.
         Button bestaetigen = new Button("Bestätigen", klick -> bestaetigen());
         bestaetigen.addThemeVariants(ButtonVariant.PRIMARY);
         getFooter().add(abbrechen, bestaetigen);
     }
 
-    // Wird beim Klick auf "Bestätigen" aufgerufen (UC02, Schritte 5 und 6).
-    // Prüft die Pflichtauswahl und ob es künftige Buchungen gibt.
-    // Gibt es keine, wird sofort gespeichert. Sonst kommt erst eine Rückfrage (E1/E2).
-    // Bekommt: nichts (die Werte stehen in den Feldern). Gibt nichts zurück.
+    // Klick auf "Bestätigen" (UC02, Schritte 5 und 6): ohne künftige Buchungen speichern, sonst erst nachfragen.
     private void bestaetigen() {
-        // Schritt 1: Sind Belegungsart und Klasse ausgewählt?
-        // Ohne sie kann später kein Preis berechnet werden (UC05).
+        // Schritt 1: Ohne Belegungsart und Klasse kann kein Preis berechnet werden (UC05).
         if (belegungsart.getValue() == null || zimmerklasse.getValue() == null) {
             Notification fehlt = Notification.show("Bitte Belegungsart und Zimmerklasse auswählen.");
             fehlt.addThemeVariants(NotificationVariant.ERROR);
@@ -96,11 +82,10 @@ public class ZimmerBearbeitenDialog extends Dialog {
         }
 
         try {
-            // Schritt 2: Künftige Buchungen des Zimmers holen (UC02, Schritt 6).
+            // Schritt 2: Künftige Buchungen holen (UC02, Schritt 6).
             List<Buchung> kuenftigeBuchungen = zimmerService.kuenftigeBuchungen(zimmer.getZimmerNr());
 
-            // Schritt 3: Keine künftigen Buchungen → direkt speichern (UC02, Schritt 7).
-            // Sonst die Buchungen zeigen und nachfragen (UC02, E1 Schritt 7).
+            // Schritt 3: Keine → speichern (Schritt 7). Sonst Rückfrage (E1).
             if (kuenftigeBuchungen.isEmpty()) {
                 speichern();
             } else {
@@ -113,19 +98,16 @@ public class ZimmerBearbeitenDialog extends Dialog {
         }
     }
 
-    // Zeigt ein zweites Fenster mit den künftigen Buchungen und fragt,
-    // ob die Änderung trotzdem gelten soll (UC02, E1 und E2).
-    // Bekommt: die Liste der künftigen Buchungen. Gibt nichts zurück.
+    // Zeigt die künftigen Buchungen und fragt, ob die Änderung trotzdem gelten soll (UC02, E1 und E2).
     private void zeigeRueckfrage(List<Buchung> kuenftigeBuchungen) {
         Dialog rueckfrage = new Dialog();
         rueckfrage.setHeaderTitle("Künftige Buchungen vorhanden");
 
-        // Schritt 1: Erklärung für die Hotelleitung.
-        // Bestehende Buchungen behalten ihren Preis, weil jede Buchung ihren Gesamtpreis selbst speichert.
+        // Schritt 1: Buchungen behalten ihren Preis, weil jede ihren Gesamtpreis selbst speichert.
         rueckfrage.add(new Paragraph("Für Zimmer " + zimmer.getZimmerNr() + " gibt es künftige Buchungen. "
                 + "Diese behalten ihren bisherigen Preis. Soll die Änderung trotzdem gelten?"));
 
-        // Schritt 2: Die Buchungen als kleine Tabelle auflisten (UC02, E1 Schritt 7).
+        // Schritt 2: Buchungen als kleine Tabelle (UC02, E1 Schritt 7).
         Grid<Buchung> buchungsTabelle = new Grid<>();
         buchungsTabelle.addColumn(buchung -> buchung.getBuchungsNr()).setHeader("Buchungs-Nr.");
         buchungsTabelle.addColumn(buchung -> buchung.getGast().getVollerName()).setHeader("Gast");
@@ -135,13 +117,11 @@ public class ZimmerBearbeitenDialog extends Dialog {
         buchungsTabelle.setAllRowsVisible(true);
         rueckfrage.add(buchungsTabelle);
 
-        // Schritt 3: Buttons.
-        // E2: Abbrechen verwirft die Eingaben. Beide Fenster schließen, das Zimmer bleibt unverändert.
+        // Schritt 3: E2 "Abbrechen" schließt beide Fenster ohne Änderung, E1 "Trotzdem ändern" speichert.
         Button abbrechen = new Button("Abbrechen", klick -> {
             rueckfrage.close();
             close();
         });
-        // E1: Die Hotelleitung bestätigt, die Änderung wird gespeichert.
         Button trotzdemAendern = new Button("Trotzdem ändern", klick -> {
             rueckfrage.close();
             speichern();
@@ -152,9 +132,7 @@ public class ZimmerBearbeitenDialog extends Dialog {
         rueckfrage.open();
     }
 
-    // Speichert die Änderungen über den ZimmerService (UC02, Schritt 7 bzw. E1 Schritt 9).
-    // Zeigt eine Erfolgsmeldung, schließt das Fenster und lässt die Seite ihre Tabelle neu laden.
-    // Bekommt: nichts (die Werte stehen in den Feldern). Gibt nichts zurück.
+    // Speichert die Änderung (UC02, Schritt 7 bzw. E1 Schritt 9), meldet Erfolg und lässt die Seite neu laden.
     private void speichern() {
         try {
             Zimmer geaendertesZimmer = zimmerService.zimmerAendern(
@@ -165,7 +143,7 @@ public class ZimmerBearbeitenDialog extends Dialog {
             close();
             nachSpeichern.run();
         } catch (IllegalArgumentException fehler) {
-            // Fehlermeldung des Service anzeigen. Das Fenster bleibt offen.
+            // Fehler zeigen, das Fenster bleibt offen.
             Notification meldung = Notification.show(fehler.getMessage());
             meldung.addThemeVariants(NotificationVariant.ERROR);
         }
