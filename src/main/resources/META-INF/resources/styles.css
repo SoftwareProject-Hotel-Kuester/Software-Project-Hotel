@@ -1,3 +1,5 @@
+/* Design "Schlosspark" für die ganze Hotelverwaltung. Regeln und Klassen stehen in DESIGN.md. */
+
 /* Schriften aus dem Ordner fonts (kostenlos, Lizenz OFL). @font-face macht eine Datei unter einem Namen nutzbar. */
 @font-face { font-family: "Source Sans 3"; src: url("fonts/source-sans-3.woff2"); font-weight: 200 900; }
 @font-face { font-family: "Cormorant Garamond"; src: url("fonts/cormorant-garamond-600.woff2"); font-weight: 600; }
@@ -19,17 +21,48 @@ html {
 
     /* Kein Rand um den Inhalt, wie im Entwurf. Standard ist ein abgerundeter Rahmen. */
     --aura-app-layout-inset: 0px;
+
+    /* Verwaltung: helle Kopfzeile, Seitenleiste in dunklerem Pergament. */
+    --vaadin-app-layout-navbar-background: #fffdf8;
+    --vaadin-app-layout-drawer-background: #ebe3d1;
+
+    /* Tabellen auf hellem Grund, wie Karten. */
+    --vaadin-grid-background: #fffdf8;
+
+    /* Anmelde-Fenster (LoginOverlay): Kopfbereich in Waldgrün. */
+    --vaadin-login-overlay-brand-background: #2f4a35;
 }
+
+/* Eigene Farben für Bereiche, die nicht von Aura kommen. */
+:root {
+    --sparrenhof-gruen-dunkel: #1f3326;   /* Fußzeile */
+    --sparrenhof-gold: #a88860;           /* Logo-Gold, für Linien und Hervorhebungen */
+    --sparrenhof-karte: #fffdf8;          /* heller Grund für Karten und Tabellen */
+    --sparrenhof-linie: #ddd3bd;          /* feine Linien */
+}
+
+/* ---------- Für alle Seiten ---------- */
 
 /* Überschriften in klassischer Serifenschrift, passend zum Schriftzug im Logo. */
 h1, h2, h3 { font-family: "Cormorant Garamond", serif; font-weight: 600; }
+/* Seitentitel in Grün mit kurzer Goldlinie darunter. */
+h2 { font-size: 2rem; color: var(--aura-accent-text-color); }
+h2::after { content: ""; display: block; width: 48px; height: 2px; background: var(--sparrenhof-gold); margin-top: 0.35rem; }
 
 /* Button-Text in Großbuchstaben mit etwas Abstand, wie bei den Schlosshotels. */
 vaadin-button { text-transform: uppercase; letter-spacing: 0.08em; }
 
-/* Foto der Sparrenburg als Hintergrund (Login, Startseiten). Der grüne Verlauf dämpft das Foto. */
+/* Tabellen: feiner Rahmen, Kopfzeile in Pergament mit kleiner Großschrift. */
+vaadin-grid { border: 1px solid var(--sparrenhof-linie); }
+vaadin-grid::part(header-cell) { background: #ebe3d1; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; }
+
+/* Seitenleiste der Verwaltung: aktiver Eintrag hell mit Goldkante links. */
+vaadin-side-nav-item[current]::part(content) { background: var(--sparrenhof-karte); box-shadow: inset 3px 0 0 var(--sparrenhof-gold); font-weight: 700; }
+vaadin-app-layout::part(navbar) { border-bottom: 1px solid var(--sparrenhof-linie); }
+
+/* Foto der Sparrenburg als Hintergrund (Login). Der grüne Verlauf dämpft das Foto. */
 .titelbild { background: linear-gradient(#2f4a3540, #2f4a35b0), url("images/sparrenburg.jpg") center / cover; }
-/* Pflicht-Hinweis auf den Fotografen (Lizenz CC BY-SA), steht klein auf dem Foto. */
+/* Pflicht-Hinweis auf den Fotografen (Lizenz CC BY-SA). */
 .bildnachweis { color: white; font-size: var(--aura-font-size-xs); }
 
 /* Texte in Farbe. Statt fester Farben im Java-Code, damit alle Seiten gleich aussehen. */
@@ -40,11 +73,91 @@ vaadin-button { text-transform: uppercase; letter-spacing: 0.08em; }
 /* Zwei Spalten „Beschriftung – Wert“, z. B. Gastdaten in Dialogen. */
 .datenliste { display: grid; grid-template-columns: max-content 1fr; gap: 0.35rem 1.5rem; }
 
-/* Eigene Farben für Bereiche, die nicht von Aura kommen. */
-:root {
-    --sparrenhof-gold: #a88860;   /* Logo-Gold, für Linien und Hervorhebungen */
+/* Kleine Überschrift in Gold und Großbuchstaben über einem Titel. */
+.eyebrow { font-size: 0.75rem; letter-spacing: 0.24em; text-transform: uppercase; color: var(--sparrenhof-gold); font-weight: 700; }
+
+/* ---------- Hotel-Website (GaesteportalLayout) ---------- */
+
+/* Rahmen: Kopfzeile, Inhalt, Fußzeile untereinander, mindestens so hoch wie das Fenster. */
+.website { min-height: 100vh; display: flex; flex-direction: column; background: var(--aura-background-color); }
+.website-inhalt { flex: 1; width: 100%; max-width: 1200px; margin: 0 auto; padding: 2rem 1.5rem 3rem; box-sizing: border-box; }
+/* Die Hotel-Startseite nutzt die ganze Breite. */
+.website-inhalt:has(.hotelseite) { max-width: none; padding: 0; }
+/* Unterseiten (z. B. Zimmersuche, Profil) liegen als helle Karte auf dem Pergament. */
+.website-inhalt > vaadin-vertical-layout { background: var(--sparrenhof-karte); border: 1px solid var(--sparrenhof-linie); padding: 2rem; }
+
+/* Kopfzeile: Logo links, Menü in der Mitte, Anmelden rechts. Bleibt beim Scrollen oben stehen. */
+.website-kopf { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 2rem; padding: 0.8rem 2rem; background: var(--sparrenhof-karte); border-bottom: 1px solid var(--sparrenhof-linie); position: sticky; top: 0; z-index: 10; }
+.website-marke { display: flex; align-items: center; gap: 0.6rem; text-decoration: none; color: var(--aura-accent-text-color); font-family: "Cormorant Garamond", serif; font-size: 1.6rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+.website-marke img { height: 46px; }
+.website-menue { display: flex; flex-wrap: wrap; gap: 1.6rem; flex: 1; }
+.website-menue a { color: var(--vaadin-text-color); text-decoration: none; padding-bottom: 3px; border-bottom: 2px solid transparent; }
+.website-menue a[highlight] { border-color: var(--sparrenhof-gold); color: var(--aura-accent-text-color); }
+.website-rechts { display: flex; align-items: center; gap: 0.6rem; }
+
+/* Foto-Streifen unter der Kopfzeile auf allen Unterseiten. */
+.bildband { height: 150px; background: linear-gradient(90deg, #1f3326d9, #1f332633), url("images/sparrenburg.jpg") center 30% / cover; }
+
+/* Startseite: großes Foto mit Begrüßung in der Mitte. */
+.hero { min-height: 560px; display: flex; align-items: center; justify-content: center; text-align: center; padding: 4rem 1.5rem;
+        background: linear-gradient(#14201673, #14201626 40%, #142016b3), url("images/sparrenburg.jpg") center / cover; }
+.hero-text { max-width: 720px; display: flex; flex-direction: column; align-items: center; gap: 1rem; color: white; }
+.hero h1 { font-size: clamp(2.6rem, 5vw, 4rem); line-height: 1.05; margin: 0; color: white; }
+.hero p { font-size: 1.15rem; margin: 0; }
+.hero .eyebrow { color: #e8d9b8; }
+.hero vaadin-button { --vaadin-button-background: white; --vaadin-button-text-color: #2f4a35; }
+
+/* Abschnitte der Startseite: Titel mittig, Inhalt darunter. */
+.abschnitt { padding: 4rem 2rem; display: flex; flex-direction: column; align-items: center; gap: 0.5rem; text-align: center; }
+.abschnitt h2 { margin: 0 0 1.5rem; }
+.abschnitt h2::after { margin-inline: auto; }
+.hotelseite > .abschnitt:last-child { background: var(--sparrenhof-karte); }
+
+/* Zimmerkarten: Foto oben, Text und Preis darunter, Goldkante oben. */
+.zimmer-raster { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; width: 100%; max-width: 1200px; text-align: left; }
+.zimmerkarte { background: var(--sparrenhof-karte); border: 1px solid var(--sparrenhof-linie); border-top: 3px solid var(--sparrenhof-gold); display: flex; flex-direction: column; }
+.zimmerkarte img { width: 100%; height: 220px; object-fit: cover; }
+.zimmerkarte > div { padding: 1.2rem 1.3rem 1.4rem; display: flex; flex-direction: column; align-items: flex-start; gap: 0.5rem; flex: 1; }
+.zimmerkarte h3 { margin: 0; font-size: 1.6rem; color: var(--aura-accent-text-color); }
+.zimmerkarte p { margin: 0; color: var(--vaadin-text-color-secondary); flex: 1; }
+.zimmerkarte span:not(.eyebrow), .zimmerkarte .preis { font-weight: 700; }
+/* Zimmerwahl beim Buchen: Karten sind anklickbar, die gewählte hat einen grünen Rahmen. */
+.auswahl .zimmerkarte { cursor: pointer; }
+.zimmerkarte.gewaehlt { outline: 3px solid var(--aura-accent-color); outline-offset: -3px; }
+.zimmerkarte.ohne-preis { opacity: 0.5; cursor: not-allowed; }
+
+/* Lage: Foto links, Text rechts. */
+.lage { display: grid; grid-template-columns: 1.1fr 1fr; background: var(--sparrenhof-karte); }
+.lage img { width: 100%; height: 100%; min-height: 340px; object-fit: cover; }
+.lage > div { padding: 3rem; display: flex; flex-direction: column; justify-content: center; gap: 0.8rem; }
+.lage h2 { margin: 0; }
+
+/* Merkmale: Symbol im Goldkreis, Titel und kurzer Text. */
+.merkmale { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.5rem; width: 100%; max-width: 1100px; }
+.merkmal { display: flex; flex-direction: column; align-items: center; gap: 0.4rem; }
+.merkmal vaadin-icon { width: 52px; height: 52px; padding: 13px; box-sizing: border-box; border: 1px solid var(--sparrenhof-gold); border-radius: 50%; color: var(--aura-accent-text-color); }
+.merkmal h3 { margin: 0; font-size: 1.3rem; }
+.merkmal p { margin: 0; color: var(--vaadin-text-color-secondary); }
+
+/* Fußzeile in dunklem Grün. */
+.fusszeile { background: var(--sparrenhof-gruen-dunkel); color: #d9e0d4; padding: 2.5rem 2rem 1.5rem; display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; }
+.fusszeile h4 { color: white; margin: 0 0 0.4rem; font-size: 0.8rem; letter-spacing: 0.14em; text-transform: uppercase; }
+.fusszeile p { margin: 0; font-size: 0.9rem; }
+.fusszeile .bildnachweis { grid-column: 1 / -1; border-top: 1px solid #ffffff26; padding-top: 0.8rem; color: #a9b5a5; }
+
+/* Schrittleiste beim Buchen: aktueller Schritt mit Goldlinie, erledigte in Grün. */
+.schrittleiste { display: grid; grid-template-columns: repeat(4, 1fr); width: 100%; background: var(--sparrenhof-karte); border: 1px solid var(--sparrenhof-linie); }
+.schrittleiste span { padding: 0.8rem 1rem; color: var(--vaadin-text-color-secondary); border-right: 1px solid var(--sparrenhof-linie); white-space: pre; }
+.schrittleiste span:last-child { border-right: 0; }
+.schrittleiste .fertig { color: var(--aura-accent-text-color); }
+.schrittleiste .aktiv { color: var(--vaadin-text-color); font-weight: 700; box-shadow: inset 0 -3px 0 var(--sparrenhof-gold); }
+
+/* Schmale Bildschirme: alles untereinander. */
+@media (max-width: 800px) {
+    .zimmer-raster, .merkmale, .lage, .fusszeile, .schrittleiste { grid-template-columns: 1fr; }
 }
-/* Kopfzeile */
+
+/* ---------- Verwaltung: Kopfzeile und Startseite ---------- */
 .kopfzeile-name { font-size: var(--aura-font-size-xl); font-weight: 600; font-family: "Cormorant Garamond", serif; }
 .kopfzeile-bereich, .kopfzeile-email { color: var(--vaadin-text-color-secondary); font-size: var(--aura-font-size-s); }
 .kopfzeile-wer { display: flex; flex-direction: column; line-height: 1.25; }
@@ -56,7 +169,12 @@ vaadin-button { text-transform: uppercase; letter-spacing: 0.08em; }
     background: color-mix(in srgb, var(--aura-accent-color) 15%, transparent);
     color: var(--aura-accent-text-color);
 }
-/* Kacheln der Startseiten */
+/* Begrüßung oben auf der Startseite der Verwaltung: Foto der Sparrenburg mit grünem Verlauf. */
+.begruessung { width: 100%; box-sizing: border-box; padding: 2.2rem 2rem; color: white;
+               background: linear-gradient(90deg, #1f3326e6, #1f332666 70%, #1f332620), url("images/sparrenburg.jpg") center 35% / cover; }
+.begruessung h2 { color: white; margin: 0; }
+.begruessung p { margin: 0.3rem 0 0; }
+/* Kacheln der Startseiten: helle Karten mit Goldkante oben. */
 .kachel-raster {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
@@ -65,8 +183,9 @@ vaadin-button { text-transform: uppercase; letter-spacing: 0.08em; }
 }
 .kachel {
     padding: 1rem 1.25rem;
-    border: 1px solid var(--vaadin-border-color-secondary);
-    border-radius: var(--vaadin-radius-m);   /* gleiche Ecken wie Buttons und Felder */
+    border: 1px solid var(--sparrenhof-linie);
+    border-top: 3px solid var(--sparrenhof-gold);
+    background: var(--sparrenhof-karte);
     display: flex;
     flex-direction: column;
     align-items: flex-start;
@@ -74,7 +193,8 @@ vaadin-button { text-transform: uppercase; letter-spacing: 0.08em; }
 }
 .kachel h3 { margin: 0; font-size: var(--aura-font-size-l); }
 .kachel p { margin: 0 0 0.5rem; color: var(--vaadin-text-color-secondary); flex: 1; }
-.kachel-aus { opacity: 0.6; }/* Gruppen mit Überschrift auf der Mitarbeiter-Startseite */
+.kachel-aus { opacity: 0.6; }
+/* Gruppen mit Überschrift auf der Mitarbeiter-Startseite */
 .kachel-gruppen { width: 100%; }
 .kachel-gruppe { margin-bottom: 1.5rem; }
 .kachel-gruppe > h3 { margin: 0 0 0.5rem; font-size: var(--aura-font-size-m); color: var(--vaadin-text-color-secondary); }

@@ -3,6 +3,7 @@ package com.hsbi.hotelverwaltung.preis;
 import com.hsbi.hotelverwaltung.domain.Belegungsart;
 import com.hsbi.hotelverwaltung.domain.Zimmerklasse;
 import com.hsbi.hotelverwaltung.layout.MitarbeiterLayout;
+import com.vaadin.flow.component.badge.Badge;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.grid.ColumnTextAlign;
@@ -43,9 +44,6 @@ public class PreisverwaltungView extends VerticalLayout {
     // Geldformat für Deutschland, z. B. "120,00 €" (Komma statt Punkt, Euro-Zeichen hinten).
     private static final NumberFormat GELDFORMAT = NumberFormat.getCurrencyInstance(Locale.GERMANY);
 
-    // Grau für Hinweistexte, gleicher Farbton wie auf der Seite "Zimmerstatus".
-    private static final String GRAU = "#5f6b7a";
-
     // Über den Service werden die Preise geladen und gespeichert (View → Service → Datenbank).
     private final PreisService preisService;
 
@@ -75,11 +73,13 @@ public class PreisverwaltungView extends VerticalLayout {
         erstelleTabelle();
         tabelleAktualisieren();
 
-        // Schritt 3: Kurzer Hinweis, wie die Seite benutzt wird. Grau, damit er nicht vom Inhalt ablenkt.
+        // Schritt 3: Kurzer Hinweis, wie die Seite benutzt wird.
+        // Klasse "nebentext" aus styles.css: grau und klein, damit er nicht vom Inhalt ablenkt.
         Paragraph hinweis = new Paragraph("Nachtpreise je Zimmerklasse und Belegungsart. "
                 + "Eine Zeile anklicken und dann \"Neuen Preis festlegen\" wählen. "
                 + "Bestehende Buchungen behalten ihren Preis.");
-        hinweis.getStyle().set("color", GRAU).set("margin-top", "0");
+        hinweis.addClassName("nebentext");
+        hinweis.getStyle().set("margin-top", "0");
 
         // Schritt 4: Alles untereinander auf die Seite setzen.
         add(new H2("Preise"), hinweis, neuerPreis, tabelle);
@@ -141,40 +141,40 @@ public class PreisverwaltungView extends VerticalLayout {
     }
 
     // Erstellt das farbige Kennzeichen für die Zimmerklasse.
-    // Economy grau, Standard blau, Premium gold (wie das Gold im Hotel-Logo).
+    // Economy grau, Standard blau, Premium gelb (wie das Gold im Hotel-Logo).
     // Bekommt: den Preis der Zeile.
     // Gibt zurück: ein kleines farbiges Feld mit dem Namen der Klasse.
-    private Span klassenKennzeichen(Preis preis) {
+    private Badge klassenKennzeichen(Preis preis) {
         Zimmerklasse klasse = preis.getZimmerklasse();
         String text = klasse.getBezeichnung();
         if (klasse == Zimmerklasse.ECONOMY) {
-            return kennzeichen(text, "#3d4a5c", "#eef1f5");
+            return kennzeichen(text, "aura-accent-neutral");
         } else if (klasse == Zimmerklasse.STANDARD) {
-            return kennzeichen(text, "#1e4fd8", "#e3ebff");
+            return kennzeichen(text, "aura-accent-blue");
         } else {
-            return kennzeichen(text, "#7a5a1e", "#f6eedd");
+            return kennzeichen(text, "aura-accent-yellow");
         }
     }
 
     // Erstellt das farbige Kennzeichen für die Belegungsart.
-    // Einzelzimmer türkis, Doppelzimmer violett, Familienzimmer koralle.
+    // Einzelzimmer grün, Doppelzimmer lila, Familienzimmer orange.
     // Diese Farben kommen bei der Klasse nicht vor, damit man nichts verwechselt.
     // Bekommt: den Preis der Zeile.
     // Gibt zurück: ein kleines farbiges Feld mit dem Namen der Belegungsart.
-    private Span belegungsKennzeichen(Preis preis) {
+    private Badge belegungsKennzeichen(Preis preis) {
         Belegungsart art = preis.getBelegungsart();
         String text = art.getBezeichnung();
         if (art == Belegungsart.EINZEL) {
-            return kennzeichen(text, "#0f6b6b", "#dcf2f1");
+            return kennzeichen(text, "aura-accent-green");
         } else if (art == Belegungsart.DOPPEL) {
-            return kennzeichen(text, "#6a3fa0", "#efe7f8");
+            return kennzeichen(text, "aura-accent-purple");
         } else {
-            return kennzeichen(text, "#b0451f", "#fde8df");
+            return kennzeichen(text, "aura-accent-orange");
         }
     }
 
     // Gibt den Text für die Spalte "Folgepreis" zurück, z. B. "130,00 € ab 01.01.2027".
-    // Grau und klein, weil er nur eine Zusatzinfo ist und nicht im Vordergrund stehen soll.
+    // Grau und klein (Klasse "nebentext"), weil er nur eine Zusatzinfo ist.
     // Bekommt: den Preis der Zeile.
     // Gibt zurück: den Folgepreis als grauen Text, oder ein leeres Feld, wenn der Preis unbegrenzt gilt.
     private Span folgePreisText(Preis preis) {
@@ -187,32 +187,22 @@ public class PreisverwaltungView extends VerticalLayout {
             text = new Span(GELDFORMAT.format(folgePreis.getNachtpreis()) + " ab "
                     + folgePreis.getGueltigAb().format(DATUMSFORMAT));
         }
-        text.getStyle().set("color", GRAU).set("font-size", "0.9em");
+        text.addClassName("nebentext");
         return text;
     }
 
-    // Baut ein kleines farbiges Kennzeichen mit runden Ecken.
-    // Gleicher Stil wie die Status-Kennzeichen auf der Seite "Zimmerstatus" (Gruppe 7),
-    // damit alle Seiten einheitlich aussehen.
-    // Alle Kennzeichen sind gleich breit und der Text steht mittig.
-    // So stehen sie in einer Spalte bündig untereinander, egal wie lang das Wort ist.
-    // Bekommt: den Text, die Schriftfarbe und die Hintergrundfarbe.
+    // Baut ein kleines farbiges Kennzeichen.
+    // Badge: fertiger Vaadin-Baustein für kurze Status- oder Kategorie-Anzeigen.
+    // Die Farbe kommt über eine fertige Farb-Klasse des Themes Aura (z. B. "aura-accent-blue"),
+    // so passt sie automatisch zum Design und zum Dunkelmodus.
+    // Alle Kennzeichen sind gleich breit, damit sie in einer Spalte bündig untereinander stehen.
+    // Bekommt: den Text und den Namen der Farb-Klasse.
     // Gibt zurück: das fertige Kennzeichen.
-    private Span kennzeichen(String text, String farbe, String hintergrund) {
-        // Span: ein kurzes Stück Text, das man gestalten kann.
-        Span span = new Span(text);
-        span.getStyle()
-                .set("color", farbe)
-                .set("background-color", hintergrund)
-                .set("border-radius", "999px")
-                .set("padding", "0.15em 0.6em")
-                .set("font-size", "0.85em")
-                .set("font-weight", "600")
-                .set("white-space", "nowrap")
-                .set("display", "inline-block")
-                .set("min-width", "8.5em")
-                .set("text-align", "center");
-        return span;
+    private Badge kennzeichen(String text, String farbKlasse) {
+        Badge badge = new Badge(text);
+        badge.addClassName(farbKlasse);
+        badge.setMinWidth("8.5em");
+        return badge;
     }
 
     // Gibt den Text für die Spalte "Gültig bis" zurück.

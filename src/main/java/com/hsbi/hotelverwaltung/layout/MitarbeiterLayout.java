@@ -21,6 +21,7 @@ import com.hsbi.hotelverwaltung.zimmerstatus.ui.ZimmerstatusView;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.applayout.AppLayout;
 import com.vaadin.flow.component.applayout.DrawerToggle;
+import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.sidenav.SideNav;
 import com.vaadin.flow.component.sidenav.SideNavItem;
@@ -47,52 +48,47 @@ public class MitarbeiterLayout extends AppLayout {
 
         VerticalLayout menue = new VerticalLayout();
 
-        // Seite null bedeutet: gibt es noch nicht, der Punkt wird ausgegraut.
+        // Jeder Menüpunkt hat ein Symbol (Design "Schlosspark"), so findet man sich schneller zurecht.
         menue.add(gruppe("Start",
-                eintrag("Übersicht", MitarbeiterStartView.class)));
+                eintrag("Übersicht", MitarbeiterStartView.class, VaadinIcon.HOME)));
 
         menue.add(gruppe("Rezeption",
-                eintrag("Check-in", CheckinView.class),
-                eintrag("Check-out", CheckoutView.class)));
+                eintrag("Check-in", CheckinView.class, VaadinIcon.SIGN_IN),
+                eintrag("Check-out", CheckoutView.class, VaadinIcon.SIGN_OUT)));
 
         menue.add(gruppe("Buchungen",
-                eintrag("Verfügbarkeit prüfen", VerfuegbarkeitView.class),
-                eintrag("Neue Buchung", BuchungErfassenView.class),
-                eintrag("Buchung ändern", BuchungAendernView.class),
-                eintrag("Buchung stornieren", BuchungStornierenView.class),
-                eintrag("Belegungsübersicht", BelegungsuebersichtView.class)));
+                eintrag("Verfügbarkeit prüfen", VerfuegbarkeitView.class, VaadinIcon.SEARCH),
+                eintrag("Neue Buchung", BuchungErfassenView.class, VaadinIcon.PLUS),
+                eintrag("Buchung ändern", BuchungAendernView.class, VaadinIcon.EDIT),
+                eintrag("Buchung stornieren", BuchungStornierenView.class, VaadinIcon.CLOSE_CIRCLE_O),
+                eintrag("Belegungsübersicht", BelegungsuebersichtView.class, VaadinIcon.CALENDAR)));
 
         menue.add(gruppe("Gäste",
-                eintrag("Gast anlegen", GastAnlegenView.class),
-                eintrag("Gast bearbeiten", GastBearbeitenView.class),
-                eintrag("Aufenthaltshistorie", AufenthaltshistorieView.class)));
+                eintrag("Gast anlegen", GastAnlegenView.class, VaadinIcon.USER),
+                eintrag("Gast bearbeiten", GastBearbeitenView.class, VaadinIcon.USER_CARD),
+                eintrag("Aufenthaltshistorie", AufenthaltshistorieView.class, VaadinIcon.TIME_BACKWARD)));
 
         menue.add(gruppe("Zimmer & Reinigung",
-                eintrag("Zimmerstatus", ZimmerstatusView.class),
-                eintrag("Reinigungsplan", null)));
+                eintrag("Zimmerstatus", ZimmerstatusView.class, VaadinIcon.BED)));
 
         // Nur für die Hotelleitung sichtbar. Der eigentliche Schutz liegt
         // trotzdem an den Seiten selbst (@RolesAllowed), das hier ist nur Anzeige.
         if (authContext.hasRole("HOTELLEITUNG")) {
             menue.add(gruppe("Verwaltung",
-                    eintrag("Zimmerverwaltung", ZimmerverwaltungView.class),
-                    eintrag("Preise", PreisverwaltungView.class),
-                    eintrag("Kosten", KostenView.class),
-                    eintrag("Mitarbeiter & Rollen", MitarbeiterView.class),
-                    eintrag("Statistik & Export", StatistikView.class)));
+                    eintrag("Zimmerverwaltung", ZimmerverwaltungView.class, VaadinIcon.BUILDING),
+                    eintrag("Preise", PreisverwaltungView.class, VaadinIcon.EURO),
+                    eintrag("Kosten", KostenView.class, VaadinIcon.CALC),
+                    eintrag("Mitarbeiter & Rollen", MitarbeiterView.class, VaadinIcon.USERS),
+                    eintrag("Statistik & Export", StatistikView.class, VaadinIcon.BAR_CHART)));
         }
 
         addToDrawer(menue);
     }
 
-    // Mit Seite: normaler Link. Ohne Seite: sichtbar, aber ausgegraut und nicht klickbar.
-    private SideNavItem eintrag(String text, Class<? extends Component> seite) {
-        if (seite == null) {
-            SideNavItem platzhalter = new SideNavItem(text);
-            platzhalter.setEnabled(false);
-            return platzhalter;
-        }
-        return new SideNavItem(text, seite);
+    // Ein Menüpunkt mit Text, Ziel-Seite und Symbol vorne.
+    // VaadinIcon: fertige Symbole, die bei Vaadin kostenlos dabei sind.
+    private SideNavItem eintrag(String text, Class<? extends Component> seite, VaadinIcon symbol) {
+        return new SideNavItem(text, seite, symbol.create());
     }
 
     // Eine Menügruppe mit Überschrift.
