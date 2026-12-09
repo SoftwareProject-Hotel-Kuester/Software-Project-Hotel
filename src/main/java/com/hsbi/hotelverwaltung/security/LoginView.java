@@ -1,6 +1,7 @@
 package com.hsbi.hotelverwaltung.security;
 
 import com.vaadin.flow.component.html.Image;
+import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.login.LoginForm;
 import com.vaadin.flow.component.login.LoginI18n;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
@@ -31,6 +32,8 @@ public class LoginView extends VerticalLayout implements BeforeEnterObserver {
         setSizeFull();
         setJustifyContentMode(JustifyContentMode.CENTER);
         setAlignItems(Alignment.CENTER);
+        // Foto der Sparrenburg als Hintergrund (Klasse aus styles.css).
+        addClassName("titelbild");
 
         // Der Pfad beginnt mit "/", damit das Logo von jeder Adresse aus gefunden wird.
         Image logo = new Image("/images/logo.png", "Hotel Sparrenhof");
@@ -41,8 +44,19 @@ public class LoginView extends VerticalLayout implements BeforeEnterObserver {
         loginForm.setForgotPasswordButtonVisible(false);
         loginForm.setI18n(deutscheTexte());
 
-        add(logo, loginForm,
+        // Logo, Formular und Link liegen in einem hellen Kasten, damit sie auf dem Foto lesbar sind.
+        // "aura-surface-solid" ist eine fertige Klasse des Vaadin-Themes Aura.
+        VerticalLayout kasten = new VerticalLayout(logo, loginForm,
                 new RouterLink("Noch kein Konto? Jetzt registrieren", RegistrationView.class));
+        kasten.addClassName("aura-surface-solid");
+        kasten.setAlignItems(Alignment.CENTER);
+        kasten.setWidth(null);
+
+        // Die Lizenz des Fotos verlangt, dass der Fotograf genannt wird.
+        Span bildnachweis = new Span("Foto: Ub12vow, Wikimedia Commons, CC BY-SA 3.0");
+        bildnachweis.addClassName("bildnachweis");
+
+        add(kasten, bildnachweis);
     }
 
     // Bei falschen Zugangsdaten leitet Spring Security auf /login?error um.
