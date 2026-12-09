@@ -8,9 +8,10 @@ import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.applayout.AppLayout;
 import com.vaadin.flow.component.applayout.DrawerToggle;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.component.sidenav.SideNav;
+import com.vaadin.flow.component.sidenav.SideNavItem;
 import com.vaadin.flow.router.BeforeEnterEvent;
 import com.vaadin.flow.router.BeforeEnterObserver;
-import com.vaadin.flow.router.RouterLink;
 import com.vaadin.flow.server.VaadinSession;
 import com.vaadin.flow.server.WrappedSession;
 import com.vaadin.flow.server.auth.AnonymousAllowed;
@@ -18,7 +19,7 @@ import com.vaadin.flow.spring.security.AuthenticationContext;
 
 // Gemeinsamer Rahmen für alle Seiten des Gästeportals:
 // oben die gemeinsame Kopfzeile (mit Anmelden/Abmelden), links das Menü
-// "Startseite · Zimmersuche · Meine Buchungen · Profil".
+// "Start · Aufenthalt · Konto" (wie beim Mitarbeiterportal).
 //
 // Eine Seite erscheint in diesem Rahmen, wenn sie
 // @Route(value = "...", layout = GaesteportalLayout.class) angibt.
@@ -43,15 +44,28 @@ public class GaesteportalLayout extends AppLayout implements BeforeEnterObserver
                               BenutzerRepository benutzerRepository) {
         this.authContext = authContext;
 
-        RouterLink zimmersuche = new RouterLink("Zimmersuche", ZimmersucheView.class); // UC16
-        RouterLink meineBuchungen = new RouterLink("Meine Buchungen", MeineBuchungenView.class);
-        RouterLink profil = new RouterLink("Profil", ProfilView.class);                 // UC21
-        RouterLink startseite = new RouterLink("Startseite", GaesteStartView.class);
-        RouterLink zimmerreinigung = new RouterLink("Zimmerreinigung", ZimmerreinigungView.class); // UC07
+        // Menü in der linken Seitenleiste, aufgebaut wie beim Mitarbeiterportal:
+        // Gruppen mit Überschrift, die aktuelle Seite ist hervorgehoben.
+        VerticalLayout menue = new VerticalLayout();
+        menue.add(gruppe("Start",
+                new SideNavItem("Startseite", GaesteStartView.class)));
+        menue.add(gruppe("Aufenthalt",
+                new SideNavItem("Zimmersuche", ZimmersucheView.class),                // UC16
+                new SideNavItem("Meine Buchungen", MeineBuchungenView.class),
+                new SideNavItem("Zimmerreinigung", ZimmerreinigungView.class)));      // UC07
+        menue.add(gruppe("Konto",
+                new SideNavItem("Profil", ProfilView.class)));                        // UC21
 
         // Kopfzeile oben (mit Anmelden/Abmelden), Menü in der linken Seitenleiste.
         addToNavbar(new DrawerToggle(), new Kopfzeile("Gästeportal", authContext, benutzerRepository));
-        addToDrawer(new VerticalLayout(startseite, zimmersuche, meineBuchungen, zimmerreinigung, profil));
+        addToDrawer(menue);
+    }
+
+    // Eine Menügruppe mit Überschrift.
+    private SideNav gruppe(String titel, SideNavItem... eintraege) {
+        SideNav gruppe = new SideNav(titel);
+        gruppe.addItem(eintraege);
+        return gruppe;
     }
 
     // UC17 E1: Hat der Gast vor dem Login auf "Buchen" geklickt, hat ZimmerBuchenView.oeffnen(...)
