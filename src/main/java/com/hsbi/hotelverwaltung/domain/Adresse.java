@@ -5,9 +5,8 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 
-/**
- * Anschrift eines Benutzers. Eigene Tabelle wie im Relationenmodell.
- */
+// Anschrift eines Benutzers (Gast oder Mitarbeiter).
+// Liegt in einer eigenen Tabelle "adresse", so wie im Relationenmodell.
 @Entity
 public class Adresse {
 
@@ -21,7 +20,7 @@ public class Adresse {
     private String ort;
     private String land;
 
-    /** Für JPA. */
+    // Leerer Konstruktor, den Hibernate zum Laden aus der Datenbank braucht.
     protected Adresse() {
     }
 
@@ -33,7 +32,7 @@ public class Adresse {
         this.land = land;
     }
 
-    /** Einzeilige Darstellung, z. B. "Hauptstraße 1, 33602 Bielefeld". */
+    // Adresse in einer Zeile, z. B. "Hauptstraße 1, 33602 Bielefeld".
     public String alsText() {
         return strasse + " " + hausnummer + ", " + plz + " " + ort;
     }

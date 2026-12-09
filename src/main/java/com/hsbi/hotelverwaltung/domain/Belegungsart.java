@@ -1,6 +1,6 @@
 package com.hsbi.hotelverwaltung.domain;
 
-/** Belegungsart eines Zimmers (laut Domänen-Klassendiagramm). */
+// Wie viele Personen in ein Zimmer passen: Einzel-, Doppel- oder Familienzimmer.
 public enum Belegungsart {
 
     EINZEL("Einzelzimmer"),
@@ -13,7 +13,7 @@ public enum Belegungsart {
         this.bezeichnung = bezeichnung;
     }
 
-    /** Lesbarer Name für die Oberfläche, z. B. in Tabellen und Auswahllisten. */
+    // Gibt den Namen zurück, der auf der Oberfläche angezeigt wird.
     public String getBezeichnung() {
         return bezeichnung;
     }
