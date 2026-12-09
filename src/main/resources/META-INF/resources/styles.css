@@ -44,4 +44,7 @@ html {
 }
 .kachel h3 { margin: 0; font-size: var(--aura-font-size-l); }
 .kachel p { margin: 0 0 0.5rem; color: var(--vaadin-text-color-secondary); flex: 1; }
-.kachel-aus { opacity: 0.6; }
+.kachel-aus { opacity: 0.6; }/* Gruppen mit Überschrift auf der Mitarbeiter-Startseite */
+.kachel-gruppen { width: 100%; }
+.kachel-gruppe { margin-bottom: 1.5rem; }
+.kachel-gruppe > h3 { margin: 0 0 0.5rem; font-size: var(--aura-font-size-m); color: var(--vaadin-text-color-secondary); }
