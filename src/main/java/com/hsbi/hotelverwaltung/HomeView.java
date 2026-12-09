@@ -2,24 +2,27 @@ package com.hsbi.hotelverwaltung;
 
 import com.hsbi.hotelverwaltung.gaesteportal.GaesteStartView;
 import com.hsbi.hotelverwaltung.startseite.MitarbeiterStartView;
+import com.hsbi.hotelverwaltung.zimmersuche.ZimmersucheView;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.router.BeforeEnterEvent;
 import com.vaadin.flow.router.BeforeEnterObserver;
 import com.vaadin.flow.router.Route;
+import com.vaadin.flow.server.auth.AnonymousAllowed;
 import com.vaadin.flow.spring.security.AuthenticationContext;
-import jakarta.annotation.security.PermitAll;
 
 /**
  * Einstiegsadresse "/". Zeigt selbst nichts an, sondern leitet je nach Rolle
  * zur passenden Startseite weiter. Hierher schickt Spring Security nach dem Login.
+ * Besucher ohne Login landen wie auf einer normalen Hotelseite direkt in der
+ * Zimmersuche (UC16). Anmelden können sie sich dort oben rechts.
  *
  * Begriffe:
- * PermitAll: Jede angemeldete Person darf rein, anonyme werden zum Login geschickt.
+ * AnonymousAllowed: Auch Besucher ohne Login dürfen die Adresse aufrufen.
  * BeforeEnterObserver: Vaadin ruft beforeEnter auf, bevor die Seite angezeigt wird.
  * forwardTo: Leitet zu einer anderen Seite weiter, ohne dass diese hier erscheint.
  */
 @Route("")
-@PermitAll
+@AnonymousAllowed
 public class HomeView extends Div implements BeforeEnterObserver {
 
     // transient, weil AuthenticationContext nicht serialisierbar ist (wie in Kopfzeile).
@@ -31,7 +34,10 @@ public class HomeView extends Div implements BeforeEnterObserver {
 
     @Override
     public void beforeEnter(BeforeEnterEvent event) {
-        if (authContext.hasAnyRole("MITARBEITER", "HOTELLEITUNG")) {
+        // Niemand angemeldet: direkt zur Zimmersuche statt zum Login.
+        if (!authContext.isAuthenticated()) {
+            event.forwardTo(ZimmersucheView.class);
+        } else if (authContext.hasAnyRole("MITARBEITER", "HOTELLEITUNG")) {
             event.forwardTo(MitarbeiterStartView.class);
         } else {
             event.forwardTo(GaesteStartView.class);
