@@ -70,7 +70,7 @@ karte.add(new Span("Zimmer 204"));
 ## Was jeder in seinen Use Cases anpassen muss
 
 Stand 09.12.2026 auf `main`. Zeilennummern können sich verschieben.
-Doga und Philipp bekommen von Simon fertige Patch-Dateien (Ordner `Design-Uebergabe`).
+Alle bekommen von Simon eine Anleitung mit fertigem Code (Ordner `Design-Uebergabe`).
 
 | Person | Datei | Was |
 |---|---|---|
@@ -86,7 +86,7 @@ Doga und Philipp bekommen von Simon fertige Patch-Dateien (Ordner `Design-Ueberg
 | Giuliano | `zimmerstatus/ui/ZimmerreinigungView.java` (77, 86, 89, 102, 172) | Farben → `nebentext`, Karte → `Card` |
 | Giuliano | `zimmerstatus/ui/SperrenDialog.java:52`, `ZimmerDetailDialog.java:65`, `ZimmerstatusView.java:44` | Farben → `warntext`/`nebentext` |
 | Lukas | `statistik/StatistikView.java:78` | `--lumo-space-m` gibt es in Aura nicht → Wert `1rem` |
-| Doga | `zimmersuche/*`, `gaesteportal/ZimmerBuchenView` | per Patch von Simon (Schrittleiste, Zimmerfotos, Personen-Regel) |
+| Lukas | `zimmersuche/*`, `gaesteportal/ZimmerBuchenView` | erledigt (PR #53: Schrittleiste, Zimmerfotos, Personen-Regel) |
 | Philipp | `startseite/MitarbeiterStartView` | per Patch von Simon (Foto-Begrüßung) |
 | Leonard | `gaesteportal/*` | nichts nötig, Rahmen und Navigation kommen aus Simons Pull Request |
 
