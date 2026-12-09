@@ -148,6 +148,23 @@ public class MailService {
         senden(an, "Ihre Buchung Nr. " + buchungsNr + " wurde storniert", text);
     }
 
+    // UC28: Zugangslink für neue Mitarbeiter. Das Passwort legen sie selbst fest.
+    public void sendeEinladung(String an, String vorname, String link) {
+        String text = """
+                Guten Tag %s,
+
+                für Sie wurde ein Mitarbeiterkonto im Hotel Sparrenhof angelegt.
+                Über diesen Link legen Sie Ihr Passwort fest:
+
+                %s
+
+                Der Link ist 24 Stunden gültig.
+
+                Ihr Hotel Sparrenhof
+                """.formatted(vorname, link);
+        senden(an, "Ihr Zugang zum Hotel Sparrenhof", text);
+    }
+
     // Baut die Mail zusammen und schickt sie ab. Bei Problemen mit dem Mailserver
     // wirft Spring eine MailException, die der Aufrufer behandeln muss.
     private void senden(String an, String betreff, String text) {
