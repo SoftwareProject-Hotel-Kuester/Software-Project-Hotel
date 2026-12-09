@@ -5,25 +5,22 @@ import jakarta.persistence.Entity;
 import java.time.LocalDate;
 import java.util.Objects;
 
-/**
- * Gästeprofil, erbt von {@link Benutzer} (laut Domänen-Klassendiagramm).
- * Name, E-Mail, Telefon und Adresse kommen aus Benutzer.
- *
- * Die Gastnummer ist die Benutzer-ID. Eine zweite, eigene Nummer bräuchte
- * eine extra Zählung in der Datenbank und brächte keinen Vorteil.
- */
+// Ein Gast des Hotels. Name, E-Mail, Telefon und Adresse erbt er von Benutzer.
+//
+// Als Gastnummer nehmen wir einfach die Benutzer-ID.
+// Eine zweite, eigene Nummer würde nur eine extra Zählung in der Datenbank brauchen.
 @Entity
 public class Gast extends Benutzer {
 
     private LocalDate geburtsdatum;
 
-    /** false, wenn ein Mitarbeiter das Profil ohne Portal-Konto angelegt hat (UC11). */
+    // false, wenn ein Mitarbeiter den Gast angelegt hat und der Gast kein Login hat (UC11).
     private boolean hatKonto;
 
-    /** Freitext, z. B. "ruhiges Zimmer, hohe Etage". */
+    // Wünsche des Gastes als Freitext, z. B. "ruhiges Zimmer, hohe Etage".
     private String praeferenzen;
 
-    /** Für JPA. */
+    // Leerer Konstruktor, den Hibernate zum Laden aus der Datenbank braucht.
     protected Gast() {
     }
 
@@ -32,12 +29,13 @@ public class Gast extends Benutzer {
         this.geburtsdatum = geburtsdatum;
     }
 
-    /** Gastnummer, z. B. für die Suche durch Mitarbeiter (UC12, UC13). */
+    // Die Gastnummer ist die Benutzer-ID, z. B. für die Gastsuche der Mitarbeiter (UC12, UC13).
     public Integer getGastNr() {
         return getBenutzerId();
     }
 
-    /** Vergleich über die Gastnummer, z. B. für die Prüfung "gehört die Buchung mir?". */
+    // Prüft, ob zwei Gast-Objekte derselbe Gast sind (gleiche Gastnummer).
+    // Brauchen wir z. B. für die Frage: Gehört diese Buchung dem angemeldeten Gast?
     public boolean istDerselbeWie(Gast anderer) {
         return anderer != null && getGastNr() != null && Objects.equals(getGastNr(), anderer.getGastNr());
     }

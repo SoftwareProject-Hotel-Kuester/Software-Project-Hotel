@@ -9,6 +9,8 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDate;
+
 /**
  * Lädt beim Login die Person aus der Datenbank und übersetzt sie in das
  * Format, das Spring Security versteht. Den Passwortvergleich übernimmt
@@ -47,8 +49,15 @@ public class BenutzerDetailsService implements UserDetailsService {
                 // roles("GAST") speichert intern "ROLE_GAST". Das Präfix setzt Spring selbst.
                 .roles(rolleVon(benutzer))
                 // Ein gesperrtes Konto weist Spring Security vor dem Passwortvergleich ab.
-                .disabled(!benutzer.isAktiv())
+                .disabled(!benutzer.isAktiv() || istAusgeschieden(benutzer))
                 .build();
+    }
+
+    // Gesperrt ab dem Austrittsdatum (UC29), ein späteres Datum sperrt noch nicht.
+    private boolean istAusgeschieden(Benutzer benutzer) {
+        return benutzer instanceof Mitarbeiter mitarbeiter
+                && mitarbeiter.getAustrittsdatum() != null
+                && !mitarbeiter.getAustrittsdatum().isAfter(LocalDate.now());
     }
 
     // Gäste haben keine gespeicherte Rolle, sie ergibt sich aus der Klasse.

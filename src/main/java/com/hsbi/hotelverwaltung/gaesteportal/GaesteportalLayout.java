@@ -7,11 +7,11 @@ import com.hsbi.hotelverwaltung.zimmersuche.ZimmersucheView;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.applayout.AppLayout;
 import com.vaadin.flow.component.applayout.DrawerToggle;
-import com.vaadin.flow.component.html.Anchor;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.component.sidenav.SideNav;
+import com.vaadin.flow.component.sidenav.SideNavItem;
 import com.vaadin.flow.router.BeforeEnterEvent;
 import com.vaadin.flow.router.BeforeEnterObserver;
-import com.vaadin.flow.router.RouterLink;
 import com.vaadin.flow.server.VaadinSession;
 import com.vaadin.flow.server.WrappedSession;
 import com.vaadin.flow.server.auth.AnonymousAllowed;
@@ -19,7 +19,7 @@ import com.vaadin.flow.spring.security.AuthenticationContext;
 
 // Gemeinsamer Rahmen für alle Seiten des Gästeportals:
 // oben die gemeinsame Kopfzeile (mit Anmelden/Abmelden), links das Menü
-// "Startseite · Zimmersuche · Meine Buchungen · Profil".
+// "Start · Aufenthalt · Konto" (wie beim Mitarbeiterportal).
 //
 // Eine Seite erscheint in diesem Rahmen, wenn sie
 // @Route(value = "...", layout = GaesteportalLayout.class) angibt.
@@ -30,9 +30,9 @@ import com.vaadin.flow.spring.security.AuthenticationContext;
 @AnonymousAllowed
 public class GaesteportalLayout extends AppLayout implements BeforeEnterObserver {
 
-    // Adressen der Seiten. TODO: an die echten Seiten anpassen, sobald es sie gibt.
+    // Adressen der Seiten, z. B. für Buttons, die dorthin wechseln.
     static final String ROUTE_ZIMMERSUCHE = "zimmersuche";   // UC16 (Seite: ZimmersucheView)
-    static final String ROUTE_PROFIL = "profil";             // UC21, Gästeportal
+    static final String ROUTE_PROFIL = "profil";             // UC21 (Seite: ProfilView)
 
     // transient, weil AuthenticationContext nicht serialisierbar ist (wie in Kopfzeile).
     private final transient AuthenticationContext authContext;
@@ -44,16 +44,28 @@ public class GaesteportalLayout extends AppLayout implements BeforeEnterObserver
                               BenutzerRepository benutzerRepository) {
         this.authContext = authContext;
 
-        // Das Profil gibt es noch nicht, deshalb ein normaler Link über die Adresse.
-        RouterLink zimmersuche = new RouterLink("Zimmersuche", ZimmersucheView.class); // UC16
-        RouterLink meineBuchungen = new RouterLink("Meine Buchungen", MeineBuchungenView.class);
-        Anchor profil = new Anchor(ROUTE_PROFIL, "Profil");
-        RouterLink startseite = new RouterLink("Startseite", GaesteStartView.class);
-        RouterLink zimmerreinigung = new RouterLink("Zimmerreinigung", ZimmerreinigungView.class); // UC07
+        // Menü in der linken Seitenleiste, aufgebaut wie beim Mitarbeiterportal:
+        // Gruppen mit Überschrift, die aktuelle Seite ist hervorgehoben.
+        VerticalLayout menue = new VerticalLayout();
+        menue.add(gruppe("Start",
+                new SideNavItem("Startseite", GaesteStartView.class)));
+        menue.add(gruppe("Aufenthalt",
+                new SideNavItem("Zimmersuche", ZimmersucheView.class),                // UC16
+                new SideNavItem("Meine Buchungen", MeineBuchungenView.class),
+                new SideNavItem("Zimmerreinigung", ZimmerreinigungView.class)));      // UC07
+        menue.add(gruppe("Konto",
+                new SideNavItem("Profil", ProfilView.class)));                        // UC21
 
         // Kopfzeile oben (mit Anmelden/Abmelden), Menü in der linken Seitenleiste.
         addToNavbar(new DrawerToggle(), new Kopfzeile("Gästeportal", authContext, benutzerRepository));
-        addToDrawer(new VerticalLayout(startseite, zimmersuche, meineBuchungen, zimmerreinigung, profil));
+        addToDrawer(menue);
+    }
+
+    // Eine Menügruppe mit Überschrift.
+    private SideNav gruppe(String titel, SideNavItem... eintraege) {
+        SideNav gruppe = new SideNav(titel);
+        gruppe.addItem(eintraege);
+        return gruppe;
     }
 
     // UC17 E1: Hat der Gast vor dem Login auf "Buchen" geklickt, hat ZimmerBuchenView.oeffnen(...)

@@ -1,6 +1,6 @@
 package com.hsbi.hotelverwaltung.domain;
 
-/** Belegungs- bzw. Sperrstatus eines Zimmers (laut Domänen-Klassendiagramm). */
+// Ob ein Zimmer gerade belegt, frei oder gesperrt ist.
 public enum Zimmerstatus {
 
     BELEGT("belegt"),
@@ -13,7 +13,7 @@ public enum Zimmerstatus {
         this.bezeichnung = bezeichnung;
     }
 
-    /** Lesbarer Name für die Oberfläche, z. B. in Tabellen und Auswahllisten. */
+    // Gibt den Namen zurück, der auf der Oberfläche angezeigt wird.
     public String getBezeichnung() {
         return bezeichnung;
     }

@@ -107,7 +107,7 @@ public class PasswortSetzenView extends VerticalLayout implements BeforeEnterObs
         add(logo,
                 new H2("Link nicht mehr gültig"),
                 new Paragraph("Dieser Link ist abgelaufen oder wurde schon benutzt. "
-                        + "Sie können sich noch einmal registrieren und bekommen einen neuen Link."),
+                        + "Gäste können sich erneut registrieren. Mitarbeiter wenden sich an die Hotelleitung."),
                 new RouterLink("Zur Registrierung", RegistrationView.class));
     }
 

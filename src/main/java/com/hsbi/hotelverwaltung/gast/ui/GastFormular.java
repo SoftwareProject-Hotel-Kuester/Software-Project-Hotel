@@ -110,6 +110,15 @@ public class GastFormular extends FormLayout {
         praeferenzen.clear();
     }
 
+    // UC21: Im Gästeportal darf der Gast Name und Geburtsdatum nicht selbst ändern.
+    // Die Felder werden dann schreibgeschützt angezeigt. Ändern kann sie nur ein Mitarbeiter (UC12).
+    // Bekommt nichts. Gibt nichts zurück.
+    public void stammdatenSchreibschutz() {
+        vorname.setReadOnly(true);
+        nachname.setReadOnly(true);
+        geburtsdatum.setReadOnly(true);
+    }
+
     // Gibt den aktuellen Text im E-Mail-Feld zurück (z. B. für den Hinweis in UC12).
     // Bekommt nichts. Gibt zurück: den eingegebenen Text.
     public String getEmail() {

@@ -56,6 +56,17 @@ class MailServiceTest {
         assertTrue(mail.getText().contains("360,00 €"));
     }
 
+    // UC21 E1: Der Bestätigungslink für eine neue E-Mail-Adresse geht an die neue Adresse.
+    @Test
+    void emailAenderungsLinkGehtAnDieNeueAdresse() {
+        mailService.sendeEmailAenderungsLink("neu@example.com", "Gina",
+                "http://localhost:8080/email-bestaetigen?token=abc");
+
+        SimpleMailMessage mail = gesendeteMail();
+        assertArrayEquals(new String[]{"neu@example.com"}, mail.getTo());
+        assertTrue(mail.getText().contains("http://localhost:8080/email-bestaetigen?token=abc"));
+    }
+
     // UC19: Die Änderungsbestätigung nennt den neuen Zeitraum und den neuen Preis.
     @Test
     void aenderungsbestaetigungEnthaeltNeuenZeitraumUndPreis() {

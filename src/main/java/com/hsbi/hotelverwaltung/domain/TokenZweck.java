@@ -10,5 +10,8 @@ public enum TokenZweck {
     KONTO_BESTAETIGEN,
 
     /** Ein neues Konto bekommt per Link sein erstes Passwort (z. B. Mitarbeiter). */
-    PASSWORT_SETZEN
+    PASSWORT_SETZEN,
+
+    /** Ein Gast hat im Gästeportal eine neue E-Mail-Adresse eingegeben und bestätigt sie (UC21 E1). */
+    EMAIL_AENDERN
 }
