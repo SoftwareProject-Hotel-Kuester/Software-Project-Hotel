@@ -16,8 +16,9 @@ import com.hsbi.hotelverwaltung.layout.MitarbeiterLayout;
 import com.hsbi.hotelverwaltung.verfuegbarkeit.VerfuegbarkeitView;
 import com.hsbi.hotelverwaltung.preis.PreisverwaltungView;
 import com.hsbi.hotelverwaltung.statistik.StatistikView;
-import com.hsbi.hotelverwaltung.zimmer.ZimmerverwaltungView;
+import com.hsbi.hotelverwaltung.zimmer.ZimmerverwaltungView;Also
 import com.hsbi.hotelverwaltung.zimmerstatus.ui.ZimmerstatusView;
+import com.hsbi.hotelverwaltung.mitarbeiter.MitarbeiterView;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.H3;
@@ -91,7 +92,7 @@ public class MitarbeiterStartView extends VerticalLayout {
                             PreisverwaltungView.class),
                     new Kachel("Kosten", "Kosten für einen Zeitraum berechnen und erfassen.",
                             KostenView.class),
-                    new Kachel("Mitarbeiter & Rollen", "Mitarbeiter und ihre Rollen verwalten.", null),
+                    new Kachel("Mitarbeiter & Rollen", "Mitarbeiter und ihre Rollen verwalten.", MitarbeiterView.class),
                     new Kachel("Statistik & Export", "Gäste, Auslastung, Umsatz und Kosten auswerten.",
                             StatistikView.class)));
         }
