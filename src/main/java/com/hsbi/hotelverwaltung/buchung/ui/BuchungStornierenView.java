@@ -1,6 +1,7 @@
 package com.hsbi.hotelverwaltung.buchung.ui;
 
 import com.hsbi.hotelverwaltung.buchung.StorniereBuchung;
+import com.hsbi.hotelverwaltung.buchung.Stornierung;
 import com.hsbi.hotelverwaltung.domain.Buchung;
 import com.hsbi.hotelverwaltung.layout.MitarbeiterLayout;
 import com.vaadin.flow.component.button.Button;
@@ -20,6 +21,7 @@ import jakarta.annotation.security.RolesAllowed;
 //   1. Buchung suchen und auswählen                 (Schritt 2 und 3)
 //   2. Dialog mit den Buchungsdaten zur Bestätigung (Schritt 4)
 //   3. "Ja, stornieren" → Erfolgsmeldung            (Schritt 5 und 6)
+//      Der Gast bekommt eine Mail. Klappt die nicht, bleibt die Buchung trotzdem storniert.
 //      "Abbrechen" → Buchung bleibt unverändert     (E1)
 //
 // @Route: Die Seite ist unter /buchungen/stornieren erreichbar, im Rahmen des Mitarbeiterportals.
@@ -73,12 +75,20 @@ public class BuchungStornierenView extends VerticalLayout {
     }
 
     // Schritt 5 und 6: stornieren, Zimmer ist damit wieder frei, Erfolg melden.
+    // Ist die Mail an den Gast gescheitert, gibt es eine rote Meldung, damit der
+    // Mitarbeiter den Gast anders informiert. Die Buchung ist trotzdem storniert.
     private void stornieren(Buchung buchung) {
         try {
-            Buchung storniert = service.storniere(buchung.getBuchungsNr());
-            Anzeige.erfolg("Buchung Nr. " + storniert.getBuchungsNr() + " ist storniert. Zimmer "
-                    + storniert.getZimmer().getZimmerNr() + " ist vom "
-                    + Anzeige.zeitraum(storniert.getAnreise(), storniert.getAbreise()) + " wieder frei.");
+            Stornierung ergebnis = service.storniere(buchung.getBuchungsNr());
+            Buchung storniert = ergebnis.buchung();
+            if (ergebnis.gastInformiert()) {
+                Anzeige.erfolg("Buchung Nr. " + storniert.getBuchungsNr() + " ist storniert. Zimmer "
+                        + storniert.getZimmer().getZimmerNr() + " ist vom "
+                        + Anzeige.zeitraum(storniert.getAnreise(), storniert.getAbreise()) + " wieder frei. "
+                        + "Der Gast wurde per E-Mail informiert.");
+            } else {
+                Anzeige.fehler("Buchung storniert, die E-Mail an den Gast konnte aber nicht verschickt werden.");
+            }
         } catch (IllegalStateException | IllegalArgumentException fehler) {
             Anzeige.fehler(fehler.getMessage());
         }
