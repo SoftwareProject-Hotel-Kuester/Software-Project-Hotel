@@ -1,6 +1,7 @@
 package com.hsbi.hotelverwaltung.domain;
 
-/** Status einer Buchung (laut Domänen-Klassendiagramm). */
+// Status einer Buchung.
+// Normaler Ablauf: gebucht -> eingecheckt -> ausgecheckt. Oder: gebucht -> storniert.
 public enum Buchungsstatus {
 
     GEBUCHT("gebucht"),
@@ -14,7 +15,7 @@ public enum Buchungsstatus {
         this.bezeichnung = bezeichnung;
     }
 
-    /** Lesbarer Name für die Oberfläche, z. B. in Tabellen und Auswahllisten. */
+    // Gibt den Namen zurück, der auf der Oberfläche angezeigt wird.
     public String getBezeichnung() {
         return bezeichnung;
     }

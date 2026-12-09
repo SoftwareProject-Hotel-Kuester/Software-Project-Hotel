@@ -11,14 +11,12 @@ import jakarta.persistence.InheritanceType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OneToOne;
 
-/**
- * Abstrakte Oberklasse für alle Konten im System (laut Domänen-Klassendiagramm).
- * Gast und Mitarbeiter erben von Benutzer.
- *
- * JOINED bedeutet: Die gemeinsamen Daten liegen in der Tabelle "benutzer",
- * die zusätzlichen Daten in "gast" bzw. "mitarbeiter". Beide Tabellen haben
- * dieselbe ID (benutzer_id), die zugleich Fremdschlüssel auf "benutzer" ist.
- */
+// Oberklasse für alle, die sich anmelden können. Gast und Mitarbeiter erben davon.
+// abstract: Es gibt nie nur einen "Benutzer", sondern immer einen Gast oder einen Mitarbeiter.
+//
+// JOINED: Was alle gemeinsam haben, steht in der Tabelle "benutzer".
+// Was nur ein Gast oder nur ein Mitarbeiter hat, steht in "gast" bzw. "mitarbeiter".
+// Beide Tabellen benutzen dieselbe ID (benutzer_id).
 @Entity
 @Inheritance(strategy = InheritanceType.JOINED)
 public abstract class Benutzer {
@@ -27,11 +25,11 @@ public abstract class Benutzer {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer benutzerId;
 
-    /** Zugleich der Anmeldename, deshalb eindeutig. */
+    // Mit der E-Mail meldet man sich an, deshalb darf es jede Adresse nur einmal geben.
     @Column(nullable = false, unique = true)
     private String email;
 
-    /** Nur als Hash speichern (macht der Login, Gruppe 6). */
+    // Wird nur verschlüsselt (als Hash) gespeichert, darum kümmert sich der Login.
     private String passwort;
 
     private String vorname;
@@ -43,7 +41,7 @@ public abstract class Benutzer {
     @JoinColumn(name = "adress_id")
     private Adresse adresse;
 
-    /** Für JPA. */
+    // Leerer Konstruktor, den Hibernate zum Laden aus der Datenbank braucht.
     protected Benutzer() {
     }
 

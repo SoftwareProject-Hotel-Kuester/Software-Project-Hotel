@@ -14,11 +14,9 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 
-/**
- * Eine Buchung eines Gastes für ein Zimmer und einen Zeitraum.
- * stornieren() kommt aus UC20 und kann auch für UC10 genutzt werden.
- * Weitere fachliche Methoden wie einchecken() ergänzen die Gruppen 3 und 4.
- */
+// Eine Buchung: Ein Gast bucht ein Zimmer für einen bestimmten Zeitraum.
+// stornieren() kommt aus UC20 und wird auch für UC10 genutzt.
+// einchecken() und auschecken() kommen aus UC22 und UC23.
 @Entity
 public class Buchung {
 
@@ -32,7 +30,7 @@ public class Buchung {
     @Column(nullable = false)
     private LocalDate abreise;
 
-    /** Wird beim Buchen festgeschrieben und ändert sich bei Preisänderungen nicht (UC03). */
+    // Der Preis wird beim Buchen festgelegt. Ändern sich später die Preise, bleibt er gleich (UC03).
     @Column(precision = 10, scale = 2)
     private BigDecimal gesamtpreis;
 
@@ -50,7 +48,7 @@ public class Buchung {
     @JoinColumn(name = "zimmer_nr", nullable = false)
     private Zimmer zimmer;
 
-    /** Für JPA. */
+    // Leerer Konstruktor, den Hibernate zum Laden aus der Datenbank braucht.
     protected Buchung() {
     }
 
@@ -67,30 +65,26 @@ public class Buchung {
         this.erstelltAm = LocalDate.now();
     }
 
-    /** Anzahl der Übernachtungen, z. B. 15.06. bis 18.06. = 3 Nächte. */
+    // Anzahl der Nächte, z. B. 15.06. bis 18.06. = 3 Nächte.
     public long anzahlNaechte() {
         return ChronoUnit.DAYS.between(anreise, abreise);
     }
 
-    /** Anstehend oder laufend: Die Abreise ist heute oder später. */
+    // true, wenn die Buchung noch kommt oder gerade läuft (Abreise ist heute oder später).
     public boolean istAnstehend(LocalDate heute) {
         return !abreise.isBefore(heute);
     }
 
-    /**
-     * Darf der Gast die Buchung selbst ändern oder stornieren (UC19, UC20)?
-     * Nur im Status "gebucht" und wenn die Anreise noch in der Zukunft liegt.
-     */
+    // Darf der Gast die Buchung selbst ändern oder stornieren (UC19, UC20)?
+    // Nur wenn sie noch "gebucht" ist und die Anreise noch nicht erreicht ist.
     public boolean kannVomGastGeaendertWerden(LocalDate heute) {
         return status == Buchungsstatus.GEBUCHT && anreise.isAfter(heute);
     }
 
-    /**
-     * Storniert die Buchung (UC20, später auch UC10 durch Mitarbeiter).
-     * Nur eine Buchung im Status "gebucht" kann storniert werden.
-     * Das Zimmer ist danach automatisch wieder frei, weil die
-     * Verfügbarkeitsprüfung stornierte Buchungen nicht mitzählt.
-     */
+    // Storniert die Buchung (UC20, Mitarbeiter nutzen sie in UC10).
+    // Geht nur, wenn die Buchung noch "gebucht" ist.
+    // Das Zimmer ist danach automatisch wieder frei, weil die
+    // Verfügbarkeitsprüfung stornierte Buchungen nicht mitzählt.
     public void stornieren() {
         if (status != Buchungsstatus.GEBUCHT) {
             throw new IllegalStateException("Nur gebuchte Buchungen können storniert werden.");
@@ -98,12 +92,9 @@ public class Buchung {
         status = Buchungsstatus.STORNIERT;
     }
 
-    /**
-     * Checkt den Gast ein (UC22 FühreCheckInDurch).
-     * Nur eine Buchung im Status "gebucht" kann eingecheckt werden.
-     * Das Zimmer setzt zimmer.einchecken() auf "belegt". Beides zusammen
-     * erledigt der CheckinService, damit Buchung und Zimmer immer zusammenpassen.
-     */
+    // Checkt den Gast ein (UC22). Geht nur, wenn die Buchung "gebucht" ist.
+    // Das Zimmer stellt zimmer.einchecken() auf "belegt". Beides zusammen macht der
+    // CheckinService, damit Buchung und Zimmer immer zusammenpassen.
     public void einchecken() {
         if (status != Buchungsstatus.GEBUCHT) {
             throw new IllegalStateException("Nur gebuchte Buchungen können eingecheckt werden.");
@@ -111,12 +102,9 @@ public class Buchung {
         status = Buchungsstatus.EINGECHECKT;
     }
 
-    /**
-     * Checkt den Gast aus (UC23 FühreCheckOutDurch).
-     * Nur eine Buchung im Status "eingecheckt" kann ausgecheckt werden (Vorbedingung 1).
-     * Das Zimmer setzt zimmer.auschecken() auf "nicht belegt" und "zu reinigen".
-     * Beides zusammen erledigt der CheckoutService.
-     */
+    // Checkt den Gast aus (UC23). Geht nur, wenn die Buchung "eingecheckt" ist.
+    // Das Zimmer stellt zimmer.auschecken() auf "nicht belegt" und "zu reinigen".
+    // Beides zusammen macht der CheckoutService.
     public void auschecken() {
         if (status != Buchungsstatus.EINGECHECKT) {
             throw new IllegalStateException("Nur eingecheckte Buchungen können ausgecheckt werden.");
