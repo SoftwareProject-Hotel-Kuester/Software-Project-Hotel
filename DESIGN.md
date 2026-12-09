@@ -39,6 +39,21 @@ Alle Vaadin-Bausteine übernehmen das Design von selbst: Buttons, Felder, Menü,
 | `titelbild` | Foto der Sparrenburg als Hintergrund | siehe `LoginView` |
 | `bildnachweis` | Pflichtangabe zum Foto | siehe `LoginView` |
 | `aura-surface-solid` | heller Kasten (fertige Aura-Klasse) | siehe `LoginView` |
+| `eyebrow` | kleine goldene Überschrift über einem Titel | siehe `design/HotelseiteView` |
+| `zimmer-raster`, `zimmerkarte` | Karten mit Foto in drei Spalten | siehe `design/HotelseiteView` |
+| `auswahl`, `gewaehlt`, `ohne-preis` | anklickbare Karten, gewählte grün umrandet | siehe `zimmersuche/ZimmerkategorienView` |
+| `begruessung` | Begrüßung auf Foto (Startseite Verwaltung) | siehe `startseite/MitarbeiterStartView` |
+
+Automatisch, ohne Klasse: Seitentitel `H2` (grün mit Goldlinie), Tabellen (`Grid`), Seitenleiste und Kopfzeile.
+
+## Bausteine im Paket `design`
+
+| Klasse | Wofür |
+|---|---|
+| `HotelseiteView` | Startseite der Hotel-Website (`/hotel`), erste Seite für Besucher und Gäste |
+| `WebsiteKopf` | Navigation der Website mit „Anmelden“ (Vaadin `LoginOverlay`) |
+| `Fusszeile` | Fußzeile der Website mit Adresse und Bildnachweis |
+| `Schrittleiste` | „1 Zeitraum · 2 Zimmer wählen · 3 Ihre Daten · 4 Bestätigen“: `add(new Schrittleiste(2));` |
 
 ## Beispiele
 
@@ -55,6 +70,7 @@ karte.add(new Span("Zimmer 204"));
 ## Was jeder in seinen Use Cases anpassen muss
 
 Stand 09.12.2026 auf `main`. Zeilennummern können sich verschieben.
+Doga und Philipp bekommen von Simon fertige Patch-Dateien (Ordner `Design-Uebergabe`).
 
 | Person | Datei | Was |
 |---|---|---|
@@ -66,16 +82,20 @@ Stand 09.12.2026 auf `main`. Zeilennummern können sich verschieben.
 | Ben | `rezeption/ui/CheckoutView.java` (86, 173, 202, 255, 264) | wie CheckinView |
 | Ben | `rezeption/ui/CheckinDialog.java` (33, 65, 79) | Raster → `datenliste`, Farben → `warntext`/`nebentext` |
 | Ben | `rezeption/ui/CheckoutDialog.java` (56, 73, 81, 98, 104, 117, 153) | Raster → `datenliste`, Farben → Klassen |
-| Leonard | `zimmerstatus/ui/Anzeige.java` (23 `GRAU`, 58, 61, 101) | Farben → `nebentext`, Kasten → `Card`, Status → `Badge` |
-| Leonard | `zimmerstatus/ui/ZimmerreinigungView.java` (77, 86, 89, 102, 172) | Farben → `nebentext`, Karte → `Card` |
-| Leonard | `zimmerstatus/ui/SperrenDialog.java:52`, `ZimmerDetailDialog.java:65`, `ZimmerstatusView.java:44` | Farben → `warntext`/`nebentext` |
-| Lukas | `statistik/StatistikView.java:78`, `zimmersuche/ZimmersucheView.java:81` | `--lumo-space-m` gibt es in Aura nicht → `setSpacing(true)` oder Wert entfernen |
-| Simon | `preis/PreisverwaltungView.java` (47 `GRAU`, 82, 190, 204) | Farben → `nebentext`, Status → `Badge` |
+| Giuliano | `zimmerstatus/ui/Anzeige.java` (23 `GRAU`, 58, 61, 101) | Farben → `nebentext`, Kasten → `Card`, Status → `Badge` |
+| Giuliano | `zimmerstatus/ui/ZimmerreinigungView.java` (77, 86, 89, 102, 172) | Farben → `nebentext`, Karte → `Card` |
+| Giuliano | `zimmerstatus/ui/SperrenDialog.java:52`, `ZimmerDetailDialog.java:65`, `ZimmerstatusView.java:44` | Farben → `warntext`/`nebentext` |
+| Lukas | `statistik/StatistikView.java:78` | `--lumo-space-m` gibt es in Aura nicht → Wert `1rem` |
+| Doga | `zimmersuche/*`, `gaesteportal/ZimmerBuchenView` | per Patch von Simon (Schrittleiste, Zimmerfotos, Personen-Regel) |
+| Philipp | `startseite/MitarbeiterStartView` | per Patch von Simon (Foto-Begrüßung) |
+| Leonard | `gaesteportal/*` | nichts nötig, Rahmen und Navigation kommen aus Simons Pull Request |
 
 ## Fotos
 
 | Datei | Quelle | Lizenz |
 |---|---|---|
 | `images/sparrenburg.jpg` | [Wikimedia Commons, Ub12vow](https://commons.wikimedia.org/wiki/File:Bielefeld_Sparrenburg_Bergfried_2012.jpg) | CC BY-SA 3.0, Namensnennung Pflicht (Klasse `bildnachweis`) |
+| `images/sparrenburg-winter.jpg` | [Wikimedia Commons, GZagatta](https://commons.wikimedia.org/wiki/File:Blick_auf_die_Sparrenburg_im_Winter.jpg) | CC BY-SA 4.0, Namensnennung in der Fußzeile |
+| `images/Zimmerfotos/<klasse>-<belegung>.jpg` | von der Gruppe bereitgestellt (9 Bilder) | – |
 
 Schriften in `fonts/`: kostenlos unter der SIL Open Font License, Lizenztexte liegen daneben.
