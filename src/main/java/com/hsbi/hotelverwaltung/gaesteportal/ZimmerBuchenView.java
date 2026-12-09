@@ -5,6 +5,7 @@ import com.hsbi.hotelverwaltung.domain.Buchung;
 import com.hsbi.hotelverwaltung.domain.Gast;
 import com.hsbi.hotelverwaltung.domain.Zimmer;
 import com.hsbi.hotelverwaltung.domain.Zimmerklasse;
+import com.hsbi.hotelverwaltung.gast.GastDaten;
 import com.hsbi.hotelverwaltung.gast.GastService;
 import com.hsbi.hotelverwaltung.gast.ui.GastFormular;
 import com.hsbi.hotelverwaltung.zimmersuche.ZimmersucheService;
@@ -13,6 +14,7 @@ import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.html.H2;
+import com.vaadin.flow.component.html.H3;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
@@ -33,17 +35,19 @@ import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Optional;
 
-// Maske 3 der Buchung (UC17 BucheZimmerAlsGast): Dateneingabe und Buchen.
+// Maske 3 der Buchung (UC17 BucheZimmerAlsGast): Dateneingabe, Zusammenfassung und Buchen.
 // Der Gast kommt aus Maske 2 (ZimmerkategorienView) mit gewählter Zimmerklasse, z. B.
 //   /zimmer-buchen?klasse=STANDARD&anreise=2026-12-20&abreise=2026-12-23&personen=2
 // Hier gibt er seine persönlichen Daten ein (Vorname, Nachname, Geburtsdatum, E-Mail und
 // Adresse in einzelnen Feldern, alles Pflicht). Ein passendes freies Zimmer der Klasse wird
 // beim Buchen automatisch gewählt.
+// Danach zeigt die Seite eine Zusammenfassung (UC17 Schritt 2 und 3). Erst wenn der Gast dort
+// alles geprüft hat und auf "Verbindlich buchen" klickt, wird gespeichert.
 //
 // @RolesAllowed("GAST"): Nur angemeldete Gäste dürfen buchen (UC17 E1: sonst Login,
 // danach geht es über NACH_LOGIN_ZIEL hierher zurück).
 @Route(value = ZimmerBuchenView.ROUTE, layout = GaesteportalLayout.class)
-@PageTitle("Dateneingabe | Hotel Sparrenhof")
+@PageTitle("Zimmer buchen | Hotel Sparrenhof")
 @RolesAllowed("GAST")
 public class ZimmerBuchenView extends VerticalLayout implements BeforeEnterObserver {
 
@@ -81,7 +85,7 @@ public class ZimmerBuchenView extends VerticalLayout implements BeforeEnterObser
     @Override
     public void beforeEnter(BeforeEnterEvent event) {
         removeAll();
-        add(new H2("Persönliche Daten"));
+        add(new H2("Zimmer buchen"));
 
         Optional<Gast> gast = aktuellerGast.get();
         if (gast.isEmpty()) {
@@ -107,16 +111,24 @@ public class ZimmerBuchenView extends VerticalLayout implements BeforeEnterObser
         }
     }
 
-    // Vorschau (Zimmer, Zeitraum, Preis) und Formular für die persönlichen Daten.
+    // Persönliche Daten eingeben. Oben stehen Kategorie, Zeitraum und Preis als Erinnerung.
+    // Die Seite hat zwei Bereiche: "eingabe" (Formular) und "uebersicht" (Zusammenfassung).
+    // Es ist immer nur einer davon sichtbar.
     private void zeigeFormular(Gast gast, Zimmerklasse klasse, LocalDate anreise, LocalDate abreise, int personen) {
         Zimmer zimmer = zimmersucheService.waehleZimmer(anreise, abreise, personen, klasse);
         BuchungMitPreisen vorschau = gaesteportalService.buchungsvorschau(gast, zimmer.getZimmerNr(),
                 anreise, abreise, LocalDate.now());
 
-        add(new Paragraph("Kategorie: " + klasse.getBezeichnung() + " · "
+        VerticalLayout eingabe = new VerticalLayout();
+        eingabe.setPadding(false);
+        VerticalLayout uebersicht = new VerticalLayout();
+        uebersicht.setPadding(false);
+        uebersicht.setVisible(false);
+
+        Paragraph kurzinfo = new Paragraph("Kategorie: " + klasse.getBezeichnung() + " · "
                 + DatumUndPreisFormat.datum(anreise) + " bis " + DatumUndPreisFormat.datum(abreise)
                 + " (" + vorschau.preise().anzahlNaechte() + " Nächte) · Gesamtpreis: "
-                + DatumUndPreisFormat.preis(vorschau.preise().gesamtpreis())));
+                + DatumUndPreisFormat.preis(vorschau.preise().gesamtpreis()));
 
         // Vorbelegt mit den Daten des Kontos. Alle Pflichtfelder prüft der GastService.
         GastFormular formular = new GastFormular();
@@ -124,22 +136,74 @@ public class ZimmerBuchenView extends VerticalLayout implements BeforeEnterObser
         Paragraph fehler = new Paragraph();
         fehler.getStyle().set("color", "var(--lumo-error-text-color)");
 
-        Button buchen = new Button("Verbindlich buchen");
-        buchen.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-        buchen.addClickListener(klick -> {
+        // Eingaben nur prüfen, noch nichts speichern. Dann weiter zur Zusammenfassung.
+        Button weiter = new Button("Weiter zur Übersicht");
+        weiter.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
+        weiter.addClickListener(klick -> {
             fehler.setText("");
             try {
-                // Daten prüfen und im Gästeprofil speichern, dann mit dem aktuellen Gast buchen.
-                Gast aktualisiert = gastService.gastprofilBearbeiten(gast.getBenutzerId(), formular.leseEingaben());
-                bestaetigen(gaesteportalService.buchungsvorschau(aktualisiert, zimmer.getZimmerNr(),
-                        anreise, abreise, LocalDate.now()));
+                GastDaten daten = formular.leseEingaben();
+                gastService.pruefeEingaben(daten);
+                zeigeUebersicht(uebersicht, eingabe, gast, zimmer, vorschau, personen, daten);
             } catch (IllegalArgumentException ungueltig) {
                 fehler.setText(ungueltig.getMessage());
             }
         });
 
         Button zurueck = new Button("Zurück", klick -> UI.getCurrent().getPage().getHistory().back());
-        add(formular, fehler, new HorizontalLayout(zurueck, buchen));
+        eingabe.add(new H3("Persönliche Daten"), kurzinfo, formular, fehler, new HorizontalLayout(zurueck, weiter));
+        add(eingabe, uebersicht);
+    }
+
+    // UC17 Schritt 2 und 3: Zusammenfassung mit Zimmer, Zeitraum, Gesamtpreis und den Angaben des Gastes.
+    // Der Gast prüft alles. Erst "Verbindlich buchen" speichert Gästeprofil und Buchung.
+    // Bekommt: die beiden Bereiche der Seite, den Gast, das Zimmer, die Vorschau mit Preis,
+    // die Personenzahl und die geprüften Eingaben aus dem Formular.
+    private void zeigeUebersicht(VerticalLayout uebersicht, VerticalLayout eingabe, Gast gast, Zimmer zimmer,
+                                 BuchungMitPreisen vorschau, int personen, GastDaten daten) {
+        Buchung buchung = vorschau.buchung();
+        uebersicht.removeAll();
+
+        uebersicht.add(new H3("Bitte prüfe deine Buchung"));
+        uebersicht.add(new Paragraph("Zimmer: " + zimmer.getKurzbeschreibung()));
+        uebersicht.add(new Paragraph("Zeitraum: " + DatumUndPreisFormat.datum(buchung.getAnreise())
+                + " bis " + DatumUndPreisFormat.datum(buchung.getAbreise())));
+        uebersicht.add(new Paragraph("Nächte: " + vorschau.preise().anzahlNaechte() + " · Personen: " + personen));
+        uebersicht.add(new Paragraph("Gesamtpreis: " + DatumUndPreisFormat.preis(vorschau.preise().gesamtpreis())));
+
+        uebersicht.add(new H3("Deine Angaben"));
+        uebersicht.add(new Paragraph("Name: " + daten.vorname() + " " + daten.nachname()
+                + ", geboren am " + DatumUndPreisFormat.datum(daten.geburtsdatum())));
+        uebersicht.add(new Paragraph("E-Mail: " + daten.email()));
+        uebersicht.add(new Paragraph("Adresse: " + daten.strasse() + " " + daten.hausnummer() + ", "
+                + daten.plz() + " " + daten.ort() + ", " + daten.land()));
+
+        // "Angaben ändern": zurück zum Formular, die Eingaben sind noch drin.
+        Button aendern = new Button("Angaben ändern", klick -> {
+            uebersicht.setVisible(false);
+            eingabe.setVisible(true);
+        });
+
+        // UC17 Schritt 3: Erst hier wird verbindlich gebucht.
+        // setDisableOnClick: Nach dem ersten Klick ist der Button aus. So wird nicht zweimal gebucht.
+        Button buchen = new Button("Verbindlich buchen");
+        buchen.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
+        buchen.setDisableOnClick(true);
+        buchen.addClickListener(klick -> {
+            try {
+                // Erst jetzt speichern: zuerst das Gästeprofil, dann die Buchung.
+                Gast aktualisiert = gastService.gastprofilBearbeiten(gast.getBenutzerId(), daten);
+                bestaetigen(gaesteportalService.buchungsvorschau(aktualisiert, zimmer.getZimmerNr(),
+                        buchung.getAnreise(), buchung.getAbreise(), LocalDate.now()));
+            } catch (IllegalArgumentException ungueltig) {
+                Notification.show(ungueltig.getMessage());
+                buchen.setEnabled(true);
+            }
+        });
+
+        uebersicht.add(new HorizontalLayout(aendern, buchen));
+        eingabe.setVisible(false);
+        uebersicht.setVisible(true);
     }
 
     // UC17 Schritt 4 bis 6: Buchung speichern und Bestätigung zeigen.
