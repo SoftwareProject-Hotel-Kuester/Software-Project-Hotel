@@ -20,6 +20,7 @@ import com.hsbi.hotelverwaltung.zimmer.ZimmerverwaltungView;
 import com.hsbi.hotelverwaltung.zimmerstatus.ui.ZimmerstatusView;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H2;
+import com.vaadin.flow.component.html.H3;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.router.PageTitle;
@@ -52,38 +53,60 @@ public class MitarbeiterStartView extends VerticalLayout {
         String heute = LocalDate.now().format(
                 DateTimeFormatter.ofPattern("EEEE, d. MMMM yyyy", Locale.GERMAN));
 
-        Div raster = new Div();
-        raster.addClassName("kachel-raster");
-
+        // Die Gruppen und ihre Reihenfolge entsprechen dem Menü in der Seitenleiste.
         // Seite null bedeutet: gibt es noch nicht, die Kachel wird grau.
-        raster.add(
+        Div inhalt = new Div();
+        inhalt.addClassName("kachel-gruppen");
+
+        inhalt.add(gruppe("Rezeption",
                 new Kachel("Check-in", "Ankommende Gäste einchecken.", CheckinView.class),
-                new Kachel("Check-out", "Abreisende Gäste auschecken.", CheckoutView.class),
+                new Kachel("Check-out", "Abreisende Gäste auschecken.", CheckoutView.class)));
+
+        inhalt.add(gruppe("Buchungen",
                 new Kachel("Verfügbarkeit prüfen", "Freie Zimmer für einen Zeitraum suchen.",
                         VerfuegbarkeitView.class),
-                new Kachel("Belegungsübersicht", "Belegungskalender aller Zimmer ansehen.",
-                        BelegungsuebersichtView.class),
                 new Kachel("Neue Buchung", "Eine Buchung für einen Gast anlegen.", BuchungErfassenView.class),
                 new Kachel("Buchung ändern", "Zeitraum oder Zimmer einer Buchung ändern.", BuchungAendernView.class),
                 new Kachel("Buchung stornieren", "Eine Buchung stornieren und das Zimmer freigeben.",
                         BuchungStornierenView.class),
+                new Kachel("Belegungsübersicht", "Belegungskalender aller Zimmer ansehen.",
+                        BelegungsuebersichtView.class)));
+
+        inhalt.add(gruppe("Gäste",
                 new Kachel("Gast anlegen", "Ein Gästeprofil neu erfassen.", GastAnlegenView.class),
                 new Kachel("Gast bearbeiten", "Ein Gästeprofil suchen und ändern.", GastBearbeitenView.class),
-                new Kachel("Aufenthaltshistorie", "Frühere Aufenthalte eines Gastes ansehen.", AufenthaltshistorieView.class),
-                new Kachel("Zimmerstatus", "Belegung, Reinigung und Sperren der Zimmer.",
-                        ZimmerstatusView.class));
+                new Kachel("Aufenthaltshistorie", "Frühere Aufenthalte eines Gastes ansehen.", AufenthaltshistorieView.class)));
 
+        inhalt.add(gruppe("Zimmer & Reinigung",
+                new Kachel("Zimmerstatus", "Belegung, Reinigung und Sperren der Zimmer.",
+                        ZimmerstatusView.class),
+                new Kachel("Reinigungsplan", "Reinigungsaufgaben planen.", null)));
+
+        // Nur für die Hotelleitung sichtbar.
         if (authContext.hasRole("HOTELLEITUNG")) {
-            raster.add(new Kachel("Zimmerverwaltung", "Zimmer anlegen, ändern und löschen.",
-                    ZimmerverwaltungView.class));
-            raster.add(new Kachel("Preise", "Nachtpreise je Klasse und Belegungsart pflegen.",
-                    PreisverwaltungView.class));
-            raster.add(new Kachel("Kosten", "Kosten für einen Zeitraum berechnen und erfassen.",
-                    KostenView.class));
-            raster.add(new Kachel("Statistik & Export", "Gäste, Auslastung, Umsatz und Kosten auswerten.",
-                    StatistikView.class));
+            inhalt.add(gruppe("Verwaltung",
+                    new Kachel("Zimmerverwaltung", "Zimmer anlegen, ändern und löschen.",
+                            ZimmerverwaltungView.class),
+                    new Kachel("Preise", "Nachtpreise je Klasse und Belegungsart pflegen.",
+                            PreisverwaltungView.class),
+                    new Kachel("Kosten", "Kosten für einen Zeitraum berechnen und erfassen.",
+                            KostenView.class),
+                    new Kachel("Mitarbeiter & Rollen", "Mitarbeiter und ihre Rollen verwalten.", null),
+                    new Kachel("Statistik & Export", "Gäste, Auslastung, Umsatz und Kosten auswerten.",
+                            StatistikView.class)));
         }
 
-        add(new H2("Willkommen, " + vorname + "!"), new Paragraph(heute), raster);
+        add(new H2("Willkommen, " + vorname + "!"), new Paragraph(heute), inhalt);
+    }
+
+    // Eine Gruppe: Überschrift und darunter das Raster mit den Kacheln.
+    private Div gruppe(String titel, Kachel... kacheln) {
+        Div raster = new Div();
+        raster.addClassName("kachel-raster");
+        raster.add(kacheln);
+
+        Div gruppe = new Div(new H3(titel), raster);
+        gruppe.addClassName("kachel-gruppe");
+        return gruppe;
     }
 }
