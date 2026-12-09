@@ -1,21 +1,51 @@
+/* Schriften aus dem Ordner fonts (kostenlos, Lizenz OFL). @font-face macht eine Datei unter einem Namen nutzbar. */
+@font-face { font-family: "Source Sans 3"; src: url("fonts/source-sans-3.woff2"); font-weight: 200 900; }
+@font-face { font-family: "Cormorant Garamond"; src: url("fonts/cormorant-garamond-600.woff2"); font-weight: 600; }
+
 html {
+    /* Schrift für die ganze App, auch in allen Vaadin-Bausteinen. */
+    --aura-font-family: "Source Sans 3", sans-serif;
+
     /* Akzentfarbe: überall, wo Aura "primär" meint (Buttons, aktives Menü, Fokus). */
-    --aura-accent-color-light: #3f5a3f;   /* Logo-Grün, für Buttons etwas heller als die Schrift */
+    --aura-accent-color-light: #2f4a35;   /* Waldgrün aus dem Logo (Design „Schlosspark“) */
     --aura-accent-color-dark: #9bb89b;    /* helleres Grün für den Dunkelmodus */
 
-    /* Hintergrund leicht warm statt bläulich, passend zum Beige des Logos. */
-    --aura-background-color-light: oklch(0.96 0.012 95);
+    /* Hintergrund in Pergament (#f5f0e4), wie der Grund des Logos. Muss als oklch angegeben
+       werden, sonst berechnet Aura daraus helle Kästen mit rosa Stich. */
+    --aura-background-color-light: oklch(0.956 0.017 88);
+
+    /* Grundwert für alle Ecken. 0 = fast eckige Buttons und Felder, wie bei modernen Schlosshotels. */
+    --aura-base-radius: 0;
 
     /* Kein Rand um den Inhalt, wie im Entwurf. Standard ist ein abgerundeter Rahmen. */
     --aura-app-layout-inset: 0px;
 }
+
+/* Überschriften in klassischer Serifenschrift, passend zum Schriftzug im Logo. */
+h1, h2, h3 { font-family: "Cormorant Garamond", serif; font-weight: 600; }
+
+/* Button-Text in Großbuchstaben mit etwas Abstand, wie bei den Schlosshotels. */
+vaadin-button { text-transform: uppercase; letter-spacing: 0.08em; }
+
+/* Foto der Sparrenburg als Hintergrund (Login, Startseiten). Der grüne Verlauf dämpft das Foto. */
+.titelbild { background: linear-gradient(#2f4a3540, #2f4a35b0), url("images/sparrenburg.jpg") center / cover; }
+/* Pflicht-Hinweis auf den Fotografen (Lizenz CC BY-SA), steht klein auf dem Foto. */
+.bildnachweis { color: white; font-size: var(--aura-font-size-xs); }
+
+/* Texte in Farbe. Statt fester Farben im Java-Code, damit alle Seiten gleich aussehen. */
+.nebentext { color: var(--vaadin-text-color-secondary); font-size: var(--aura-font-size-s); }
+.warntext { color: var(--aura-orange-text); }
+.fehlertext { color: var(--aura-red-text); }
+
+/* Zwei Spalten „Beschriftung – Wert“, z. B. Gastdaten in Dialogen. */
+.datenliste { display: grid; grid-template-columns: max-content 1fr; gap: 0.35rem 1.5rem; }
 
 /* Eigene Farben für Bereiche, die nicht von Aura kommen. */
 :root {
     --sparrenhof-gold: #a88860;   /* Logo-Gold, für Linien und Hervorhebungen */
 }
 /* Kopfzeile */
-.kopfzeile-name { font-size: var(--aura-font-size-xl); font-weight: 600; }
+.kopfzeile-name { font-size: var(--aura-font-size-xl); font-weight: 600; font-family: "Cormorant Garamond", serif; }
 .kopfzeile-bereich, .kopfzeile-email { color: var(--vaadin-text-color-secondary); font-size: var(--aura-font-size-s); }
 .kopfzeile-wer { display: flex; flex-direction: column; line-height: 1.25; }
 .rollen-badge {
@@ -36,7 +66,7 @@ html {
 .kachel {
     padding: 1rem 1.25rem;
     border: 1px solid var(--vaadin-border-color-secondary);
-    border-radius: 10px;
+    border-radius: var(--vaadin-radius-m);   /* gleiche Ecken wie Buttons und Felder */
     display: flex;
     flex-direction: column;
     align-items: flex-start;

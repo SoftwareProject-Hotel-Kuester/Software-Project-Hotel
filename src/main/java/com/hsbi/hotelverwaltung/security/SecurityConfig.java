@@ -21,11 +21,11 @@ public class SecurityConfig {
 
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-        // Öffentliche Dateien (z. B. das Logo) müssen ohne Anmeldung ladbar sein,
-        // sonst erscheint auf der Login-Seite ein kaputtes Bild. Diese Regel muss
+        // Öffentliche Dateien (Logo, Fotos, Schriften) müssen ohne Anmeldung ladbar sein,
+        // sonst fehlen sie auf der Login-Seite. Diese Regel muss
         // vor dem VaadinSecurityConfigurer stehen.
         http.authorizeHttpRequests(auth ->
-                auth.requestMatchers("/images/**").permitAll());
+                auth.requestMatchers("/images/**", "/fonts/**").permitAll());
         http.with(VaadinSecurityConfigurer.vaadin(), configurer ->
                 // Sagt Vaadin, wohin nicht angemeldete Personen umgeleitet werden.
                 configurer.loginView(LoginView.class));
