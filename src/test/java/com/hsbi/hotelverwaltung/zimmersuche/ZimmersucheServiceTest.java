@@ -108,4 +108,14 @@ class ZimmersucheServiceTest {
 
         assertThrows(IllegalArgumentException.class, () -> service.suche(ABREISE, ANREISE, 1, null));
     }
+
+    @Test
+    void kategorienFasstFreieZimmerProKlasseZusammen() {
+        List<ZimmersucheService.Kategorie> kategorien = service.kategorien(ANREISE, ABREISE, 1);
+
+        assertEquals(1, kategorien.size());
+        assertEquals(Zimmerklasse.STANDARD, kategorien.get(0).zimmerklasse());
+        assertEquals(3, kategorien.get(0).anzahlFrei());
+        assertEquals(einzel, kategorien.get(0).zimmer()); // günstigstes
+    }
 }
