@@ -8,8 +8,10 @@ import com.hsbi.hotelverwaltung.domain.Gast;
 import com.hsbi.hotelverwaltung.domain.Zimmer;
 import com.hsbi.hotelverwaltung.domain.Zimmerklasse;
 import com.hsbi.hotelverwaltung.gast.GastService;
+import com.hsbi.hotelverwaltung.mail.MailService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -42,26 +44,30 @@ class StorniereBuchungTest {
     void setUp() {
         buchungRepository = mock(BuchungRepository.class);
         gastService = mock(GastService.class);
-        service = new StorniereBuchung(buchungRepository, new BuchungsSuche(buchungRepository, gastService));
+        service = new StorniereBuchung(buchungRepository, new BuchungsSuche(buchungRepository, gastService),
+                mock(MailService.class));
 
         gast = new Gast("anna@web.de", "Anna", "Schmidt", LocalDate.of(1990, 1, 1));
         Zimmer zimmer = new Zimmer(304, 3, Belegungsart.DOPPEL, Zimmerklasse.STANDARD);
         gebucht = new Buchung(gast, zimmer, LocalDate.of(2026, 7, 1), LocalDate.of(2026, 7, 3), new BigDecimal("200.00"));
         eingecheckt = new Buchung(gast, zimmer, LocalDate.of(2026, 6, 1), LocalDate.of(2026, 6, 3), new BigDecimal("180.00"));
         eingecheckt.setStatus(Buchungsstatus.EINGECHECKT);
+        // Die Buchungsnummer vergibt sonst die Datenbank. Die Stornomail braucht sie.
+        ReflectionTestUtils.setField(gebucht, "buchungsNr", 1);
+        ReflectionTestUtils.setField(eingecheckt, "buchungsNr", 2);
 
         when(buchungRepository.findById(1)).thenReturn(Optional.of(gebucht));
         when(buchungRepository.findById(2)).thenReturn(Optional.of(eingecheckt));
-        when(buchungRepository.save(any(Buchung.class))).thenAnswer(aufruf -> aufruf.getArgument(0));
+        when(buchungRepository.saveAndFlush(any(Buchung.class))).thenAnswer(aufruf -> aufruf.getArgument(0));
     }
 
     @Test
     void gebuchteBuchungWirdStorniertUndBehaeltIhrenPreis() {
-        Buchung ergebnis = service.storniere(1);
+        Buchung ergebnis = service.storniere(1).buchung();
 
         assertEquals(Buchungsstatus.STORNIERT, ergebnis.getStatus());
         assertEquals(new BigDecimal("200.00"), ergebnis.getGesamtpreis());
-        verify(buchungRepository).save(gebucht);
+        verify(buchungRepository).saveAndFlush(gebucht);
     }
 
     @Test
@@ -69,7 +75,7 @@ class StorniereBuchungTest {
         IllegalStateException fehler = assertThrows(IllegalStateException.class, () -> service.storniere(2));
 
         assertTrue(fehler.getMessage().contains("eingecheckt"));
-        verify(buchungRepository, never()).save(any());
+        verify(buchungRepository, never()).saveAndFlush(any());
     }
 
     @Test

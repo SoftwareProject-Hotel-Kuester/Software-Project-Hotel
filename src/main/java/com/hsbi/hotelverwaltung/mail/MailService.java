@@ -148,6 +148,25 @@ public class MailService {
         senden(an, "Ihre Buchung Nr. " + buchungsNr + " wurde storniert", text);
     }
 
+    // UC10: Info an den Gast, wenn ein Mitarbeiter seine Buchung storniert hat.
+    // Eigene Methode, weil der Text von UC20 ("nicht selbst vorgenommen") hier nicht passt.
+    // Zeitraum kommt schon als fertiger Text, z. B. "15.06.2027 bis 18.06.2027".
+    public void sendeStornierungDurchHotel(String an, String vorname, int buchungsNr, int zimmerNr, String zeitraum) {
+        String text = """
+                Guten Tag %s,
+
+                Ihre Buchung Nr. %d wurde vom Hotel storniert.
+
+                Zimmer: %d
+                Zeitraum: %s
+
+                Bei Rückfragen wenden Sie sich bitte an das Hotel.
+
+                Ihr Hotel Sparrenhof
+                """.formatted(vorname, buchungsNr, zimmerNr, zeitraum);
+        senden(an, "Ihre Buchung Nr. " + buchungsNr + " wurde vom Hotel storniert", text);
+    }
+
     // UC28: Zugangslink für neue Mitarbeiter. Das Passwort legen sie selbst fest.
     public void sendeEinladung(String an, String vorname, String link) {
         String text = """
