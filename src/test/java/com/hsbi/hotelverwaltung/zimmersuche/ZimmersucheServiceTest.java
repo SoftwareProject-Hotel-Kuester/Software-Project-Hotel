@@ -50,9 +50,17 @@ class ZimmersucheServiceTest {
 
     @Test
     void trefferSindNachGesamtpreisSortiert() {
+        // 1 Person: nur Einzel- und Doppelzimmer, das Familienzimmer fehlt.
         List<Treffer> treffer = service.suche(ANREISE, ABREISE, 1, null);
 
-        assertEquals(List.of(einzel, doppel, familie), treffer.stream().map(Treffer::zimmer).toList());
+        assertEquals(List.of(einzel, doppel), treffer.stream().map(Treffer::zimmer).toList());
+    }
+
+    @Test
+    void zweiPersonenBekommenDoppelUndFamilienzimmer() {
+        List<Treffer> treffer = service.suche(ANREISE, ABREISE, 2, null);
+
+        assertEquals(List.of(doppel, familie), treffer.stream().map(Treffer::zimmer).toList());
     }
 
     @Test
@@ -64,8 +72,8 @@ class ZimmersucheServiceTest {
     }
 
     @Test
-    void dreiBisSechsPersonenBekommenNurDasFamilienzimmer() {
-        for (int personen = 3; personen <= 6; personen++) {
+    void dreiBisVierPersonenBekommenNurDasFamilienzimmer() {
+        for (int personen = 3; personen <= 4; personen++) {
             List<Treffer> treffer = service.suche(ANREISE, ABREISE, personen, null);
 
             assertEquals(1, treffer.size(), personen + " Personen");
@@ -74,8 +82,8 @@ class ZimmersucheServiceTest {
     }
 
     @Test
-    void mehrAlsSechsPersonenWerdenAbgelehnt() {
-        assertThrows(IllegalArgumentException.class, () -> service.suche(ANREISE, ABREISE, 7, null));
+    void mehrAlsVierPersonenWerdenAbgelehnt() {
+        assertThrows(IllegalArgumentException.class, () -> service.suche(ANREISE, ABREISE, 5, null));
     }
 
     @Test
@@ -110,12 +118,15 @@ class ZimmersucheServiceTest {
     }
 
     @Test
-    void kategorienFasstFreieZimmerProKlasseZusammen() {
+    void kategorienSindNachBelegungsartUndKlasseGetrennt() {
+        // 1 Person: zuerst das Einzelzimmer (wichtigste Art), danach das Doppelzimmer.
         List<ZimmersucheService.Kategorie> kategorien = service.kategorien(ANREISE, ABREISE, 1);
 
-        assertEquals(1, kategorien.size());
+        assertEquals(2, kategorien.size());
         assertEquals(Zimmerklasse.STANDARD, kategorien.get(0).zimmerklasse());
-        assertEquals(3, kategorien.get(0).anzahlFrei());
-        assertEquals(einzel, kategorien.get(0).zimmer()); // günstigstes
+        assertEquals(Belegungsart.EINZEL, kategorien.get(0).belegungsart());
+        assertEquals(1, kategorien.get(0).anzahlFrei());
+        assertEquals(einzel, kategorien.get(0).zimmer());
+        assertEquals(Belegungsart.DOPPEL, kategorien.get(1).belegungsart());
     }
 }

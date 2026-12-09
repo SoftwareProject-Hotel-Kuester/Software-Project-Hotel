@@ -1,5 +1,6 @@
 package com.hsbi.hotelverwaltung.zimmersuche;
 
+import com.hsbi.hotelverwaltung.design.Schrittleiste;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.datepicker.DatePicker;
@@ -18,7 +19,8 @@ import java.time.LocalDate;
  * Gehört zu UC16 (SucheZimmer), Maske 1 der Buchung.
  *
  * Der Gast gibt nur Zeitraum und Personenzahl ein (keine Zimmeranzahl).
- * "Jetzt buchen" führt zu Maske 2 (ZimmerkategorienView) mit den Zimmerklassen.
+ * "Verfügbarkeit prüfen" führt zu Maske 2 (ZimmerkategorienView) mit den Zimmerklassen.
+ * Oben zeigt die Schrittleiste (Design "Schlosspark"), dass dies Schritt 1 von 4 ist.
  */
 @Route(value = ZimmersucheView.ROUTE, layout = com.hsbi.hotelverwaltung.gaesteportal.GaesteportalLayout.class)
 @PageTitle("Zimmersuche")
@@ -48,15 +50,15 @@ public class ZimmersucheView extends VerticalLayout {
         anreise.setValue(LocalDate.now());
         abreise.setValue(LocalDate.now().plusDays(1));
 
-        Button jetztBuchen = new Button("Jetzt buchen", klick -> weiter());
+        Button jetztBuchen = new Button("Verfügbarkeit prüfen", klick -> weiter());
         jetztBuchen.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
 
         // FlexLayout mit Umbruch: Auf dem Handy rutschen die Felder untereinander (QA2).
         FlexLayout formular = new FlexLayout(anreise, abreise, personen, jetztBuchen);
         formular.setFlexWrap(FlexLayout.FlexWrap.WRAP);
-        formular.getStyle().set("gap", "var(--lumo-space-m)").set("align-items", "end");
+        formular.getStyle().set("gap", "1rem").set("align-items", "end");
 
-        add(new H2("Zimmer buchen"), formular, hinweis);
+        add(new Schrittleiste(1), new H2("Zimmer buchen"), formular, hinweis);
     }
 
     // Prüft die Eingaben und wechselt zu Maske 2. Ist nichts frei, bleibt der Gast hier (UC16 E1).
