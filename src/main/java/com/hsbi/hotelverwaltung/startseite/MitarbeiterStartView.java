@@ -16,7 +16,7 @@ import com.hsbi.hotelverwaltung.layout.MitarbeiterLayout;
 import com.hsbi.hotelverwaltung.verfuegbarkeit.VerfuegbarkeitView;
 import com.hsbi.hotelverwaltung.preis.PreisverwaltungView;
 import com.hsbi.hotelverwaltung.statistik.StatistikView;
-import com.hsbi.hotelverwaltung.zimmer.ZimmerverwaltungView;Also
+import com.hsbi.hotelverwaltung.zimmer.ZimmerverwaltungView;
 import com.hsbi.hotelverwaltung.zimmerstatus.ui.ZimmerstatusView;
 import com.hsbi.hotelverwaltung.mitarbeiter.MitarbeiterView;
 import com.vaadin.flow.component.html.Div;
