@@ -54,6 +54,10 @@ map "<i>Gast</i>" as Gast {
   <i>PK, FK3</i>\n\n\n => <u>BENUTZER_ID</u>\nGEBURTSDATUM\nHAT_KONTO\nPRAEFERENZEN
 }
 
+map "<i>Gastaenderung</i>" as Gastaenderung {
+  <i>PK</i>\n\n\n\n<i>FK11</i> => <u>AENDERUNGS_NR</u>\nZEITPUNKT\nART\nGEAENDERT_VON\nGAST_ID
+}
+
 map "<i>Mitarbeiter</i>" as Mitarbeiter {
   <i>PK</i>\n\n\n\n<i>FK2</i> => <u>PERSONAL_NR</u>\nROLLE\nEINTRITTSDATUM\nAUSTRITTSDATUM\nBENUTZER_ID
 }
@@ -100,6 +104,7 @@ Verifizierungstoken -right-> Benutzer : FK4
 Benutzer -right-> Adresse : FK1
 Gast -up-> Benutzer : FK3
 Mitarbeiter -up-> Benutzer : FK2
+Gastaenderung -up-> Gast : FK11
 
 Buchung -up-> Gast : FK5
 Buchung -down-> Zimmer : FK6

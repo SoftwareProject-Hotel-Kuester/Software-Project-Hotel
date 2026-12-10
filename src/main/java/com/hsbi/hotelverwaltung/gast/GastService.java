@@ -4,10 +4,14 @@ import com.hsbi.hotelverwaltung.domain.Adresse;
 import com.hsbi.hotelverwaltung.domain.Benutzer;
 import com.hsbi.hotelverwaltung.domain.BenutzerRepository;
 import com.hsbi.hotelverwaltung.domain.Gast;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -36,11 +40,16 @@ public class GastService {
     // eindeutig, sie darf also auch nicht einem Mitarbeiter gehören.
     private final BenutzerRepository benutzerRepository;
 
+    // Änderungsprotokoll: wer hat wann einen Gast angelegt oder bearbeitet (Liste "Zuletzt geändert").
+    private final GastaenderungRepository gastaenderungRepository;
+
     // Konstruktor: Spring übergibt beide Repositories automatisch, weil sie hier als Parameter stehen.
     // Bekommt: das GastprofilRepository und das BenutzerRepository. Gibt nichts zurück.
-    public GastService(GastprofilRepository gastprofilRepository, BenutzerRepository benutzerRepository) {
+    public GastService(GastprofilRepository gastprofilRepository, BenutzerRepository benutzerRepository,
+                       GastaenderungRepository gastaenderungRepository) {
         this.gastprofilRepository = gastprofilRepository;
         this.benutzerRepository = benutzerRepository;
+        this.gastaenderungRepository = gastaenderungRepository;
     }
 
     // Legt ein neues Gästeprofil an und speichert es in der Datenbank (UC11).
@@ -91,7 +100,9 @@ public class GastService {
 
         // Gast in der Datenbank speichern und zurückgeben.
         // Erst beim Speichern vergibt die Datenbank die Gastnummer.
-        return gastprofilRepository.save(neuerGast);
+        Gast gespeichert = gastprofilRepository.save(neuerGast);
+        protokollieren(gespeichert, Gastaenderung.Art.ANGELEGT);
+        return gespeichert;
     }
 
     // Prüft, ob alle Eingaben für ein Gästeprofil gültig sind (UC11, Schritt 2).
@@ -214,6 +225,73 @@ public class GastService {
         return treffer;
     }
 
+    // ---------- Änderungsprotokoll und Kennzahlen (Seite "Gästeprofil bearbeiten") ----------
+
+    // Die zuletzt geänderten Gäste, neueste Änderung zuerst. Jeder Gast steht nur einmal drin,
+    // und zwar mit seiner neuesten Änderung (angelegt oder bearbeitet).
+    // Bekommt: wie viele Gäste höchstens. Gibt zurück: die Protokolleinträge.
+    public List<Gastaenderung> zuletztGeaendert(int anzahl) {
+        List<Gastaenderung> ergebnis = new ArrayList<>();
+        List<Integer> schonDrin = new ArrayList<>();
+        for (Gastaenderung aenderung : gastaenderungRepository.findTop50ByOrderByZeitpunktDescAenderungsNrDesc()) {
+            Integer gastNr = aenderung.getGast().getGastNr();
+            if (!schonDrin.contains(gastNr)) {
+                schonDrin.add(gastNr);
+                ergebnis.add(aenderung);
+            }
+            if (ergebnis.size() == anzahl) {
+                break;
+            }
+        }
+        return ergebnis;
+    }
+
+    // Kennzahl "Gäste gesamt".
+    public long anzahlGaeste() {
+        return gastprofilRepository.count();
+    }
+
+    // Kennzahl "Mit Konto": Gäste mit Konto im Gästeportal.
+    public long anzahlMitKonto() {
+        return gastprofilRepository.countByHatKontoTrue();
+    }
+
+    // Kennzahl "Heute geändert": wie viele verschiedene Gäste heute angelegt oder bearbeitet wurden.
+    // Bekommt: heute. Gibt zurück: die Anzahl der Gäste.
+    public long anzahlHeuteGeaendert(LocalDate heute) {
+        List<Integer> gaeste = new ArrayList<>();
+        for (Gastaenderung aenderung : gastaenderungRepository.findByZeitpunktGreaterThanEqual(heute.atStartOfDay())) {
+            if (!gaeste.contains(aenderung.getGast().getGastNr())) {
+                gaeste.add(aenderung.getGast().getGastNr());
+            }
+        }
+        return gaeste.size();
+    }
+
+    // Schreibt einen Eintrag ins Änderungsprotokoll: Gast, Art, angemeldete Person und Uhrzeit.
+    private void protokollieren(Gast gast, Gastaenderung.Art art) {
+        gastaenderungRepository.save(new Gastaenderung(gast, art, angemeldetePerson(), LocalDateTime.now()));
+    }
+
+    // Name der gerade angemeldeten Person, z. B. "Max Mitarbeiter" oder "Anna Schmidt (Gast)".
+    // SecurityContextHolder: Spring Security merkt sich dort, wer bei dieser Anfrage angemeldet ist.
+    // Ist niemand angemeldet (Testdaten beim Start, Tests), steht "System" im Protokoll.
+    private String angemeldetePerson() {
+        Authentication anmeldung = SecurityContextHolder.getContext().getAuthentication();
+        if (anmeldung == null || !anmeldung.isAuthenticated() || anmeldung instanceof AnonymousAuthenticationToken) {
+            return "System";
+        }
+        Optional<Benutzer> benutzer = benutzerRepository.findByEmailIgnoreCase(anmeldung.getName());
+        if (benutzer.isEmpty()) {
+            return anmeldung.getName();
+        }
+        if (benutzer.get() instanceof Gast) {
+            // Änderung über das Gästeportal (UC21), der Gast hat sein Profil selbst geändert.
+            return benutzer.get().getVollerName() + " (Gast)";
+        }
+        return benutzer.get().getVollerName();
+    }
+
     // Lädt einen Gast über seine Gastnummer, z. B. um ihn in der Maske anzuzeigen (UC12, Schritt 4).
     // Bekommt: die Gastnummer.
     // Gibt zurück: den Gast mit seinem aktuellen Stand aus der Datenbank.
@@ -281,8 +359,10 @@ public class GastService {
             aktualisiereAdresse(gast.getAdresse(), daten);
         }
 
-        // Speichern und den aktuellen Stand zurückgeben.
-        return gastprofilRepository.save(gast);
+        // Speichern, im Protokoll vermerken und den aktuellen Stand zurückgeben.
+        Gast gespeichert = gastprofilRepository.save(gast);
+        protokollieren(gespeichert, Gastaenderung.Art.BEARBEITET);
+        return gespeichert;
     }
 
     // ---------- Hilfsmethoden (nur innerhalb dieser Klasse) ----------

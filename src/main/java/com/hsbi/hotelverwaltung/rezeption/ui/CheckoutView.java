@@ -1,6 +1,7 @@
 package com.hsbi.hotelverwaltung.rezeption.ui;
 
 import com.hsbi.hotelverwaltung.domain.Buchung;
+import com.hsbi.hotelverwaltung.gast.ui.Anzeigebausteine;
 import com.hsbi.hotelverwaltung.layout.MitarbeiterLayout;
 import com.hsbi.hotelverwaltung.rezeption.CheckoutService;
 import com.vaadin.flow.component.badge.Badge;
@@ -68,7 +69,7 @@ public class CheckoutView extends VerticalLayout {
         // Reiter wechseln → nur die Liste neu zeichnen, nichts neu laden.
         reiter.addSelectedChangeListener(event -> listeAnzeigen());
 
-        add(erstelleKopfzeile(), RezeptionBausteine.heuteBlock(LocalDate.now()), kennzahlen, erstelleSuchzeile(), erstelleHinweis(), reiter, liste);
+        add(erstelleKopfzeile(), Anzeigebausteine.heuteBlock(LocalDate.now()), kennzahlen, erstelleSuchzeile(), erstelleHinweis(), reiter, liste);
         datenLaden();
     }
 
@@ -129,9 +130,9 @@ public class CheckoutView extends VerticalLayout {
         // Kennzahlen oberhalb der Liste.
         kennzahlen.removeAll();
         kennzahlen.add(
-                RezeptionBausteine.kennzahl("Abreisen heute", heute.size()),
-                RezeptionBausteine.kennzahl("Überfällig", ueberfaellig.size()),
-                RezeptionBausteine.kennzahl("Eingecheckt", eingecheckt.size()));
+                Anzeigebausteine.kennzahl("Abreisen heute", heute.size()),
+                Anzeigebausteine.kennzahl("Überfällig", ueberfaellig.size()),
+                Anzeigebausteine.kennzahl("Eingecheckt", eingecheckt.size()));
         kennzahlen.getChildren().forEach(karte -> kennzahlen.setFlexGrow(1, karte));
 
         listeAnzeigen();
@@ -180,10 +181,10 @@ public class CheckoutView extends VerticalLayout {
         for (Buchung buchung : buchungen) {
             // Die Abreise steht groß im Datumsblock, hier nur noch Anreise, Nächte und Preis.
             String details = "Buchung " + buchung.getBuchungsNr() + " · seit "
-                    + buchung.getAnreise().format(RezeptionBausteine.KURZES_DATUM)
-                    + " · " + RezeptionBausteine.naechte(buchung.anzahlNaechte())
+                    + buchung.getAnreise().format(Anzeigebausteine.KURZES_DATUM)
+                    + " · " + Anzeigebausteine.naechte(buchung.anzahlNaechte())
                     + " · " + CheckoutDialog.preis(buchung.getGesamtpreis());
-            VerticalLayout abreise = RezeptionBausteine.datumsBlock("Abreise", buchung.getAbreise(), datum);
+            VerticalLayout abreise = Anzeigebausteine.datumsBlock("Abreise", buchung.getAbreise(), datum);
             Button auschecken = new Button("Check-out", VaadinIcon.ARROW_RIGHT.create(), event -> dialogOeffnen(buchung));
             auschecken.setIconAfterText(true);
             liste.add(RezeptionBausteine.gastKarte(buchung, details, abreise, abreiseStatus(buchung, datum), auschecken));
@@ -194,13 +195,13 @@ public class CheckoutView extends VerticalLayout {
     private Badge abreiseStatus(Buchung buchung, LocalDate datum) {
         if (checkoutService.istUeberfaellig(buchung, datum)) {
             long tageZuSpaet = ChronoUnit.DAYS.between(buchung.getAbreise(), datum);
-            return RezeptionBausteine.status("Überfällig · " + (tageZuSpaet == 1 ? "1 Tag" : tageZuSpaet + " Tage"),
-                    RezeptionBausteine.ROT);
+            return Anzeigebausteine.status("Überfällig · " + (tageZuSpaet == 1 ? "1 Tag" : tageZuSpaet + " Tage"),
+                    Anzeigebausteine.ROT);
         }
         if (checkoutService.reistFrueherAb(buchung, datum)) {
-            return RezeptionBausteine.status("Vorzeitig", RezeptionBausteine.BLAU);
+            return Anzeigebausteine.status("Vorzeitig", Anzeigebausteine.BLAU);
         }
-        return RezeptionBausteine.status("Abreise heute", RezeptionBausteine.GRUEN);
+        return Anzeigebausteine.status("Abreise heute", Anzeigebausteine.GRUEN);
     }
 
     // Schritt 3 und 4: Aufenthaltsübersicht für die gewählte Buchung.

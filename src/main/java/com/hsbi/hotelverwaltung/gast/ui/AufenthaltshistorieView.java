@@ -59,7 +59,7 @@ public class AufenthaltshistorieView extends VerticalLayout {
         this.aufenthaltService = aufenthaltService;
 
         // Die Suche meldet den angeklickten Gast an gastAuswaehlen().
-        GastSuche gastSuche = new GastSuche(gastService, gast -> gastAuswaehlen(gast));
+        GastSuche gastSuche = new GastSuche(gastService, "Aufenthalte", gast -> gastAuswaehlen(gast));
         // Bei einer neuen Suche den zuletzt gezeigten Gast ausblenden.
         gastSuche.beiNeuerSuche(() -> ergebnisbereich.setVisible(false));
 

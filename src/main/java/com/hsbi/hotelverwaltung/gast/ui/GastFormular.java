@@ -3,8 +3,13 @@ package com.hsbi.hotelverwaltung.gast.ui;
 import com.hsbi.hotelverwaltung.domain.Adresse;
 import com.hsbi.hotelverwaltung.domain.Gast;
 import com.hsbi.hotelverwaltung.gast.GastDaten;
+import com.vaadin.flow.component.Component;
+import com.vaadin.flow.component.card.Card;
 import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.formlayout.FormLayout;
+import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.component.icon.VaadinIcon;
+import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.EmailField;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
@@ -48,6 +53,68 @@ public class GastFormular extends FormLayout {
                 praeferenzen);
         // Präferenzen bekommen die volle Breite (zwei Spalten).
         setColspan(praeferenzen, 2);
+    }
+
+    // Ordnet dieselben Felder in vier Abschnitten an, jeweils als helle Karte mit kleiner
+    // goldener Überschrift (Design "Schlosspark", DESIGN.md):
+    //   PERSON    Vorname | Nachname | Geburtsdatum
+    //   KONTAKT   E-Mail | Telefon
+    //   ANSCHRIFT Straße (breit) | Hausnummer (schmal)
+    //             PLZ (schmal) | Ort (breit) | Land
+    //   WÜNSCHE   Präferenzen
+    // Wird von "Gästeprofil anlegen" (UC11) und "Gast bearbeiten" (UC12) benutzt.
+    // Das Gästeportal (UC17, UC21) nutzt weiterhin die einfache Form mit zwei Spalten.
+    // Wichtig: Nur EINMAL aufrufen und das Ergebnis statt des Formulars auf die Seite legen,
+    // denn jedes Feld kann nur an einer Stelle stehen.
+    // Bekommt nichts. Gibt zurück: die Abschnitte untereinander.
+    public VerticalLayout inAbschnitten() {
+        // Symbole vorne im Feld, damit man E-Mail, Telefon und Straße schneller findet.
+        email.setPrefixComponent(VaadinIcon.ENVELOPE.create());
+        telefon.setPrefixComponent(VaadinIcon.PHONE.create());
+        strasse.setPrefixComponent(VaadinIcon.HOME.create());
+
+        FormLayout person = spalten(3);
+        person.add(vorname, nachname, geburtsdatum);
+
+        FormLayout kontakt = spalten(2);
+        kontakt.add(email, telefon);
+
+        // Vier Spalten: Straße 3 + Hausnummer 1, dann PLZ 1 + Ort 2 + Land 1.
+        FormLayout anschrift = spalten(4);
+        anschrift.add(strasse, hausnummer, plz, ort, land);
+        anschrift.setColspan(strasse, 3);
+        anschrift.setColspan(ort, 2);
+
+        FormLayout wuensche = spalten(1);
+        wuensche.add(praeferenzen);
+
+        VerticalLayout abschnitte = new VerticalLayout(
+                abschnitt("Person", person),
+                abschnitt("Kontakt", kontakt),
+                abschnitt("Anschrift", anschrift),
+                abschnitt("Wünsche", wuensche));
+        abschnitte.setPadding(false);
+        return abschnitte;
+    }
+
+    // Formular mit fester Spaltenzahl. Auf schmalen Bildschirmen (unter 600 px) alles untereinander.
+    private FormLayout spalten(int anzahl) {
+        FormLayout formular = new FormLayout();
+        formular.setResponsiveSteps(
+                new FormLayout.ResponsiveStep("0", 1),
+                new FormLayout.ResponsiveStep("600px", anzahl));
+        return formular;
+    }
+
+    // Ein Abschnitt: helle Karte (Card + Aura-Klasse) mit kleiner goldener Überschrift (Klasse "eyebrow").
+    private Card abschnitt(String titel, Component inhalt) {
+        Span ueberschrift = new Span(titel);
+        ueberschrift.addClassName("eyebrow");
+        Card karte = new Card();
+        karte.addClassName("aura-surface-solid");
+        karte.add(ueberschrift, inhalt);
+        karte.setWidthFull();
+        return karte;
     }
 
     // Liest alle Felder aus und packt sie in ein GastDaten-Objekt.

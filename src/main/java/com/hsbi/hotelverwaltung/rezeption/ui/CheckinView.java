@@ -3,6 +3,7 @@ package com.hsbi.hotelverwaltung.rezeption.ui;
 import com.hsbi.hotelverwaltung.buchung.ui.BuchungErfassenView;
 import com.hsbi.hotelverwaltung.domain.Buchung;
 import com.hsbi.hotelverwaltung.domain.Zimmer;
+import com.hsbi.hotelverwaltung.gast.ui.Anzeigebausteine;
 import com.hsbi.hotelverwaltung.layout.MitarbeiterLayout;
 import com.hsbi.hotelverwaltung.rezeption.CheckinService;
 import com.vaadin.flow.component.UI;
@@ -75,7 +76,7 @@ public class CheckinView extends VerticalLayout {
         // Reiter wechseln → nur die Liste neu zeichnen, nichts neu laden.
         reiter.addSelectedChangeListener(event -> listeAnzeigen());
 
-        add(erstelleKopfzeile(), RezeptionBausteine.heuteBlock(LocalDate.now()), kennzahlen, erstelleSuchzeile(), erstelleHinweisOhneBuchung(), reiter, liste);
+        add(erstelleKopfzeile(), Anzeigebausteine.heuteBlock(LocalDate.now()), kennzahlen, erstelleSuchzeile(), erstelleHinweisOhneBuchung(), reiter, liste);
         datenLaden();
     }
 
@@ -150,9 +151,9 @@ public class CheckinView extends VerticalLayout {
         }
         kennzahlen.removeAll();
         kennzahlen.add(
-                RezeptionBausteine.kennzahl("Anreisen heute", heute.size()),
-                RezeptionBausteine.kennzahl("Zimmer bereit", bereit),
-                RezeptionBausteine.kennzahl("Verspätet", verspaetet.size()));
+                Anzeigebausteine.kennzahl("Anreisen heute", heute.size()),
+                Anzeigebausteine.kennzahl("Zimmer bereit", bereit),
+                Anzeigebausteine.kennzahl("Verspätet", verspaetet.size()));
         kennzahlen.getChildren().forEach(karte -> kennzahlen.setFlexGrow(1, karte));
 
         listeAnzeigen();
@@ -203,15 +204,15 @@ public class CheckinView extends VerticalLayout {
         for (Buchung buchung : buchungen) {
             // Die Anreise steht groß im Datumsblock, hier nur noch Abreise und Nächte.
             String details = "Buchung " + buchung.getBuchungsNr() + " · bis "
-                    + buchung.getAbreise().format(RezeptionBausteine.KURZES_DATUM)
-                    + " · " + RezeptionBausteine.naechte(buchung.anzahlNaechte());
-            VerticalLayout anreise = RezeptionBausteine.datumsBlock("Anreise", buchung.getAnreise(), heuteDatum);
+                    + buchung.getAbreise().format(Anzeigebausteine.KURZES_DATUM)
+                    + " · " + Anzeigebausteine.naechte(buchung.anzahlNaechte());
+            VerticalLayout anreise = Anzeigebausteine.datumsBlock("Anreise", buchung.getAnreise(), heuteDatum);
             if (eincheckbar) {
                 liste.add(RezeptionBausteine.gastKarte(buchung, details, anreise,
                         zimmerStatus(buchung.getZimmer()), knopf(buchung)));
             } else {
                 liste.add(RezeptionBausteine.gastKarte(buchung, details, anreise,
-                        RezeptionBausteine.status("ab Anreisetag", RezeptionBausteine.NEUTRAL), null));
+                        Anzeigebausteine.status("ab Anreisetag", Anzeigebausteine.NEUTRAL), null));
             }
         }
     }
@@ -231,15 +232,15 @@ public class CheckinView extends VerticalLayout {
     // Der genaue Grund (z. B. Sperrgrund) steht im Tooltip.
     private Badge zimmerStatus(Zimmer zimmer) {
         if (checkinService.istBezugsfertig(zimmer)) {
-            return RezeptionBausteine.status("✓ Bereit", RezeptionBausteine.GRUEN);
+            return Anzeigebausteine.status("✓ Bereit", Anzeigebausteine.GRUEN);
         }
         Badge badge;
         if (zimmer.istGesperrt()) {
-            badge = RezeptionBausteine.status("Gesperrt", RezeptionBausteine.ROT);
+            badge = Anzeigebausteine.status("Gesperrt", Anzeigebausteine.ROT);
         } else if (zimmer.istBelegt()) {
-            badge = RezeptionBausteine.status("Belegt", RezeptionBausteine.ROT);
+            badge = Anzeigebausteine.status("Belegt", Anzeigebausteine.ROT);
         } else {
-            badge = RezeptionBausteine.status("Reinigung offen", RezeptionBausteine.ORANGE);
+            badge = Anzeigebausteine.status("Reinigung offen", Anzeigebausteine.ORANGE);
         }
         badge.getElement().setAttribute("title", "Zimmer " + zimmer.getZimmerNr() + " ist "
                 + checkinService.grundNichtBezugsfertig(zimmer));
