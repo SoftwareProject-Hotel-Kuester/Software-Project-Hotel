@@ -6,33 +6,36 @@ import com.hsbi.hotelverwaltung.domain.Zimmer;
 import com.hsbi.hotelverwaltung.layout.MitarbeiterLayout;
 import com.hsbi.hotelverwaltung.rezeption.CheckinService;
 import com.vaadin.flow.component.UI;
+import com.vaadin.flow.component.badge.Badge;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
-import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H2;
-import com.vaadin.flow.component.html.H3;
 import com.vaadin.flow.component.html.Paragraph;
-import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.component.tabs.Tab;
+import com.vaadin.flow.component.tabs.Tabs;
+import com.vaadin.flow.component.textfield.TextField;
+import com.vaadin.flow.data.value.ValueChangeMode;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import jakarta.annotation.security.RolesAllowed;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 // Seite "Check-in". Gehört zu UC22 FühreCheckInDurch.
-// Die Anreisen sind nach Anreisetag gegliedert, jede Buchung ist eine Karte:
-//   - "Heute" und "Verspätet": Karte anklicken → CheckinDialog (Schritte 3 bis 5, E1)
-//   - "Demnächst" (morgen, übermorgen): nur zur Info, grau, noch kein Check-in möglich
-// Oben rechts: "Neue Buchung erfassen" für Gäste ohne Buchung (E2 → UC08).
+// Aufbau von oben nach unten:
+//   1. Kennzahlen: Anreisen heute, Zimmer bereit, Verspätet
+//   2. Suche (Gast, Zimmer, Buchungsnummer) und "Neue Buchung erfassen" (E2 → UC08)
+//   3. Reiter: Heute / Verspätet / Demnächst
+//   4. Gästekarten mit Status und eigenem Knopf "Check-in" (Schritt 3 bis 5, E1)
 // Die View prüft selbst keine Regeln, sie fragt den CheckinService.
 //
 // @Route: Die Seite ist unter /rezeption/checkin erreichbar, im Rahmen des Mitarbeiterportals.
@@ -44,162 +47,206 @@ public class CheckinView extends VerticalLayout {
 
     static final DateTimeFormatter DATUM = DateTimeFormatter.ofPattern("dd.MM.yyyy");
 
-    // Für die Überschriften der Tage, z. B. "Donnerstag, 03.12.2026".
-    private static final DateTimeFormatter TAG = DateTimeFormatter.ofPattern("EEEE, dd.MM.yyyy", Locale.GERMAN);
-
-    // Wie viele Tage voraus die Vorschau "Demnächst" zeigt.
+    // Wie viele Tage voraus der Reiter "Demnächst" zeigt.
     private static final int VORSCHAU_TAGE = 2;
 
     private final CheckinService checkinService;
 
-    // Hier stehen die Tagesabschnitte mit den Karten. Wird bei jedem Laden neu gefüllt.
-    private final VerticalLayout tage = new VerticalLayout();
+    // Geladene Buchungen, aufgeteilt auf die drei Reiter.
+    private List<Buchung> heute = new ArrayList<>();
+    private List<Buchung> verspaetet = new ArrayList<>();
+    private List<Buchung> demnaechst = new ArrayList<>();
+
+    private final HorizontalLayout kennzahlen = new HorizontalLayout();
+    private final TextField suche = new TextField();
+    private final Tab reiterHeute = new Tab();
+    private final Tab reiterVerspaetet = new Tab();
+    private final Tab reiterDemnaechst = new Tab();
+    private final Tabs reiter = new Tabs(reiterHeute, reiterVerspaetet, reiterDemnaechst);
+    private final VerticalLayout liste = new VerticalLayout();
 
     // Konstruktor: baut die Seite auf. Spring übergibt den CheckinService automatisch.
     public CheckinView(CheckinService checkinService) {
         this.checkinService = checkinService;
 
-        tage.setPadding(false);
-        add(erstelleKopfzeile(), erstelleAnleitung(), tage);
-        listeLaden();
+        kennzahlen.setWidthFull();
+        liste.setPadding(false);
+        reiter.setWidthFull();
+        // Reiter wechseln → nur die Liste neu zeichnen, nichts neu laden.
+        reiter.addSelectedChangeListener(event -> listeAnzeigen());
+
+        add(erstelleKopfzeile(), RezeptionBausteine.heuteBlock(LocalDate.now()), kennzahlen, erstelleSuchzeile(), erstelleHinweisOhneBuchung(), reiter, liste);
+        datenLaden();
     }
 
-    // Überschrift links, Knöpfe rechts.
-    // E2: "Neue Buchung erfassen" führt zur Buchungsmaske von UC08 (Fynn).
+    // Überschrift links, Aktualisieren rechts.
     private HorizontalLayout erstelleKopfzeile() {
-        Button neueBuchung = new Button("Neue Buchung erfassen", VaadinIcon.PLUS.create(),
-                event -> UI.getCurrent().navigate(BuchungErfassenView.class));
-        neueBuchung.addThemeVariants(ButtonVariant.PRIMARY);
-        neueBuchung.setTooltipText("Für Gäste ohne Buchung, z. B. spontan an der Rezeption");
-
-        Button aktualisieren = new Button(VaadinIcon.REFRESH.create(), event -> listeLaden());
+        Button aktualisieren = new Button(VaadinIcon.REFRESH.create(), event -> datenLaden());
         aktualisieren.addThemeVariants(ButtonVariant.TERTIARY);
         aktualisieren.setTooltipText("Liste aktualisieren");
 
-        HorizontalLayout knoepfe = new HorizontalLayout(aktualisieren, neueBuchung);
-        knoepfe.setAlignItems(FlexComponent.Alignment.CENTER);
-
-        HorizontalLayout kopf = new HorizontalLayout(new H2("Check-in"), knoepfe);
+        HorizontalLayout kopf = new HorizontalLayout(new H2("Check-in"), aktualisieren);
         kopf.setWidthFull();
         kopf.setAlignItems(FlexComponent.Alignment.CENTER);
         kopf.setJustifyContentMode(FlexComponent.JustifyContentMode.BETWEEN);
         return kopf;
     }
 
-    // Kurze Anleitung unter der Überschrift: wann anklicken, wann "Neue Buchung erfassen" (E2).
-    private VerticalLayout erstelleAnleitung() {
-        Paragraph einchecken = new Paragraph("Eine Buchung anklicken, um den Gast einzuchecken.");
-        Paragraph ohneBuchung = new Paragraph("Gast hat keine Buchung, z. B. weil er spontan an der Rezeption steht? "
-                + "Dann zuerst über „Neue Buchung erfassen“ eine Buchung ab heute anlegen. "
-                + "Danach erscheint der Gast hier unter „Heute“ und kann eingecheckt werden.");
-        ohneBuchung.getStyle().set("color", "#5f6b7a").set("font-size", "0.9em");
-        einchecken.getStyle().set("margin", "0");
-        ohneBuchung.getStyle().set("margin", "0");
+    // Suchfeld (Gast, Zimmer, Buchungsnummer) und Knopf "Neue Buchung erfassen" (E2).
+    private HorizontalLayout erstelleSuchzeile() {
+        suche.setPlaceholder("Gast, Zimmer oder Buchungsnummer suchen …");
+        suche.setPrefixComponent(VaadinIcon.SEARCH.create());
+        suche.setClearButtonVisible(true);
+        // LAZY: sucht erst, wenn man kurz aufhört zu tippen.
+        suche.setValueChangeMode(ValueChangeMode.LAZY);
+        suche.addValueChangeListener(event -> listeAnzeigen());
 
-        VerticalLayout anleitung = new VerticalLayout(einchecken, ohneBuchung);
-        anleitung.setPadding(false);
-        anleitung.setSpacing(false);
-        return anleitung;
-    }
+        Button neueBuchung = new Button("Neue Buchung erfassen", VaadinIcon.PLUS.create(),
+                event -> UI.getCurrent().navigate(BuchungErfassenView.class));
+        neueBuchung.addThemeVariants(ButtonVariant.PRIMARY);
+        neueBuchung.setTooltipText("Für Gäste ohne Buchung, z. B. spontan an der Rezeption");
 
-    // Lädt Anreisen und Vorschau neu und baut die Tagesabschnitte auf.
-    private void listeLaden() {
-        tage.removeAll();
-        LocalDate heute = LocalDate.now();
-
-        // 1. Heute und verspätet: kann eingecheckt werden. Die Liste ist nach Anreise sortiert.
-        List<Buchung> anreisen = checkinService.ladeAnreisen(heute);
-        if (anreisen.isEmpty()) {
-            tage.add(new H3(tagesUeberschrift(heute, heute)), hinweis("Heute reist niemand mehr an."));
-        }
-        tageAnzeigen(anreisen, heute, true);
-
-        // 2. Demnächst: nur zur Info.
-        tageAnzeigen(checkinService.ladeKommendeAnreisen(heute, VORSCHAU_TAGE), heute, false);
-    }
-
-    // Gliedert eine nach Anreise sortierte Liste in Abschnitte: Jedes Mal, wenn sich das
-    // Anreisedatum ändert, beginnt ein neuer Abschnitt mit Überschrift.
-    // Bekommt: die Buchungen, heute und ob die Karten anklickbar sind (Check-in möglich).
-    private void tageAnzeigen(List<Buchung> buchungen, LocalDate heute, boolean eincheckbar) {
-        LocalDate aktuellerTag = null;
-        Div karten = null;
-        for (Buchung buchung : buchungen) {
-            if (!buchung.getAnreise().equals(aktuellerTag)) {
-                // Neuer Tag → Überschrift und neuer Bereich für die Karten.
-                aktuellerTag = buchung.getAnreise();
-                karten = new Div();
-                karten.getStyle()
-                        .set("display", "flex")
-                        .set("flex-direction", "column")
-                        .set("gap", "0.5rem")
-                        .set("width", "100%");
-                tage.add(new H3(tagesUeberschrift(aktuellerTag, heute)), karten);
-            }
-            karten.add(karte(buchung, eincheckbar));
-        }
-    }
-
-    // Überschrift eines Tages, z. B. "Heute · Donnerstag, 03.12.2026" oder "Verspätet · Mittwoch, 02.12.2026".
-    private String tagesUeberschrift(LocalDate tag, LocalDate heute) {
-        String datum = tag.format(TAG);
-        if (tag.equals(heute)) {
-            return "Heute · " + datum;
-        }
-        if (tag.isBefore(heute)) {
-            return "Verspätet · " + datum;
-        }
-        if (tag.equals(heute.plusDays(1))) {
-            return "Morgen · " + datum;
-        }
-        return "Demnächst · " + datum;
-    }
-
-    // Eine Karte für eine Buchung: links Gast und Buchung, in der Mitte das Zimmer, rechts der Status.
-    // Anklickbare Karten öffnen den Check-in-Dialog, die anderen sind grau.
-    private Div karte(Buchung buchung, boolean eincheckbar) {
-        // Links: Name groß, darunter Buchungsnummer, Zeitraum und Nächte klein.
-        Span name = new Span(buchung.getGast().getVollerName());
-        name.getStyle().set("font-weight", "600").set("font-size", "1.05em");
-        Span details = new Span("Buchung " + buchung.getBuchungsNr() + " · "
-                + buchung.getAnreise().format(DATUM) + " bis " + buchung.getAbreise().format(DATUM)
-                + " · " + buchung.anzahlNaechte() + " Nächte");
-        details.getStyle().set("color", "#5f6b7a").set("font-size", "0.9em");
-        VerticalLayout links = new VerticalLayout(name, details);
-        links.setPadding(false);
-        links.setSpacing(false);
-
-        // Mitte: Zimmer.
-        Span zimmer = new Span("Zimmer " + buchung.getZimmer().getKurzbeschreibung());
-
-        // Rechts: Status.
-        Span status = eincheckbar
-                ? zimmerKennzeichen(buchung.getZimmer())
-                : kennzeichen("Check-in ab Anreisetag", "#5f6b7a", "#eef1f5");
-
-        HorizontalLayout zeile = new HorizontalLayout(links, zimmer, status);
+        HorizontalLayout zeile = new HorizontalLayout(suche, neueBuchung);
         zeile.setWidthFull();
+        zeile.setFlexGrow(1, suche);
         zeile.setAlignItems(FlexComponent.Alignment.CENTER);
-        zeile.setFlexGrow(1, links);
-
-        Div karte = new Div(zeile);
-        karte.getStyle()
-                .set("border", "1px solid #d5dbe3")
-                .set("border-radius", "10px")
-                .set("padding", "0.75rem 1rem")
-                .set("background-color", "white");
-        if (eincheckbar) {
-            // Linker grüner/oranger Rand zeigt auf einen Blick, ob das Zimmer bereit ist.
-            String farbe = checkinService.istBezugsfertig(buchung.getZimmer()) ? "#1b7a3a" : "#a35200";
-            karte.getStyle().set("border-left", "5px solid " + farbe).set("cursor", "pointer");
-            karte.addClickListener(event -> dialogOeffnen(buchung));
-        } else {
-            karte.getStyle().set("opacity", "0.6");
-        }
-        return karte;
+        return zeile;
     }
 
-    // Schritt 3: Bestätigungsdialog für die angeklickte Buchung.
+    // Kurze Erklärung zu E2: wann man "Neue Buchung erfassen" braucht.
+    private Paragraph erstelleHinweisOhneBuchung() {
+        Paragraph hinweis = new Paragraph("Gast ohne Buchung? Erst über „Neue Buchung erfassen“ eine Buchung ab heute "
+                + "anlegen. Danach erscheint er hier unter „Heute“ und kann eingecheckt werden.");
+        hinweis.addClassName("nebentext");
+        hinweis.getStyle().set("margin", "0");
+        return hinweis;
+    }
+
+    // Lädt alle Anreisen neu, verteilt sie auf die Reiter und aktualisiert die Kennzahlen.
+    private void datenLaden() {
+        LocalDate datum = LocalDate.now();
+        heute = new ArrayList<>();
+        verspaetet = new ArrayList<>();
+        for (Buchung buchung : checkinService.ladeAnreisen(datum)) {
+            if (buchung.getAnreise().isBefore(datum)) {
+                verspaetet.add(buchung);
+            } else {
+                heute.add(buchung);
+            }
+        }
+        demnaechst = checkinService.ladeKommendeAnreisen(datum, VORSCHAU_TAGE);
+
+        // Kennzahlen oberhalb der Liste.
+        int bereit = 0;
+        for (Buchung buchung : heute) {
+            if (checkinService.istBezugsfertig(buchung.getZimmer())) {
+                bereit++;
+            }
+        }
+        for (Buchung buchung : verspaetet) {
+            if (checkinService.istBezugsfertig(buchung.getZimmer())) {
+                bereit++;
+            }
+        }
+        kennzahlen.removeAll();
+        kennzahlen.add(
+                RezeptionBausteine.kennzahl("Anreisen heute", heute.size()),
+                RezeptionBausteine.kennzahl("Zimmer bereit", bereit),
+                RezeptionBausteine.kennzahl("Verspätet", verspaetet.size()));
+        kennzahlen.getChildren().forEach(karte -> kennzahlen.setFlexGrow(1, karte));
+
+        listeAnzeigen();
+    }
+
+    // Zeigt die Gästekarten des gewählten Reiters, gefiltert nach dem Suchbegriff.
+    // Die Zahlen in den Reitern zeigen, wie viele Treffer es dort gibt.
+    private void listeAnzeigen() {
+        List<Buchung> trefferHeute = gefiltert(heute);
+        List<Buchung> trefferVerspaetet = gefiltert(verspaetet);
+        List<Buchung> trefferDemnaechst = gefiltert(demnaechst);
+        reiterHeute.setLabel("Heute (" + trefferHeute.size() + ")");
+        reiterVerspaetet.setLabel("Verspätet (" + trefferVerspaetet.size() + ")");
+        reiterDemnaechst.setLabel("Demnächst (" + trefferDemnaechst.size() + ")");
+
+        liste.removeAll();
+        Tab gewaehlt = reiter.getSelectedTab();
+        if (gewaehlt == reiterVerspaetet) {
+            karten(trefferVerspaetet, true, "Keine verspäteten Anreisen.");
+        } else if (gewaehlt == reiterDemnaechst) {
+            karten(trefferDemnaechst, false, "In den nächsten " + VORSCHAU_TAGE + " Tagen reist niemand an.");
+        } else {
+            karten(trefferHeute, true, "Heute reist niemand (mehr) an.");
+        }
+    }
+
+    // Nur die Buchungen, die zum Suchbegriff passen (Gast, Zimmer, Buchungsnummer).
+    private List<Buchung> gefiltert(List<Buchung> buchungen) {
+        List<Buchung> treffer = new ArrayList<>();
+        for (Buchung buchung : buchungen) {
+            if (RezeptionBausteine.passtZurSuche(buchung, suche.getValue())) {
+                treffer.add(buchung);
+            }
+        }
+        return treffer;
+    }
+
+    // Eine Karte pro Buchung, oder ein Hinweis, wenn die Liste leer ist.
+    // eincheckbar = false: Vorschau, nur zur Info, ohne Knopf.
+    private void karten(List<Buchung> buchungen, boolean eincheckbar, String leerText) {
+        if (buchungen.isEmpty()) {
+            Paragraph leer = new Paragraph(suche.getValue().isBlank() ? leerText : "Keine Treffer für die Suche.");
+            leer.addClassName("nebentext");
+            liste.add(leer);
+            return;
+        }
+        LocalDate heuteDatum = LocalDate.now();
+        for (Buchung buchung : buchungen) {
+            // Die Anreise steht groß im Datumsblock, hier nur noch Abreise und Nächte.
+            String details = "Buchung " + buchung.getBuchungsNr() + " · bis "
+                    + buchung.getAbreise().format(RezeptionBausteine.KURZES_DATUM)
+                    + " · " + RezeptionBausteine.naechte(buchung.anzahlNaechte());
+            VerticalLayout anreise = RezeptionBausteine.datumsBlock("Anreise", buchung.getAnreise(), heuteDatum);
+            if (eincheckbar) {
+                liste.add(RezeptionBausteine.gastKarte(buchung, details, anreise,
+                        zimmerStatus(buchung.getZimmer()), knopf(buchung)));
+            } else {
+                liste.add(RezeptionBausteine.gastKarte(buchung, details, anreise,
+                        RezeptionBausteine.status("ab Anreisetag", RezeptionBausteine.NEUTRAL), null));
+            }
+        }
+    }
+
+    // Expliziter Knopf pro Gast: "Check-in" bei bereitem Zimmer, sonst "Ersatzzimmer" (E1).
+    // Beide öffnen zuerst den Dialog zum Abgleichen der Gästedaten (Schritt 3).
+    private Button knopf(Buchung buchung) {
+        if (checkinService.istBezugsfertig(buchung.getZimmer())) {
+            Button einchecken = new Button("Check-in", VaadinIcon.ARROW_RIGHT.create(), event -> dialogOeffnen(buchung));
+            einchecken.setIconAfterText(true);
+            return einchecken;
+        }
+        return new Button("Ersatzzimmer", event -> dialogOeffnen(buchung));
+    }
+
+    // Einheitliche Statusanzeige für das gebuchte Zimmer.
+    // Der genaue Grund (z. B. Sperrgrund) steht im Tooltip.
+    private Badge zimmerStatus(Zimmer zimmer) {
+        if (checkinService.istBezugsfertig(zimmer)) {
+            return RezeptionBausteine.status("✓ Bereit", RezeptionBausteine.GRUEN);
+        }
+        Badge badge;
+        if (zimmer.istGesperrt()) {
+            badge = RezeptionBausteine.status("Gesperrt", RezeptionBausteine.ROT);
+        } else if (zimmer.istBelegt()) {
+            badge = RezeptionBausteine.status("Belegt", RezeptionBausteine.ROT);
+        } else {
+            badge = RezeptionBausteine.status("Reinigung offen", RezeptionBausteine.ORANGE);
+        }
+        badge.getElement().setAttribute("title", "Zimmer " + zimmer.getZimmerNr() + " ist "
+                + checkinService.grundNichtBezugsfertig(zimmer));
+        return badge;
+    }
+
+    // Schritt 3: Bestätigungsdialog für die gewählte Buchung.
     // Die Buchung wird neu geladen, damit Gast- und Zimmerdaten aktuell sind.
     private void dialogOeffnen(Buchung angeklickt) {
         Buchung buchung;
@@ -207,7 +254,7 @@ public class CheckinView extends VerticalLayout {
             buchung = checkinService.ladeBuchung(angeklickt.getBuchungsNr());
         } catch (IllegalArgumentException fehler) {
             zeigeFehler(fehler.getMessage());
-            listeLaden();
+            datenLaden();
             return;
         }
         boolean bezugsfertig = checkinService.istBezugsfertig(buchung.getZimmer());
@@ -234,31 +281,7 @@ public class CheckinView extends VerticalLayout {
             // Nichts wurde gespeichert (Transaktion). Meldung zeigen.
             zeigeFehler(fehler.getMessage());
         }
-        listeLaden();
-    }
-
-    // Kennzeichen "bereit" (grün) oder der Grund, warum nicht (orange).
-    private Span zimmerKennzeichen(Zimmer zimmer) {
-        if (checkinService.istBezugsfertig(zimmer)) {
-            return kennzeichen("bereit", "#1b7a3a", "#e3f6e9");
-        }
-        return kennzeichen(checkinService.grundNichtBezugsfertig(zimmer), "#a35200", "#fff1e0");
-    }
-
-    // Farbiges, abgerundetes Kennzeichen.
-    private Span kennzeichen(String text, String farbe, String hintergrund) {
-        Span span = new Span(text);
-        span.getStyle().set("color", farbe).set("background-color", hintergrund)
-                .set("border-radius", "999px").set("padding", "0.15em 0.7em")
-                .set("white-space", "nowrap").set("font-size", "0.9em");
-        return span;
-    }
-
-    // Grauer Hinweistext, z. B. wenn heute niemand anreist.
-    private Paragraph hinweis(String text) {
-        Paragraph absatz = new Paragraph(text);
-        absatz.getStyle().set("color", "#5f6b7a");
-        return absatz;
+        datenLaden();
     }
 
     private void zeigeErfolg(String text) {

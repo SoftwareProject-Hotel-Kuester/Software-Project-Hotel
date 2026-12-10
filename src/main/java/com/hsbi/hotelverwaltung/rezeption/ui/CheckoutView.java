@@ -3,37 +3,37 @@ package com.hsbi.hotelverwaltung.rezeption.ui;
 import com.hsbi.hotelverwaltung.domain.Buchung;
 import com.hsbi.hotelverwaltung.layout.MitarbeiterLayout;
 import com.hsbi.hotelverwaltung.rezeption.CheckoutService;
+import com.vaadin.flow.component.badge.Badge;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
-import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H2;
-import com.vaadin.flow.component.html.H3;
 import com.vaadin.flow.component.html.Paragraph;
-import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.component.tabs.Tab;
+import com.vaadin.flow.component.tabs.Tabs;
+import com.vaadin.flow.component.textfield.TextField;
+import com.vaadin.flow.data.value.ValueChangeMode;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import jakarta.annotation.security.RolesAllowed;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 // Seite "Check-out". Gehört zu UC23 FühreCheckOutDurch.
-// Aufgebaut wie die Check-in-Seite: Die eingecheckten Gäste sind nach Abreisetag gegliedert,
-// jeder Gast ist eine Karte. Karte anklicken → CheckoutDialog mit der Aufenthaltsübersicht (Schritt 4).
-//   - "Überfällig": Abreise war schon (rot)
-//   - "Heute":      reguläre Abreise (grün)
-//   - "Morgen" / "Später": Gast ist noch länger gebucht → Check-out nur als vorzeitige Abreise (E1, blau)
+// Aufgebaut wie die Check-in-Seite:
+//   1. Kennzahlen: Abreisen heute, Überfällig, Eingecheckt
+//   2. Suche (Gast, Zimmer, Buchungsnummer)
+//   3. Reiter: Heute / Überfällig / Später (Später = Check-out nur als vorzeitige Abreise, E1)
+//   4. Gästekarten mit Status und eigenem Knopf "Check-out" → CheckoutDialog (Schritt 4 bis 6)
 // Die View prüft selbst keine Regeln, sie fragt den CheckoutService.
 //
 // @Route: Die Seite ist unter /rezeption/checkout erreichbar, im Rahmen des Mitarbeiterportals.
@@ -43,31 +43,38 @@ import java.util.Locale;
 @RolesAllowed({"MITARBEITER", "HOTELLEITUNG"})
 public class CheckoutView extends VerticalLayout {
 
-    // Für die Überschriften der Tage, z. B. "Montag, 07.12.2026".
-    private static final DateTimeFormatter TAG = DateTimeFormatter.ofPattern("EEEE, dd.MM.yyyy", Locale.GERMAN);
-
-    // Farben der Karten und Kennzeichen (gleiche Töne wie auf der Check-in-Seite).
-    private static final String GRUEN = "#1b7a3a";
-    private static final String ROT = "#b3261e";
-    private static final String BLAU = "#2f5b8a";
-
     private final CheckoutService checkoutService;
 
-    // Hier stehen die Tagesabschnitte mit den Karten. Wird bei jedem Laden neu gefüllt.
-    private final VerticalLayout tage = new VerticalLayout();
+    // Eingecheckte Gäste, aufgeteilt auf die drei Reiter.
+    private List<Buchung> heute = new ArrayList<>();
+    private List<Buchung> ueberfaellig = new ArrayList<>();
+    private List<Buchung> spaeter = new ArrayList<>();
+
+    private final HorizontalLayout kennzahlen = new HorizontalLayout();
+    private final TextField suche = new TextField();
+    private final Tab reiterHeute = new Tab();
+    private final Tab reiterUeberfaellig = new Tab();
+    private final Tab reiterSpaeter = new Tab();
+    private final Tabs reiter = new Tabs(reiterHeute, reiterUeberfaellig, reiterSpaeter);
+    private final VerticalLayout liste = new VerticalLayout();
 
     // Konstruktor: baut die Seite auf. Spring übergibt den CheckoutService automatisch.
     public CheckoutView(CheckoutService checkoutService) {
         this.checkoutService = checkoutService;
 
-        tage.setPadding(false);
-        add(erstelleKopfzeile(), erstelleAnleitung(), tage);
-        listeLaden();
+        kennzahlen.setWidthFull();
+        liste.setPadding(false);
+        reiter.setWidthFull();
+        // Reiter wechseln → nur die Liste neu zeichnen, nichts neu laden.
+        reiter.addSelectedChangeListener(event -> listeAnzeigen());
+
+        add(erstelleKopfzeile(), RezeptionBausteine.heuteBlock(LocalDate.now()), kennzahlen, erstelleSuchzeile(), erstelleHinweis(), reiter, liste);
+        datenLaden();
     }
 
     // Überschrift links, Aktualisieren rechts.
     private HorizontalLayout erstelleKopfzeile() {
-        Button aktualisieren = new Button(VaadinIcon.REFRESH.create(), event -> listeLaden());
+        Button aktualisieren = new Button(VaadinIcon.REFRESH.create(), event -> datenLaden());
         aktualisieren.addThemeVariants(ButtonVariant.TERTIARY);
         aktualisieren.setTooltipText("Liste aktualisieren");
 
@@ -78,139 +85,125 @@ public class CheckoutView extends VerticalLayout {
         return kopf;
     }
 
-    // Kurze Anleitung: wann anklicken, was bei einer früheren Abreise passiert (E1).
-    private VerticalLayout erstelleAnleitung() {
-        Paragraph auschecken = new Paragraph("Einen Gast anklicken, um ihn auszuchecken.");
-        Paragraph frueher = new Paragraph("Reist ein Gast früher ab als gebucht, steht er unter „Morgen“ oder „Später“. "
-                + "Beim Check-out wird sein Aufenthalt dann auf heute verkürzt und der Preis neu berechnet.");
-        frueher.getStyle().set("color", "#5f6b7a").set("font-size", "0.9em");
-        auschecken.getStyle().set("margin", "0");
-        frueher.getStyle().set("margin", "0");
+    // Suchfeld für Gast, Zimmer und Buchungsnummer.
+    private HorizontalLayout erstelleSuchzeile() {
+        suche.setPlaceholder("Gast, Zimmer oder Buchungsnummer suchen …");
+        suche.setPrefixComponent(VaadinIcon.SEARCH.create());
+        suche.setClearButtonVisible(true);
+        // LAZY: sucht erst, wenn man kurz aufhört zu tippen.
+        suche.setValueChangeMode(ValueChangeMode.LAZY);
+        suche.addValueChangeListener(event -> listeAnzeigen());
 
-        VerticalLayout anleitung = new VerticalLayout(auschecken, frueher);
-        anleitung.setPadding(false);
-        anleitung.setSpacing(false);
-        return anleitung;
+        HorizontalLayout zeile = new HorizontalLayout(suche);
+        zeile.setWidthFull();
+        zeile.setFlexGrow(1, suche);
+        return zeile;
     }
 
-    // Lädt alle eingecheckten Gäste neu und baut die Tagesabschnitte auf (Schritt 2).
-    // Reihenfolge: überfällig, heute, später. Die Liste vom Service ist schon nach Abreise sortiert.
-    private void listeLaden() {
-        tage.removeAll();
-        LocalDate heute = LocalDate.now();
+    // Kurze Erklärung zu E1: was bei einer früheren Abreise passiert.
+    private Paragraph erstelleHinweis() {
+        Paragraph hinweis = new Paragraph("Reist ein Gast früher ab als gebucht, steht er unter „Später“. "
+                + "Beim Check-out wird sein Aufenthalt dann auf heute verkürzt und der Preis neu berechnet.");
+        hinweis.addClassName("nebentext");
+        hinweis.getStyle().set("margin", "0");
+        return hinweis;
+    }
 
+    // Lädt alle eingecheckten Gäste neu, verteilt sie auf die Reiter und aktualisiert die Kennzahlen.
+    private void datenLaden() {
+        LocalDate datum = LocalDate.now();
+        heute = new ArrayList<>();
+        ueberfaellig = new ArrayList<>();
+        spaeter = new ArrayList<>();
         List<Buchung> eingecheckt = checkoutService.ladeEingecheckte();
-        if (eingecheckt.isEmpty()) {
-            tage.add(hinweis("Zurzeit ist kein Gast eingecheckt."));
-            return;
-        }
-
-        // In drei Gruppen aufteilen.
-        List<Buchung> ueberfaellig = new ArrayList<>();
-        List<Buchung> abreiseHeute = new ArrayList<>();
-        List<Buchung> spaeter = new ArrayList<>();
         for (Buchung buchung : eingecheckt) {
-            if (checkoutService.istUeberfaellig(buchung, heute)) {
+            if (checkoutService.istUeberfaellig(buchung, datum)) {
                 ueberfaellig.add(buchung);
-            } else if (checkoutService.reistFrueherAb(buchung, heute)) {
+            } else if (checkoutService.reistFrueherAb(buchung, datum)) {
                 spaeter.add(buchung);
             } else {
-                abreiseHeute.add(buchung);
+                heute.add(buchung);
             }
         }
 
-        tageAnzeigen(ueberfaellig, heute);
-        if (abreiseHeute.isEmpty()) {
-            tage.add(new H3(tagesUeberschrift(heute, heute)), hinweis("Heute reist planmäßig niemand ab."));
-        }
-        tageAnzeigen(abreiseHeute, heute);
-        tageAnzeigen(spaeter, heute);
+        // Kennzahlen oberhalb der Liste.
+        kennzahlen.removeAll();
+        kennzahlen.add(
+                RezeptionBausteine.kennzahl("Abreisen heute", heute.size()),
+                RezeptionBausteine.kennzahl("Überfällig", ueberfaellig.size()),
+                RezeptionBausteine.kennzahl("Eingecheckt", eingecheckt.size()));
+        kennzahlen.getChildren().forEach(karte -> kennzahlen.setFlexGrow(1, karte));
+
+        listeAnzeigen();
     }
 
-    // Gliedert die nach Abreise sortierte Liste in Abschnitte: Jedes Mal, wenn sich das
-    // Abreisedatum ändert, beginnt ein neuer Abschnitt mit Überschrift.
-    private void tageAnzeigen(List<Buchung> buchungen, LocalDate heute) {
-        LocalDate aktuellerTag = null;
-        Div karten = null;
-        for (Buchung buchung : buchungen) {
-            if (!buchung.getAbreise().equals(aktuellerTag)) {
-                aktuellerTag = buchung.getAbreise();
-                karten = new Div();
-                karten.getStyle()
-                        .set("display", "flex")
-                        .set("flex-direction", "column")
-                        .set("gap", "0.5rem")
-                        .set("width", "100%");
-                tage.add(new H3(tagesUeberschrift(aktuellerTag, heute)), karten);
-            }
-            karten.add(karte(buchung, heute));
-        }
-    }
+    // Zeigt die Gästekarten des gewählten Reiters, gefiltert nach dem Suchbegriff.
+    private void listeAnzeigen() {
+        List<Buchung> trefferHeute = gefiltert(heute);
+        List<Buchung> trefferUeberfaellig = gefiltert(ueberfaellig);
+        List<Buchung> trefferSpaeter = gefiltert(spaeter);
+        reiterHeute.setLabel("Heute (" + trefferHeute.size() + ")");
+        reiterUeberfaellig.setLabel("Überfällig (" + trefferUeberfaellig.size() + ")");
+        reiterSpaeter.setLabel("Später (" + trefferSpaeter.size() + ")");
 
-    // Überschrift eines Abreisetages, z. B. "Heute · Montag, 07.12.2026" oder "Überfällig · Sonntag, 06.12.2026".
-    private String tagesUeberschrift(LocalDate tag, LocalDate heute) {
-        String datum = tag.format(TAG);
-        if (tag.equals(heute)) {
-            return "Heute · " + datum;
-        }
-        if (tag.isBefore(heute)) {
-            return "Überfällig · " + datum;
-        }
-        if (tag.equals(heute.plusDays(1))) {
-            return "Morgen · " + datum;
-        }
-        return "Später · " + datum;
-    }
-
-    // Eine Karte für einen eingecheckten Gast: links Gast und Aufenthalt, in der Mitte das Zimmer,
-    // rechts ein Kennzeichen. Der farbige Rand zeigt, ob regulär, überfällig oder vorzeitig.
-    private Div karte(Buchung buchung, LocalDate heute) {
-        Span name = new Span(buchung.getGast().getVollerName());
-        name.getStyle().set("font-weight", "600").set("font-size", "1.05em");
-        Span details = new Span("Buchung " + buchung.getBuchungsNr() + " · "
-                + buchung.getAnreise().format(CheckinView.DATUM) + " bis " + buchung.getAbreise().format(CheckinView.DATUM)
-                + " · " + buchung.anzahlNaechte() + " Nächte · " + CheckoutDialog.preis(buchung.getGesamtpreis()));
-        details.getStyle().set("color", "#5f6b7a").set("font-size", "0.9em");
-        VerticalLayout links = new VerticalLayout(name, details);
-        links.setPadding(false);
-        links.setSpacing(false);
-
-        Span zimmer = new Span("Zimmer " + buchung.getZimmer().getKurzbeschreibung());
-
-        // Kennzeichen und Farbe je nach Abreise.
-        String farbe;
-        Span kennzeichen;
-        if (checkoutService.istUeberfaellig(buchung, heute)) {
-            long tageZuSpaet = ChronoUnit.DAYS.between(buchung.getAbreise(), heute);
-            farbe = ROT;
-            kennzeichen = kennzeichen("überfällig seit " + tageZuSpaet + (tageZuSpaet == 1 ? " Tag" : " Tagen"),
-                    ROT, "#fde7e5");
-        } else if (checkoutService.reistFrueherAb(buchung, heute)) {
-            farbe = BLAU;
-            kennzeichen = kennzeichen("vorzeitige Abreise", BLAU, "#e6eef7");
+        liste.removeAll();
+        Tab gewaehlt = reiter.getSelectedTab();
+        if (gewaehlt == reiterUeberfaellig) {
+            karten(trefferUeberfaellig, "Keine überfälligen Gäste.");
+        } else if (gewaehlt == reiterSpaeter) {
+            karten(trefferSpaeter, "Kein Gast reist später ab.");
         } else {
-            farbe = GRUEN;
-            kennzeichen = kennzeichen("Abreise heute", GRUEN, "#e3f6e9");
+            karten(trefferHeute, "Heute reist planmäßig niemand ab.");
         }
-
-        HorizontalLayout zeile = new HorizontalLayout(links, zimmer, kennzeichen);
-        zeile.setWidthFull();
-        zeile.setAlignItems(FlexComponent.Alignment.CENTER);
-        zeile.setFlexGrow(1, links);
-
-        Div karte = new Div(zeile);
-        karte.getStyle()
-                .set("border", "1px solid #d5dbe3")
-                .set("border-left", "5px solid " + farbe)
-                .set("border-radius", "10px")
-                .set("padding", "0.75rem 1rem")
-                .set("background-color", "white")
-                .set("cursor", "pointer");
-        karte.addClickListener(event -> dialogOeffnen(buchung));
-        return karte;
     }
 
-    // Schritt 3 und 4: Aufenthaltsübersicht für die angeklickte Buchung.
+    // Nur die Buchungen, die zum Suchbegriff passen (Gast, Zimmer, Buchungsnummer).
+    private List<Buchung> gefiltert(List<Buchung> buchungen) {
+        List<Buchung> treffer = new ArrayList<>();
+        for (Buchung buchung : buchungen) {
+            if (RezeptionBausteine.passtZurSuche(buchung, suche.getValue())) {
+                treffer.add(buchung);
+            }
+        }
+        return treffer;
+    }
+
+    // Eine Karte pro Gast, oder ein Hinweis, wenn die Liste leer ist.
+    private void karten(List<Buchung> buchungen, String leerText) {
+        if (buchungen.isEmpty()) {
+            Paragraph leer = new Paragraph(suche.getValue().isBlank() ? leerText : "Keine Treffer für die Suche.");
+            leer.addClassName("nebentext");
+            liste.add(leer);
+            return;
+        }
+        LocalDate datum = LocalDate.now();
+        for (Buchung buchung : buchungen) {
+            // Die Abreise steht groß im Datumsblock, hier nur noch Anreise, Nächte und Preis.
+            String details = "Buchung " + buchung.getBuchungsNr() + " · seit "
+                    + buchung.getAnreise().format(RezeptionBausteine.KURZES_DATUM)
+                    + " · " + RezeptionBausteine.naechte(buchung.anzahlNaechte())
+                    + " · " + CheckoutDialog.preis(buchung.getGesamtpreis());
+            VerticalLayout abreise = RezeptionBausteine.datumsBlock("Abreise", buchung.getAbreise(), datum);
+            Button auschecken = new Button("Check-out", VaadinIcon.ARROW_RIGHT.create(), event -> dialogOeffnen(buchung));
+            auschecken.setIconAfterText(true);
+            liste.add(RezeptionBausteine.gastKarte(buchung, details, abreise, abreiseStatus(buchung, datum), auschecken));
+        }
+    }
+
+    // Einheitliche Statusanzeige zur Abreise: rot = überfällig, grün = heute, blau = vorzeitig (E1).
+    private Badge abreiseStatus(Buchung buchung, LocalDate datum) {
+        if (checkoutService.istUeberfaellig(buchung, datum)) {
+            long tageZuSpaet = ChronoUnit.DAYS.between(buchung.getAbreise(), datum);
+            return RezeptionBausteine.status("Überfällig · " + (tageZuSpaet == 1 ? "1 Tag" : tageZuSpaet + " Tage"),
+                    RezeptionBausteine.ROT);
+        }
+        if (checkoutService.reistFrueherAb(buchung, datum)) {
+            return RezeptionBausteine.status("Vorzeitig", RezeptionBausteine.BLAU);
+        }
+        return RezeptionBausteine.status("Abreise heute", RezeptionBausteine.GRUEN);
+    }
+
+    // Schritt 3 und 4: Aufenthaltsübersicht für die gewählte Buchung.
     // Die Buchung wird neu geladen, damit Zeitraum und Preis aktuell sind.
     private void dialogOeffnen(Buchung angeklickt) {
         Buchung buchung;
@@ -218,14 +211,14 @@ public class CheckoutView extends VerticalLayout {
             buchung = checkoutService.ladeBuchung(angeklickt.getBuchungsNr());
         } catch (IllegalArgumentException fehler) {
             zeigeFehler(fehler.getMessage());
-            listeLaden();
+            datenLaden();
             return;
         }
-        LocalDate heute = LocalDate.now();
-        new CheckoutDialog(buchung, heute,
-                checkoutService.reistFrueherAb(buchung, heute),
-                checkoutService.istUeberfaellig(buchung, heute),
-                () -> checkoutService.berechneVerkuerztenPreis(buchung, heute),
+        LocalDate datum = LocalDate.now();
+        new CheckoutDialog(buchung, datum,
+                checkoutService.reistFrueherAb(buchung, datum),
+                checkoutService.istUeberfaellig(buchung, datum),
+                () -> checkoutService.berechneVerkuerztenPreis(buchung, datum),
                 verkuerzen -> auschecken(buchung, verkuerzen)).open();
     }
 
@@ -246,23 +239,7 @@ public class CheckoutView extends VerticalLayout {
             // Nichts wurde gespeichert (Transaktion). Meldung zeigen.
             zeigeFehler(fehler.getMessage());
         }
-        listeLaden();
-    }
-
-    // Farbiges, abgerundetes Kennzeichen.
-    private Span kennzeichen(String text, String farbe, String hintergrund) {
-        Span span = new Span(text);
-        span.getStyle().set("color", farbe).set("background-color", hintergrund)
-                .set("border-radius", "999px").set("padding", "0.15em 0.7em")
-                .set("white-space", "nowrap").set("font-size", "0.9em");
-        return span;
-    }
-
-    // Grauer Hinweistext, z. B. wenn niemand eingecheckt ist.
-    private Paragraph hinweis(String text) {
-        Paragraph absatz = new Paragraph(text);
-        absatz.getStyle().set("color", "#5f6b7a");
-        return absatz;
+        datenLaden();
     }
 
     private void zeigeErfolg(String text) {

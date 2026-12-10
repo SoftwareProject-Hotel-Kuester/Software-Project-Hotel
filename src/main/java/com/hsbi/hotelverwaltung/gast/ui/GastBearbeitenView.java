@@ -68,7 +68,7 @@ public class GastBearbeitenView extends VerticalLayout {
     // Bereich mit Überschrift, Formular, Hinweis und Knöpfen.
     // Bekommt nichts. Gibt zurück: den Bereich (anfangs versteckt).
     private VerticalLayout erstelleBearbeitungsbereich() {
-        kontoHinweis.getStyle().set("color", "#a35200");
+        kontoHinweis.addClassName("warntext");
         kontoHinweis.setVisible(false);
 
         // Bei jeder Änderung im E-Mail-Feld prüfen, ob der Hinweis gezeigt werden muss.

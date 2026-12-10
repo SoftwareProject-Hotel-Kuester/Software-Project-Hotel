@@ -30,14 +30,8 @@ class CheckinDialog extends Dialog {
 
         // Gästedaten zum Abgleichen (Schritt 3: "bestätigt, dass die Gästedaten stimmen").
         Div daten = new Div();
-        daten.getStyle()
-                .set("display", "grid")
-                .set("grid-template-columns", "max-content 1fr")
-                .set("column-gap", "1.5rem")
-                .set("row-gap", "0.35rem")
-                .set("background-color", "#eef1f5")
-                .set("border-radius", "8px")
-                .set("padding", "0.75rem 1rem");
+        // Zwei Spalten "Bezeichnung – Wert" mit der Klasse "datenliste" aus styles.css (DESIGN.md).
+        daten.addClassName("datenliste");
         zeile(daten, "Gastnummer", String.valueOf(gast.getGastNr()));
         zeile(daten, "Geburtsdatum", gast.getGeburtsdatum() == null ? "–" : gast.getGeburtsdatum().format(CheckinView.DATUM));
         zeile(daten, "E-Mail", gast.getEmail());
@@ -62,7 +56,7 @@ class CheckinDialog extends Dialog {
             // E1: Das gebuchte Zimmer kann nicht bezogen werden.
             Paragraph hinweis = new Paragraph("Zimmer " + buchung.getZimmer().getZimmerNr()
                     + " ist " + grund + ". Bitte ein Ersatzzimmer derselben Kategorie wählen oder abbrechen.");
-            hinweis.getStyle().set("color", "#a35200");
+            hinweis.addClassName("warntext");
             add(hinweis);
             Button ersatz = new Button("Ersatzzimmer wählen", event -> {
                 close();
@@ -76,7 +70,7 @@ class CheckinDialog extends Dialog {
     // Eine Zeile "Bezeichnung (grau) – Wert" im Datenkasten.
     private void zeile(Div kasten, String bezeichnung, String wert) {
         Span titel = new Span(bezeichnung);
-        titel.getStyle().set("color", "#5f6b7a");
+        titel.addClassName("nebentext");
         kasten.add(titel, new Span(wert));
     }
 }

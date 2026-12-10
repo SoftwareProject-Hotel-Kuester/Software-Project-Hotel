@@ -53,14 +53,8 @@ class CheckoutDialog extends Dialog {
         setHeaderTitle("Check-out · " + gast.getVollerName());
         setWidth("min(34rem, 95vw)");
 
-        uebersicht.getStyle()
-                .set("display", "grid")
-                .set("grid-template-columns", "max-content 1fr")
-                .set("column-gap", "1.5rem")
-                .set("row-gap", "0.35rem")
-                .set("background-color", "#eef1f5")
-                .set("border-radius", "8px")
-                .set("padding", "0.75rem 1rem");
+        // Zwei Spalten "Bezeichnung – Wert" mit der Klasse "datenliste" aus styles.css (DESIGN.md).
+        uebersicht.addClassName("datenliste");
 
         // Schritt 4: Aufenthaltsübersicht wie gebucht.
         zeigeUebersicht(buchung.getAbreise(), buchung.anzahlNaechte(), new Span(preis(buchung.getGesamtpreis())));
@@ -70,7 +64,6 @@ class CheckoutDialog extends Dialog {
             // E1, Schritt 4: Das System fragt, ob der Aufenthalt verkürzt werden soll.
             hinweis.setText("Gebucht ist der Aufenthalt bis " + buchung.getAbreise().format(CheckinView.DATUM)
                     + ". Reist der Gast heute ab, wird der Aufenthalt auf heute verkürzt und der Preis neu berechnet.");
-            hinweis.getStyle().set("color", "#2f5b8a");
             Button verkuerzen = new Button("Aufenthalt auf heute verkürzen", event -> verkuerzen(verkuerzterPreis));
             verkuerzen.addThemeVariants(ButtonVariant.PRIMARY);
             getFooter().add(abbrechenKnopf(), verkuerzen);
@@ -78,7 +71,7 @@ class CheckoutDialog extends Dialog {
             if (ueberfaellig) {
                 hinweis.setText("Die gebuchte Abreise war am " + buchung.getAbreise().format(CheckinView.DATUM)
                         + ". Der Preis bleibt wie gebucht.");
-                hinweis.getStyle().set("color", "#b3261e");
+                hinweis.addClassName("warntext");
             } else {
                 hinweis.setText("Bitte den Aufenthalt mit dem Gast durchgehen. Das Zimmer wird danach auf „zu reinigen“ gesetzt.");
             }
@@ -95,16 +88,15 @@ class CheckoutDialog extends Dialog {
         } catch (IllegalArgumentException fehler) {
             // Z. B. kein Preis hinterlegt (UC05, E2).
             hinweis.setText(fehler.getMessage());
-            hinweis.getStyle().set("color", "#b3261e");
+            hinweis.removeClassName("warntext");
+            hinweis.addClassName("fehlertext");
             return;
         }
 
-        // Neuer Preis, der alte durchgestrichen daneben.
-        Span alt = new Span(preis(buchung.getGesamtpreis()));
-        alt.getStyle().set("text-decoration", "line-through").set("color", "#5f6b7a").set("margin-right", "0.5rem");
-        Span neu = new Span(preis(neuerPreis));
-        neu.getStyle().set("font-weight", "600");
-        Span preisAnzeige = new Span(alt, neu);
+        // Neuer Preis, der alte klein und grau dahinter (Klasse "nebentext" aus styles.css).
+        Span alt = new Span(" (vorher " + preis(buchung.getGesamtpreis()) + ")");
+        alt.addClassName("nebentext");
+        Span preisAnzeige = new Span(new Span(preis(neuerPreis)), alt);
 
         long naechte = ChronoUnit.DAYS.between(buchung.getAnreise(), heute);
         zeigeUebersicht(heute, naechte, preisAnzeige);
@@ -114,7 +106,7 @@ class CheckoutDialog extends Dialog {
             text += " Abreise am Anreisetag: Eine Nacht wird berechnet.";
         }
         hinweis.setText(text);
-        hinweis.getStyle().set("color", "#1b7a3a");
+        hinweis.removeClassName("fehlertext");
 
         getFooter().removeAll();
         getFooter().add(abbrechenKnopf(), auscheckenKnopf(true));
@@ -150,7 +142,7 @@ class CheckoutDialog extends Dialog {
     // Eine Zeile "Bezeichnung (grau) – Wert" im Übersichtskasten.
     private void zeile(String bezeichnung, Component wert) {
         Span titel = new Span(bezeichnung);
-        titel.getStyle().set("color", "#5f6b7a");
+        titel.addClassName("nebentext");
         uebersicht.add(titel, wert);
     }
 

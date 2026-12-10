@@ -4,6 +4,7 @@ import com.hsbi.hotelverwaltung.domain.Benutzer;
 import com.hsbi.hotelverwaltung.domain.Gast;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
+import com.vaadin.flow.component.card.Card;
 import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Paragraph;
@@ -57,10 +58,11 @@ class EmailVergebenDialog extends Dialog {
         getFooter().add(verwerfen, korrigieren);
     }
 
-    // Kasten mit den wichtigsten Daten des anderen Gastes.
-    // Bekommt: den Gast. Gibt zurück: den Kasten.
-    private Div gastDaten(Gast gast) {
-        Div kasten = new Div();
+    // Karte mit den wichtigsten Daten des anderen Gastes.
+    // Card: fertiger Vaadin-Baustein für Kästen, sieht automatisch wie das Design aus (DESIGN.md).
+    // Bekommt: den Gast. Gibt zurück: die Karte.
+    private Card gastDaten(Gast gast) {
+        Card kasten = new Card();
         kasten.add(new Div("Gastnummer: " + gast.getGastNr()));
         kasten.add(new Div("Name: " + gast.getVollerName()));
         if (gast.getGeburtsdatum() != null) {
@@ -69,10 +71,6 @@ class EmailVergebenDialog extends Dialog {
         if (gast.getAdresse() != null) {
             kasten.add(new Div("Anschrift: " + gast.getAdresse().alsText()));
         }
-        kasten.getStyle()
-                .set("background-color", "#eef1f5")
-                .set("border-radius", "8px")
-                .set("padding", "0.5rem 0.75rem");
         return kasten;
     }
 }

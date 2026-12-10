@@ -5,6 +5,7 @@ import com.hsbi.hotelverwaltung.domain.Gast;
 import com.hsbi.hotelverwaltung.gast.AufenthaltService;
 import com.hsbi.hotelverwaltung.gast.GastService;
 import com.hsbi.hotelverwaltung.layout.MitarbeiterLayout;
+import com.vaadin.flow.component.badge.Badge;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.grid.GridVariant;
 import com.vaadin.flow.component.html.Div;
@@ -70,16 +71,9 @@ public class AufenthaltshistorieView extends VerticalLayout {
     // Bereich mit Überschrift, Profil, Aufenthaltsliste und Hinweis für E1.
     // Bekommt nichts. Gibt zurück: den Bereich (anfangs versteckt).
     private VerticalLayout erstelleErgebnisbereich() {
-        // Profil als grauer Kasten mit zwei Spalten: links die Bezeichnung, rechts der Wert.
-        // "grid" ordnet die Zeilen wie eine Tabelle an, damit alle Werte bündig untereinander stehen.
-        profil.getStyle()
-                .set("display", "grid")
-                .set("grid-template-columns", "max-content 1fr")
-                .set("column-gap", "1.5rem")
-                .set("row-gap", "0.35rem")
-                .set("background-color", "#eef1f5")
-                .set("border-radius", "8px")
-                .set("padding", "0.75rem 1rem");
+        // Profil in zwei Spalten: links die Bezeichnung, rechts der Wert.
+        // "datenliste" ist eine Klasse aus styles.css (Design Schlosspark, siehe DESIGN.md).
+        profil.addClassName("datenliste");
 
         // Spalten der Aufenthaltsliste (Schritt 4).
         aufenthaltsliste.addColumn(Buchung::getBuchungsNr).setHeader("Buchungsnr.").setAutoWidth(true).setFlexGrow(0);
@@ -88,7 +82,7 @@ public class AufenthaltshistorieView extends VerticalLayout {
         aufenthaltsliste.addColumn(Buchung::anzahlNaechte).setHeader("Nächte").setAutoWidth(true).setFlexGrow(0);
         aufenthaltsliste.addColumn(buchung -> buchung.getZimmer().getKurzbeschreibung()).setHeader("Zimmer").setFlexGrow(1);
         aufenthaltsliste.addColumn(buchung -> Anzeigeformat.preis(buchung.getGesamtpreis())).setHeader("Gesamtpreis").setAutoWidth(true);
-        // Status als farbiges Kennzeichen: aktuelle Aufenthalte grün, alle anderen grau.
+        // Status als Badge: aktuelle Aufenthalte grün, alle anderen neutral.
         aufenthaltsliste.addComponentColumn(buchung -> statusKennzeichen(buchung)).setHeader("Status").setAutoWidth(true);
         aufenthaltsliste.addThemeVariants(GridVariant.ROW_STRIPES);
         aufenthaltsliste.setAllRowsVisible(true);
@@ -150,25 +144,25 @@ public class AufenthaltshistorieView extends VerticalLayout {
     // Bekommt: Bezeichnung und Wert. Gibt nichts zurück.
     private void profilZeile(String bezeichnung, String wert) {
         Span titel = new Span(bezeichnung);
-        titel.getStyle().set("color", "#5f6b7a");
+        titel.addClassName("nebentext");
         profil.add(titel, new Span(wert));
     }
 
-    // Farbiges Kennzeichen für die Spalte "Status".
+    // Badge für die Spalte "Status".
     // Aktuelle Aufenthalte (Gast ist eingecheckt) sind grün und tragen "aktuell" davor.
-    // Bekommt: die Buchung. Gibt zurück: das Kennzeichen.
-    private Span statusKennzeichen(Buchung buchung) {
+    // Badge: fertiger Vaadin-Baustein, die Farbe kommt über eine Farb-Klasse des Themes Aura
+    // (wie bei Simons Preisverwaltung), damit alles zum Design passt.
+    // Bekommt: die Buchung. Gibt zurück: das Badge.
+    private Badge statusKennzeichen(Buchung buchung) {
         String status = buchung.getStatus().getBezeichnung();
-        Span kennzeichen;
         if (aufenthaltService.istAktuell(buchung)) {
-            kennzeichen = new Span("aktuell · " + status);
-            kennzeichen.getStyle().set("color", "#1b7a3a").set("background-color", "#e3f6e9").set("font-weight", "600");
-        } else {
-            kennzeichen = new Span(status);
-            kennzeichen.getStyle().set("color", "#3d4a5c").set("background-color", "#eef1f5");
+            Badge aktuell = new Badge("aktuell · " + status);
+            aktuell.addClassName("aura-accent-green");
+            return aktuell;
         }
-        kennzeichen.getStyle().set("border-radius", "999px").set("padding", "0.1em 0.6em");
-        return kennzeichen;
+        Badge badge = new Badge(status);
+        badge.addClassName("aura-accent-neutral");
+        return badge;
     }
 
     // Leere oder fehlende Angaben als "–" anzeigen.
