@@ -87,7 +87,7 @@ public class BuchungAendernView extends VerticalLayout {
     private VerticalLayout erstelleBearbeitung() {
         aktuelleDaten.setPadding(false);
         aktuelleDaten.setSpacing(false);
-        statusHinweis.getStyle().set("color", "#a35200");
+        statusHinweis.addClassName("warntext");   // orange Schrift aus styles.css (Design „Schlosspark“)
 
         speichern.addThemeVariants(ButtonVariant.PRIMARY);
         Button abbrechen = new Button("Abbrechen", klick -> abbrechen());
