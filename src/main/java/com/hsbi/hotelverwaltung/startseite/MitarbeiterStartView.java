@@ -80,8 +80,7 @@ public class MitarbeiterStartView extends VerticalLayout {
 
         inhalt.add(gruppe("Zimmer & Reinigung",
                 new Kachel("Zimmerstatus", "Belegung, Reinigung und Sperren der Zimmer.",
-                        ZimmerstatusView.class),
-                new Kachel("Reinigungsplan", "Reinigungsaufgaben planen.", null)));
+                        ZimmerstatusView.class)));
 
         // Nur für die Hotelleitung sichtbar.
         if (authContext.hasRole("HOTELLEITUNG")) {
@@ -97,7 +96,10 @@ public class MitarbeiterStartView extends VerticalLayout {
                             StatistikView.class)));
         }
 
-        add(new H2("Willkommen, " + vorname + "!"), new Paragraph(heute), inhalt);
+        // Begrüßung auf dem Foto der Sparrenburg (Klasse "begruessung" aus styles.css, Design "Schlosspark").
+        Div begruessung = new Div(new H2("Willkommen, " + vorname + "!"), new Paragraph(heute));
+        begruessung.addClassName("begruessung");
+        add(begruessung, inhalt);
     }
 
     // Eine Gruppe: Überschrift und darunter das Raster mit den Kacheln.
