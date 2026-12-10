@@ -24,6 +24,8 @@ import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.TextField;
+import com.vaadin.flow.router.BeforeEnterEvent;
+import com.vaadin.flow.router.BeforeEnterObserver;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import jakarta.annotation.security.RolesAllowed;
@@ -40,14 +42,20 @@ import java.util.List;
 //   3. Zusammenfassung mit Preis           (Schritt 8 und 9, UC05 E1: Preis pro Nacht)
 //   4. Bestätigen → Meldung mit Buchungsdaten (Schritt 10)
 //
+// Kommt man von "Verfügbarkeit prüfen", stehen Zimmer und Zeitraum schon in der Adresse
+// (Zimmervormerkung). Nach der Gastwahl geht es dann direkt zur Zusammenfassung.
+//
 // @Route: Die Seite ist unter /buchungen/neu erreichbar, im Rahmen des Mitarbeiterportals.
 // @RolesAllowed: Nur Mitarbeiter und Hotelleitung dürfen Buchungen erfassen.
 @Route(value = "buchungen/neu", layout = MitarbeiterLayout.class)
 @PageTitle("Neue Buchung | Hotel Sparrenhof")
 @RolesAllowed({"MITARBEITER", "HOTELLEITUNG"})
-public class BuchungErfassenView extends VerticalLayout {
+public class BuchungErfassenView extends VerticalLayout implements BeforeEnterObserver {
 
     private final BucheZimmerAlsMitarbeiter service;
+
+    // Hinweis ganz oben, solange ein Zimmer aus der Verfügbarkeitsprüfung vorgemerkt ist
+    private final Paragraph vormerkungHinweis = new Paragraph();
 
     // ---------- 1. Gast ----------
     private final TextField gastSuchfeld = new TextField("Gast suchen");
@@ -73,11 +81,31 @@ public class BuchungErfassenView extends VerticalLayout {
     private LocalDate gesuchteAnreise;   // Zeitraum der letzten Zimmersuche. Damit wird gebucht,
     private LocalDate gesuchteAbreise;   // auch wenn danach jemand das Datum ändert.
     private BuchungMitPreisen vorschau;  // noch nicht gespeichert
+    private Zimmervormerkung vormerkung; // null = nichts vorgemerkt
 
     // Konstruktor: baut die Seite auf. Spring übergibt den Service automatisch.
     public BuchungErfassenView(BucheZimmerAlsMitarbeiter service) {
         this.service = service;
-        add(new H2("Neue Buchung"), erstelleGastBereich(), erstelleWunschBereich(), erstelleZusammenfassung());
+        vormerkungHinweis.setVisible(false);
+        add(new H2("Neue Buchung"), vormerkungHinweis, erstelleGastBereich(), erstelleWunschBereich(),
+                erstelleZusammenfassung());
+    }
+
+    // Vaadin ruft das vor dem Anzeigen der Seite auf: Vormerkung aus der Adresse lesen.
+    @Override
+    public void beforeEnter(BeforeEnterEvent event) {
+        Zimmervormerkung neu = Zimmervormerkung.aus(event.getLocation().getQueryParameters()).orElse(null);
+        if (neu == null) {
+            vormerkungVerwerfen();
+            return;
+        }
+        zuruecksetzen();
+        vormerkung = neu;
+        anreise.setValue(neu.anreise());
+        abreise.setValue(neu.abreise());
+        vormerkungHinweis.setText("Vorgemerkt: Zimmer " + neu.zimmerNr() + " für "
+                + Anzeige.zeitraum(neu.anreise(), neu.abreise()) + ". Bitte zuerst den Gast auswählen.");
+        vormerkungHinweis.setVisible(true);
     }
 
     // ---------- Aufbau der Seite ----------
@@ -122,7 +150,11 @@ public class BuchungErfassenView extends VerticalLayout {
         anreise.setValue(LocalDate.now());
         abreise.setValue(LocalDate.now().plusDays(1));
 
-        Button suchen = new Button("Freie Zimmer suchen", klick -> zimmerSuchen());
+        // Sucht oder wählt der Mitarbeiter selbst, gilt die Vormerkung nicht mehr.
+        Button suchen = new Button("Freie Zimmer suchen", klick -> {
+            vormerkungVerwerfen();
+            zimmerSuchen();
+        });
         suchen.addThemeVariants(ButtonVariant.PRIMARY);
         HorizontalLayout formular = new HorizontalLayout(anreise, abreise, belegungsart, zimmerklasse, suchen);
         formular.setAlignItems(FlexComponent.Alignment.BASELINE);
@@ -133,7 +165,10 @@ public class BuchungErfassenView extends VerticalLayout {
         freieZimmer.addColumn(zimmer -> zimmer.getZimmerklasse().getBezeichnung()).setHeader("Zimmerklasse").setFlexGrow(1);
         freieZimmer.addThemeVariants(GridVariant.ROW_STRIPES);
         freieZimmer.setAllRowsVisible(true);
-        freieZimmer.addItemClickListener(klick -> zimmerAuswaehlen(klick.getItem()));
+        freieZimmer.addItemClickListener(klick -> {
+            vormerkungVerwerfen();
+            zimmerAuswaehlen(klick.getItem());
+        });
         freieZimmer.setVisible(false);
 
         wunschBereich.add(gastUeberschrift, formular, zimmerHinweis, freieZimmer);
@@ -170,17 +205,47 @@ public class BuchungErfassenView extends VerticalLayout {
     }
 
     // Schritt 3 und 4: Gast gewählt → Eingabemaske für Zeitraum und Wunsch zeigen.
-    private void gastAuswaehlen(Gast gast) {
+    void gastAuswaehlen(Gast gast) {
         gewaehlterGast = gast;
         gastUeberschrift.setText("Buchung für " + gast.getVollerName() + " (Gastnr. " + gast.getGastNr() + ")");
         wunschBereich.setVisible(true);
         freieZimmer.setVisible(false);
         zimmerHinweis.setText("");
         zusammenfassung.setVisible(false);
+        if (vormerkung != null) {
+            vorgemerktesZimmerWaehlen();
+        }
+    }
+
+    // Sucht im vorgemerkten Zeitraum neu, weil das Zimmer inzwischen gebucht sein kann.
+    // Ist es noch frei, wird es ausgewählt. Gebucht wird erst mit "Buchung bestätigen".
+    // Die Vormerkung bleibt bestehen, falls der Mitarbeiter noch den Gast wechselt.
+    private void vorgemerktesZimmerWaehlen() {
+        anreise.setValue(vormerkung.anreise());
+        abreise.setValue(vormerkung.abreise());
+        belegungsart.clear();
+        zimmerklasse.clear();
+        zimmerSuchen().stream()
+                .filter(zimmer -> zimmer.getZimmerNr() == vormerkung.zimmerNr())
+                .findFirst()
+                .ifPresentOrElse(zimmer -> {
+                    freieZimmer.select(zimmer);
+                    zimmerAuswaehlen(zimmer);
+                }, () -> {
+                    Anzeige.fehler("Zimmer " + vormerkung.zimmerNr()
+                            + " ist nicht mehr frei. Bitte ein anderes Zimmer wählen.");
+                    vormerkungVerwerfen();
+                });
+    }
+
+    private void vormerkungVerwerfen() {
+        vormerkung = null;
+        vormerkungHinweis.setVisible(false);
     }
 
     // Schritt 5 und 6: Freie Zimmer suchen (UC04).
-    private void zimmerSuchen() {
+    // Gibt die gefundenen Zimmer zurück (leer, wenn nichts frei oder die Eingabe ungültig ist).
+    private List<Zimmer> zimmerSuchen() {
         zusammenfassung.setVisible(false);
         try {
             List<Zimmer> zimmer = service.findeFreieZimmer(anreise.getValue(), abreise.getValue(),
@@ -199,11 +264,13 @@ public class BuchungErfassenView extends VerticalLayout {
                 zimmerHinweis.setText(zimmer.size() + " freie(s) Zimmer für "
                         + Anzeige.zeitraum(gesuchteAnreise, gesuchteAbreise) + ". Bitte ein Zimmer auswählen.");
             }
+            return zimmer;
         } catch (IllegalArgumentException fehler) {
             // z. B. Abreise vor Anreise
             freieZimmer.setVisible(false);
             zimmerHinweis.setText("");
             Anzeige.fehler(fehler.getMessage());
+            return List.of();
         }
     }
 
@@ -256,6 +323,7 @@ public class BuchungErfassenView extends VerticalLayout {
     private void zuruecksetzen() {
         gewaehlterGast = null;
         vorschau = null;
+        vormerkungVerwerfen();
         gastSuchfeld.clear();
         gastTreffer.setVisible(false);
         keinGastBereich.setVisible(false);

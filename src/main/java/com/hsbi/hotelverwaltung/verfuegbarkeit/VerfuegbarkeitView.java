@@ -1,5 +1,6 @@
 package com.hsbi.hotelverwaltung.verfuegbarkeit;
 
+import com.hsbi.hotelverwaltung.buchung.ui.Zimmervormerkung;
 import com.hsbi.hotelverwaltung.domain.Belegungsart;
 import com.hsbi.hotelverwaltung.domain.Zimmer;
 import com.hsbi.hotelverwaltung.domain.Zimmerklasse;
@@ -14,7 +15,6 @@ import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.router.PageTitle;
-import com.vaadin.flow.router.QueryParameters;
 import com.vaadin.flow.router.Route;
 import com.hsbi.hotelverwaltung.layout.MitarbeiterLayout;
 import com.hsbi.hotelverwaltung.preis.Preis;
@@ -27,7 +27,6 @@ import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 
 /**
  * Gehört zu UC04 (PrüfeVerfügbarkeit).
@@ -132,16 +131,12 @@ public class VerfuegbarkeitView extends VerticalLayout {
         }
     }
 
-    // Öffnet /buchungen/neu und gibt Zeitraum und Zimmer in der Adresse mit, z. B.
-    //   /buchungen/neu?anreise=2026-12-20&abreise=2026-12-23&zimmer=101
+    // Öffnet "Neue Buchung" und gibt Zeitraum und Zimmer in der Adresse mit (Zimmervormerkung).
     // Belegungsart und Klasse ergeben sich dort aus der Zimmernummer.
     // Mitgegeben wird der Zeitraum der letzten Suche, nicht der aktuelle Inhalt der Datumsfelder.
     private void zurBuchung(Zimmer zimmer) {
-        QueryParameters parameter = QueryParameters.simple(Map.of(
-                "anreise", gesuchteAnreise.toString(),
-                "abreise", gesuchteAbreise.toString(),
-                "zimmer", String.valueOf(zimmer.getZimmerNr())));
-        UI.getCurrent().navigate("buchungen/neu", parameter);
+        Zimmervormerkung vormerkung = new Zimmervormerkung(zimmer.getZimmerNr(), gesuchteAnreise, gesuchteAbreise);
+        UI.getCurrent().navigate("buchungen/neu", vormerkung.alsParameter());
     }
 
     // Text für die Spalte "Nachtpreis" (UC03).
