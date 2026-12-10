@@ -3,6 +3,7 @@ package com.hsbi.hotelverwaltung.verfuegbarkeit;
 import com.hsbi.hotelverwaltung.domain.Belegungsart;
 import com.hsbi.hotelverwaltung.domain.Zimmer;
 import com.hsbi.hotelverwaltung.domain.Zimmerklasse;
+import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.combobox.ComboBox;
@@ -13,6 +14,7 @@ import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.router.PageTitle;
+import com.vaadin.flow.router.QueryParameters;
 import com.vaadin.flow.router.Route;
 import com.hsbi.hotelverwaltung.layout.MitarbeiterLayout;
 import com.hsbi.hotelverwaltung.preis.Preis;
@@ -25,6 +27,7 @@ import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * Gehört zu UC04 (PrüfeVerfügbarkeit).
@@ -90,6 +93,8 @@ public class VerfuegbarkeitView extends VerticalLayout {
         // Nachtpreis am Anreisetag (UC03) und Gesamtpreis für den ganzen Aufenthalt (UC05).
         tabelle.addColumn(this::nachtpreisText).setHeader("Nachtpreis");
         tabelle.addColumn(this::gesamtpreisText).setHeader("Gesamtpreis");
+        // Klick auf eine Zeile: weiter zu "Neue Buchung" (UC08) mit diesem Zimmer.
+        tabelle.addItemClickListener(klick -> zurBuchung(klick.getItem()));
         tabelle.setVisible(false);
 
         add(new H2("Verfügbarkeit prüfen"), formular, hinweis, tabelle);
@@ -117,13 +122,26 @@ public class VerfuegbarkeitView extends VerticalLayout {
                 // UC05, Nachbedingung: Neben Nachtpreis und Gesamtpreis wird auch die Anzahl der Nächte angezeigt.
                 // ChronoUnit.DAYS.between zählt die Tage zwischen Anreise und Abreise, das sind genau die Nächte.
                 long naechte = ChronoUnit.DAYS.between(gesuchteAnreise, gesuchteAbreise);
-                hinweis.setText(freieZimmer.size() + " freie(s) Zimmer für " + naechte + " Nacht/Nächte gefunden.");
+                hinweis.setText(freieZimmer.size() + " freie(s) Zimmer für " + naechte + " Nacht/Nächte gefunden. "
+                        + "Zum Buchen auf ein Zimmer klicken.");
             }
         } catch (IllegalArgumentException fehler) {
             // Ungültige Eingabe, z. B. Abreise vor Anreise: Meldung anzeigen
             tabelle.setVisible(false);
             hinweis.setText(fehler.getMessage());
         }
+    }
+
+    // Öffnet /buchungen/neu und gibt Zeitraum und Zimmer in der Adresse mit, z. B.
+    //   /buchungen/neu?anreise=2026-12-20&abreise=2026-12-23&zimmer=101
+    // Belegungsart und Klasse ergeben sich dort aus der Zimmernummer.
+    // Mitgegeben wird der Zeitraum der letzten Suche, nicht der aktuelle Inhalt der Datumsfelder.
+    private void zurBuchung(Zimmer zimmer) {
+        QueryParameters parameter = QueryParameters.simple(Map.of(
+                "anreise", gesuchteAnreise.toString(),
+                "abreise", gesuchteAbreise.toString(),
+                "zimmer", String.valueOf(zimmer.getZimmerNr())));
+        UI.getCurrent().navigate("buchungen/neu", parameter);
     }
 
     // Text für die Spalte "Nachtpreis" (UC03).
