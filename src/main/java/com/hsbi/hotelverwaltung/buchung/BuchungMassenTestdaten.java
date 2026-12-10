@@ -26,10 +26,6 @@ import java.util.List;
  * Legt beim Start Buchungen für die 30 Testgäste an, damit das Hotel vom 09.12.2026
  * bis 31.01.2027 gut gefüllt aussieht.
  *
- * Begriffe:
- * - Anreisetag: An jedem Tag reist mindestens ein Gast an und bleibt 2 bis 5 Nächte.
- *   Dadurch ist jede Nacht im Zeitraum belegt. An jedem zweiten Tag kommt ein weiterer Gast dazu.
- *   Das ergibt 81 Buchungen, also deutlich mehr als 5 pro Woche.
  * - Die Buchungen verteilen sich der Reihe nach auf die 36 Zimmer aus ZimmerMassenTestdaten
  *   und auf die 30 Gäste aus GastMassenTestdaten. Alle haben den Status "gebucht".
  * - Der Preis kommt aus dem PreisService, wie bei einer echten Buchung. Aufenthalte über
