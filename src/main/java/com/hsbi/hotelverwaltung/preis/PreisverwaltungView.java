@@ -6,6 +6,7 @@ import com.hsbi.hotelverwaltung.layout.MitarbeiterLayout;
 import com.vaadin.flow.component.badge.Badge;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
+import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.grid.ColumnTextAlign;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.grid.GridVariant;
@@ -14,6 +15,10 @@ import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
+import com.vaadin.flow.component.notification.Notification;
+import com.vaadin.flow.component.notification.NotificationVariant;
+import com.vaadin.flow.component.orderedlayout.FlexComponent;
+import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
@@ -53,6 +58,10 @@ public class PreisverwaltungView extends VerticalLayout {
     // Button für den ausgewählten Eintrag. Er ist nur klickbar, wenn eine Zeile ausgewählt ist.
     private final Button neuerPreis = new Button("Neuen Preis festlegen");
 
+    // Button unten rechts zum Löschen. Nur klickbar, wenn ein Preis ausgewählt ist,
+    // der gelöscht werden darf (zukünftig und der letzte seiner Kombination).
+    private final Button preisLoeschen = new Button("Zukünftigen Preis löschen", VaadinIcon.TRASH.create());
+
     // Der Preis, der gerade ausgewählt ist. null heißt: Es ist keiner ausgewählt.
     private Preis ausgewaehlterPreis;
 
@@ -69,6 +78,11 @@ public class PreisverwaltungView extends VerticalLayout {
         neuerPreis.addThemeVariants(ButtonVariant.PRIMARY);
         neuerPreis.setEnabled(false);
 
+        // Löschen-Button vorbereiten. ERROR färbt ihn rot, damit man sieht, dass er etwas entfernt.
+        preisLoeschen.addClickListener(klick -> zeigeLoeschRueckfrage(ausgewaehlterPreis));
+        preisLoeschen.addThemeVariants(ButtonVariant.ERROR);
+        preisLoeschen.setEnabled(false);
+
         // Schritt 2: Tabelle mit Spalten aufbauen und mit allen Preisen füllen (UC03, Schritt 2).
         erstelleTabelle();
         tabelleAktualisieren();
@@ -81,8 +95,14 @@ public class PreisverwaltungView extends VerticalLayout {
         hinweis.addClassName("nebentext");
         hinweis.getStyle().set("margin-top", "0");
 
-        // Schritt 4: Alles untereinander auf die Seite setzen.
-        add(new H2("Preise"), hinweis, neuerPreis, tabelle);
+        // Schritt 4: Unter der Tabelle eine Zeile, die den Löschen-Button ganz rechts zeigt.
+        // JustifyContentMode.END schiebt den Inhalt an das rechte Ende der Zeile.
+        HorizontalLayout unten = new HorizontalLayout(preisLoeschen);
+        unten.setWidthFull();
+        unten.setJustifyContentMode(FlexComponent.JustifyContentMode.END);
+
+        // Schritt 5: Alles untereinander auf die Seite setzen.
+        add(new H2("Preise"), hinweis, neuerPreis, tabelle, unten);
     }
 
     // Legt die Spalten der Preisliste fest und reagiert auf die Auswahl einer Zeile (UC03, Schritte 2 und 3).
@@ -205,6 +225,32 @@ public class PreisverwaltungView extends VerticalLayout {
         return badge;
     }
 
+    // Fragt nach, bevor der Preis gelöscht wird, damit ein Fehlklick nichts kaputt macht.
+    // "Löschen" löscht den Preis, zeigt eine Meldung und lädt die Tabelle neu.
+    // Bekommt: den Preis, der gelöscht werden soll. Gibt nichts zurück.
+    private void zeigeLoeschRueckfrage(Preis preis) {
+        Dialog rueckfrage = new Dialog();
+        rueckfrage.setHeaderTitle("Preis löschen");
+        rueckfrage.add(new Paragraph("Soll der Preis " + GELDFORMAT.format(preis.getNachtpreis())
+                + " ab " + preis.getGueltigAb().format(DATUMSFORMAT) + " wirklich gelöscht werden? "
+                + "Der vorherige Preis gilt dann wieder unbegrenzt."));
+
+        Button abbrechen = new Button("Abbrechen", klick -> rueckfrage.close());
+        Button jaLoeschen = new Button("Löschen", klick -> {
+            rueckfrage.close();
+            try {
+                preisService.preisLoeschen(preis);
+                Notification.show("Preis wurde gelöscht.").addThemeVariants(NotificationVariant.SUCCESS);
+                tabelleAktualisieren();
+            } catch (IllegalArgumentException fehler) {
+                Notification.show(fehler.getMessage()).addThemeVariants(NotificationVariant.ERROR);
+            }
+        });
+        jaLoeschen.addThemeVariants(ButtonVariant.PRIMARY, ButtonVariant.ERROR);
+        rueckfrage.getFooter().add(abbrechen, jaLoeschen);
+        rueckfrage.open();
+    }
+
     // Gibt den Text für die Spalte "Gültig bis" zurück.
     // Bekommt: den Preis der Zeile.
     // Gibt zurück: das Enddatum, z. B. "31.12.2026", oder "unbegrenzt", wenn der Preis kein Ende hat.
@@ -225,6 +271,9 @@ public class PreisverwaltungView extends VerticalLayout {
 
         // Einen neuen Preis festlegen geht nur, wenn ein Eintrag ausgewählt ist (UC03, Schritt 3).
         neuerPreis.setEnabled(preis != null);
+
+        // Löschen geht nur bei einem zukünftigen Preis, der der letzte seiner Kombination ist.
+        preisLoeschen.setEnabled(preis != null && preisService.darfGeloeschtWerden(preis));
 
         // Die Tabelle neu zeichnen, damit die Kreise zur neuen Auswahl passen.
         tabelle.getDataProvider().refreshAll();

@@ -108,6 +108,14 @@ public class Preis {
         this.gueltigBis = letzterTag;
     }
 
+    // Nimmt das Ende wieder weg, sodass der Preis wieder unbegrenzt gilt.
+    // Wird gebraucht, wenn der nachfolgende zukünftige Preis gelöscht wird (UC03).
+    // Sonst gäbe es ab dem gelöschten Preis keinen gültigen Preis mehr.
+    // Bekommt nichts. Gibt nichts zurück.
+    public void endeAufheben() {
+        this.gueltigBis = null;
+    }
+
     // Getter: geben die gespeicherten Werte zurück.
     // Es gibt bewusst keine Setter. Geändert wird ein Preis nur über Fachmethoden,
     // die als Nächstes folgen (z. B. den Preis zu einem Datum beenden).
