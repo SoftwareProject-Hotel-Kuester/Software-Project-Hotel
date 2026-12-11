@@ -6,13 +6,14 @@ import com.hsbi.hotelverwaltung.domain.Zimmer;
 import com.hsbi.hotelverwaltung.domain.Zimmerklasse;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
-import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
+import com.vaadin.flow.component.radiobutton.RadioButtonGroup;
+import com.vaadin.flow.component.radiobutton.RadioGroupVariant;
 import com.vaadin.flow.component.textfield.IntegerField;
 
 import java.time.format.DateTimeFormatter;
@@ -39,8 +40,9 @@ public class ZimmerBearbeitenDialog extends Dialog {
     // Eingabefelder der Maske (UC02, Schritt 4).
     private final IntegerField zimmerNr = new IntegerField("Zimmernummer");
     private final IntegerField etage = new IntegerField("Etage");
-    private final ComboBox<Belegungsart> belegungsart = new ComboBox<>("Belegungsart");
-    private final ComboBox<Zimmerklasse> zimmerklasse = new ComboBox<>("Zimmerklasse");
+    // Auswahlknöpfe wie im Fenster "Zimmer anlegen", damit beide Fenster gleich aussehen.
+    private final RadioButtonGroup<Zimmerklasse> zimmerklasse = new RadioButtonGroup<>("Zimmerklasse");
+    private final RadioButtonGroup<Belegungsart> belegungsart = new RadioButtonGroup<>("Belegungsart");
 
     // Baut das Fenster auf und trägt die aktuellen Werte des Zimmers ein (UC02, Schritt 4).
     // Bekommt: den ZimmerService, das ausgewählte Zimmer und die Methode, die nach dem Speichern laufen soll.
@@ -60,7 +62,7 @@ public class ZimmerBearbeitenDialog extends Dialog {
         etage.setValue(zimmer.getEtage());
         etage.setReadOnly(true);
 
-        // Schritt 2: Auswahllisten füllen und den aktuellen Wert vorauswählen.
+        // Schritt 2: Auswahlknöpfe füllen und den aktuellen Wert vorauswählen.
         belegungsart.setItems(Belegungsart.values());
         belegungsart.setItemLabelGenerator(Belegungsart::getBezeichnung);
         belegungsart.setRequiredIndicatorVisible(true);
@@ -69,13 +71,17 @@ public class ZimmerBearbeitenDialog extends Dialog {
         zimmerklasse.setItemLabelGenerator(Zimmerklasse::getBezeichnung);
         zimmerklasse.setRequiredIndicatorVisible(true);
         zimmerklasse.setValue(zimmer.getZimmerklasse());
+        // Knöpfe nebeneinander, wie im Fenster "Zimmer anlegen".
+        zimmerklasse.addThemeVariants(RadioGroupVariant.AURA_HORIZONTAL);
+        belegungsart.addThemeVariants(RadioGroupVariant.AURA_HORIZONTAL);
 
         // Schritt 3: Felder in ein Formular setzen.
-        FormLayout formular = new FormLayout(zimmerNr, etage, belegungsart, zimmerklasse);
+        FormLayout formular = new FormLayout(zimmerNr, etage, zimmerklasse, belegungsart);
         add(formular);
 
         // Schritt 4: Buttons unten im Fenster.
         Button abbrechen = new Button("Abbrechen", klick -> close());
+        abbrechen.addThemeVariants(ButtonVariant.TERTIARY);
         // "Bestätigen" schließt UC02, Schritt 5 ab.
         Button bestaetigen = new Button("Bestätigen", klick -> bestaetigen());
         bestaetigen.addThemeVariants(ButtonVariant.PRIMARY);
