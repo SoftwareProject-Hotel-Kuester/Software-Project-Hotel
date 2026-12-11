@@ -10,6 +10,7 @@ import com.hsbi.hotelverwaltung.zimmerstatus.GastZimmerService.Aufenthalt;
 import com.hsbi.hotelverwaltung.zimmerstatus.ZimmerstatusException;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
+import com.vaadin.flow.component.card.Card;
 import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H2;
@@ -74,36 +75,30 @@ public class ZimmerreinigungView extends VerticalLayout {
         Paragraph info = new Paragraph("Ihr Zimmer wird täglich gereinigt. Wenn Sie keine Reinigung "
                 + "wünschen, wählen Sie bis 11 Uhr „Nicht reinigen“. Zwischen 11 und 12 Uhr "
                 + "wird gereinigt, dann ist keine Änderung möglich.");
-        info.getStyle().set("color", Anzeige.GRAU);
+        // Klasse aus styles.css (Design „Schlosspark“)
+        info.addClassName("nebentext");
         inhalt.add(info);
         aufenthalte.forEach(a -> inhalt.add(karte(a)));
     }
 
-    private Div karte(Aufenthalt aufenthalt) {
+    private Card karte(Aufenthalt aufenthalt) {
         H3 titel = new H3("Zimmer " + aufenthalt.zimmer());
         Span zeitraum = new Span("Aufenthalt " + aufenthalt.anreise().format(Anzeige.DATUM)
                 + " – " + aufenthalt.abreise().format(Anzeige.DATUM));
-        zeitraum.getStyle().set("color", Anzeige.GRAU);
+        // Klasse aus styles.css (Design „Schlosspark“)
+        zeitraum.addClassName("nebentext");
 
-        Div karte = new Div(titel, zeitraum);
-        karte.getStyle()
-                .set("display", "flex")
-                .set("flex-direction", "column")
-                .set("gap", "0.5rem")
-                .set("border", "1px solid #d5dbe3")
-                .set("border-radius", "8px")
-                .set("padding", "1rem")
-                .set("width", "min(36rem, 100%)")
-                .set("box-sizing", "border-box");
+        // Card: fertiger Vaadin-Baustein für einen hellen Kasten mit Rahmen.
+        Card karte = new Card();
+        karte.add(titel, zeitraum);
+        karte.setWidth("min(36rem, 100%)");
 
         if (aufenthalt.gesperrt()) {
             Div gesperrt = new Div(new Span("Ihr Zimmer ist wegen eines Defekts gesperrt: "
                     + aufenthalt.sperrgrund() + ". Die Rezeption meldet sich bei Ihnen."));
-            gesperrt.getStyle()
-                    .set("background-color", "#fde7e7")
-                    .set("border-left", "4px solid #b3261e")
-                    .set("border-radius", "4px")
-                    .set("padding", "0.5rem 0.75rem");
+            // Klasse aus styles.css (Design „Schlosspark“)
+            gesperrt.addClassNames("fehlertext", "aura-surface-solid");
+            gesperrt.getStyle().set("padding", "0.5rem 0.75rem");
             karte.add(gesperrt);
         } else {
             karte.add(reinigungswahl(aufenthalt));
@@ -169,7 +164,8 @@ public class ZimmerreinigungView extends VerticalLayout {
 
         Paragraph hinweis = new Paragraph("Ihr Zimmer wird danach gesperrt und die Rezeption kümmert sich darum, "
                 + "z. B. mit einem Ersatzzimmer.");
-        hinweis.getStyle().set("color", Anzeige.GRAU).set("font-size", "0.9em");
+        // Klasse aus styles.css (Design „Schlosspark“)
+        hinweis.addClassName("nebentext");
         dialog.add(beschreibung, hinweis);
 
         Button abbrechen = new Button("Abbrechen", klick -> dialog.close());
