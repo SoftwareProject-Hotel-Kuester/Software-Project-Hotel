@@ -142,8 +142,8 @@ public class KostenView extends VerticalLayout {
             zeigeKosten(posten, true);
 
             // Erfolg melden (UC33, Schritt 5).
-            Notification meldung = Notification.show("Kosten gespeichert: " + GELDFORMAT.format(summe(posten)));
-            meldung.addThemeVariants(NotificationVariant.SUCCESS);
+            Notification.show("Kosten gespeichert: " + GELDFORMAT.format(summe(posten)))
+                    .addThemeVariants(NotificationVariant.SUCCESS);
         } catch (IllegalArgumentException fehler) {
             // Z. B. Zeitraum schon gespeichert (E1). Der Text kommt aus dem Service.
             zeigeFehler(fehler.getMessage());
@@ -152,8 +152,7 @@ public class KostenView extends VerticalLayout {
 
     // Zeigt eine rote Fehlermeldung in der Mitte, 5 Sekunden lang.
     private void zeigeFehler(String text) {
-        Notification meldung = Notification.show(text, 5000, Notification.Position.MIDDLE);
-        meldung.addThemeVariants(NotificationVariant.ERROR);
+        Notification.show(text, 5000, Notification.Position.MIDDLE).addThemeVariants(NotificationVariant.ERROR);
     }
 
     // Addiert die Beträge mehrerer Kostenposten, für die Erfolgsmeldung und die Gesamtkosten.

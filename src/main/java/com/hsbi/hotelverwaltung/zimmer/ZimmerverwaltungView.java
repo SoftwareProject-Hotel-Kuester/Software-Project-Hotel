@@ -31,8 +31,8 @@ import java.util.List;
 // @RolesAllowed("HOTELLEITUNG"): Nur angemeldete Personen mit der Rolle Hotelleitung dürfen die Seite öffnen.
 //   Laut UC01, UC02 und UC34 ist die Hotelleitung der einzige Nutzer. Wer nicht angemeldet ist,
 //   landet automatisch auf der Login-Seite. Ein normaler Mitarbeiter oder Gast wird abgewiesen.
-@Route(value = "verwaltung/zimmer", layout = MitarbeiterLayout.class)
 // extends VerticalLayout: Die Bestandteile der Seite stehen untereinander.
+@Route(value = "verwaltung/zimmer", layout = MitarbeiterLayout.class)
 @PageTitle("Zimmerverwaltung | Hotel Sparrenhof")
 @RolesAllowed("HOTELLEITUNG")
 public class ZimmerverwaltungView extends VerticalLayout {
@@ -150,12 +150,10 @@ public class ZimmerverwaltungView extends VerticalLayout {
     private void zimmerLoeschen(int zimmerNr) {
         try {
             zimmerService.zimmerLoeschen(zimmerNr);
-            Notification erfolg = Notification.show("Zimmer " + zimmerNr + " wurde gelöscht.");
-            erfolg.addThemeVariants(NotificationVariant.SUCCESS);
+            Notification.show("Zimmer " + zimmerNr + " wurde gelöscht.").addThemeVariants(NotificationVariant.SUCCESS);
             tabelleAktualisieren();
         } catch (IllegalArgumentException fehler) {
-            Notification meldung = Notification.show(fehler.getMessage());
-            meldung.addThemeVariants(NotificationVariant.ERROR);
+            Notification.show(fehler.getMessage()).addThemeVariants(NotificationVariant.ERROR);
         }
     }
 

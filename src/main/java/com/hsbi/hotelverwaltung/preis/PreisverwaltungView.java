@@ -90,10 +90,9 @@ public class PreisverwaltungView extends VerticalLayout {
         // Schritt 3: Kurzer Hinweis, wie die Seite benutzt wird.
         // Klasse "nebentext" aus styles.css: grau und klein, damit er nicht vom Inhalt ablenkt.
         Paragraph hinweis = new Paragraph("Nachtpreise je Zimmerklasse und Belegungsart. "
-                + "Eine Zeile anklicken und dann \"Neuen Preis festlegen\" wählen. "
+                + "Eine Zeile anklicken, dann „Neuen Preis festlegen“ oder „Zukünftigen Preis löschen“. "
                 + "Bestehende Buchungen behalten ihren Preis.");
         hinweis.addClassName("nebentext");
-        hinweis.getStyle().set("margin-top", "0");
 
         // Schritt 4: Unter der Tabelle eine Zeile, die den Löschen-Button ganz rechts zeigt.
         // JustifyContentMode.END schiebt den Inhalt an das rechte Ende der Zeile.

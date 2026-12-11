@@ -110,8 +110,7 @@ public class ZimmerAnlegenDialog extends Dialog {
         // beim Umwandeln von null in eine Zahl abstürzen.
         if (zimmerNr.getValue() == null || etage.getValue() == null
                 || belegungsart.getValue() == null || zimmerklasse.getValue() == null) {
-            Notification fehlt = Notification.show("Bitte alle Felder ausfüllen.");
-            fehlt.addThemeVariants(NotificationVariant.ERROR);
+            Notification.show("Bitte alle Felder ausfüllen.").addThemeVariants(NotificationVariant.ERROR);
             return false;
         }
 
@@ -132,15 +131,14 @@ public class ZimmerAnlegenDialog extends Dialog {
 
             // Schritt 4: Erfolgsmeldung anzeigen und der Seite Bescheid geben,
             // z. B. damit sie ihre Tabelle neu lädt.
-            Notification erfolg = Notification.show("Zimmer " + neuesZimmer.getZimmerNr() + " wurde angelegt.");
-            erfolg.addThemeVariants(NotificationVariant.SUCCESS);
+            Notification.show("Zimmer " + neuesZimmer.getZimmerNr() + " wurde angelegt.")
+                    .addThemeVariants(NotificationVariant.SUCCESS);
             nachSpeichern.run();
             return true;
         } catch (IllegalArgumentException fehler) {
             // Ungültige Eingabe, z. B. Etage -1: Meldung des Service anzeigen.
             // Das Fenster bleibt offen und die Eingaben bleiben stehen, damit die Hotelleitung sie korrigieren kann.
-            Notification meldung = Notification.show(fehler.getMessage());
-            meldung.addThemeVariants(NotificationVariant.ERROR);
+            Notification.show(fehler.getMessage()).addThemeVariants(NotificationVariant.ERROR);
             return false;
         }
     }

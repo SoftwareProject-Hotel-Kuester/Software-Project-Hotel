@@ -174,9 +174,9 @@ public class PreisAnlegenDialog extends Dialog {
                     ausgewaehlterPreis.getBelegungsart(), nachtpreis.getValue(), gueltigAb.getValue());
 
             // Erfolgsmeldung, Fenster schließen und der Seite Bescheid geben, damit sie die Tabelle neu lädt.
-            Notification erfolg = Notification.show("Neuer Preis " + GELDFORMAT.format(neuerPreis.getNachtpreis())
-                    + " ab " + neuerPreis.getGueltigAb().format(DATUMSFORMAT) + " gespeichert.");
-            erfolg.addThemeVariants(NotificationVariant.SUCCESS);
+            Notification.show("Neuer Preis " + GELDFORMAT.format(neuerPreis.getNachtpreis())
+                    + " ab " + neuerPreis.getGueltigAb().format(DATUMSFORMAT) + " gespeichert.")
+                    .addThemeVariants(NotificationVariant.SUCCESS);
             close();
             nachSpeichern.run();
         } catch (IllegalArgumentException fehler) {
@@ -191,7 +191,6 @@ public class PreisAnlegenDialog extends Dialog {
     // Bekommt: den Text der Meldung. Gibt nichts zurück.
     private void zeigeFehler(String text) {
         // 5000 = die Meldung bleibt 5 Sekunden stehen. Position.MIDDLE = in der Mitte.
-        Notification meldung = Notification.show(text, 5000, Notification.Position.MIDDLE);
-        meldung.addThemeVariants(NotificationVariant.ERROR);
+        Notification.show(text, 5000, Notification.Position.MIDDLE).addThemeVariants(NotificationVariant.ERROR);
     }
 }

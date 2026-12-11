@@ -96,8 +96,8 @@ public class ZimmerBearbeitenDialog extends Dialog {
         // Schritt 1: Sind Belegungsart und Klasse ausgewählt?
         // Ohne sie kann später kein Preis berechnet werden (UC05).
         if (belegungsart.getValue() == null || zimmerklasse.getValue() == null) {
-            Notification fehlt = Notification.show("Bitte Belegungsart und Zimmerklasse auswählen.");
-            fehlt.addThemeVariants(NotificationVariant.ERROR);
+            Notification.show("Bitte Belegungsart und Zimmerklasse auswählen.")
+                    .addThemeVariants(NotificationVariant.ERROR);
             return;
         }
 
@@ -114,8 +114,7 @@ public class ZimmerBearbeitenDialog extends Dialog {
             }
         } catch (IllegalArgumentException fehler) {
             // Zum Beispiel: Das Zimmer wurde inzwischen gelöscht.
-            Notification meldung = Notification.show(fehler.getMessage());
-            meldung.addThemeVariants(NotificationVariant.ERROR);
+            Notification.show(fehler.getMessage()).addThemeVariants(NotificationVariant.ERROR);
         }
     }
 
@@ -166,14 +165,13 @@ public class ZimmerBearbeitenDialog extends Dialog {
             Zimmer geaendertesZimmer = zimmerService.zimmerAendern(
                     zimmer.getZimmerNr(), belegungsart.getValue(), zimmerklasse.getValue());
 
-            Notification erfolg = Notification.show("Zimmer " + geaendertesZimmer.getZimmerNr() + " wurde geändert.");
-            erfolg.addThemeVariants(NotificationVariant.SUCCESS);
+            Notification.show("Zimmer " + geaendertesZimmer.getZimmerNr() + " wurde geändert.")
+                    .addThemeVariants(NotificationVariant.SUCCESS);
             close();
             nachSpeichern.run();
         } catch (IllegalArgumentException fehler) {
             // Fehlermeldung des Service anzeigen. Das Fenster bleibt offen.
-            Notification meldung = Notification.show(fehler.getMessage());
-            meldung.addThemeVariants(NotificationVariant.ERROR);
+            Notification.show(fehler.getMessage()).addThemeVariants(NotificationVariant.ERROR);
         }
     }
 }
