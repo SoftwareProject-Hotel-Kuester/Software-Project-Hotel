@@ -48,18 +48,15 @@ public class AufenthaltTestdaten {
     public void aufenthalteAnlegen() {
         Optional<Gast> thomas = gastprofilRepository.findByEmailIgnoreCase(THOMAS_EMAIL);
         Optional<Zimmer> zimmer = zimmerRepository.findById(102);
-        if (thomas.isEmpty() || zimmer.isEmpty()) {
-            return; // Testgast oder Zimmer fehlt → nichts tun
-        }
-        if (!aufenthaltRepository.findByGastOrderByAnreiseDesc(thomas.get()).isEmpty()) {
-            return; // schon einmal angelegt
+        // Testgast oder Zimmer fehlt, oder schon einmal angelegt → nichts tun.
+        if (thomas.isEmpty() || zimmer.isEmpty() || !aufenthaltRepository.findByGastOrderByAnreiseDesc(thomas.get()).isEmpty()) {
+            return;
         }
 
         LocalDate heute = LocalDate.now();
 
         // Früherer Aufenthalt vor gut zwei Monaten, schon ausgecheckt.
-        Buchung frueher = new Buchung(thomas.get(), zimmer.get(),
-                heute.minusDays(70), heute.minusDays(67), new BigDecimal("240.00"));
+        Buchung frueher = new Buchung(thomas.get(), zimmer.get(), heute.minusDays(70), heute.minusDays(67), new BigDecimal("240.00"));
         frueher.setStatus(Buchungsstatus.AUSGECHECKT);
         aufenthaltRepository.save(frueher);
 

@@ -12,7 +12,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Optional;
 
 // Fachregeln für den Check-out. Gehört zu UC23 FühreCheckOutDurch.
 // Ablauf: View → CheckoutService → Repositories → Datenbank.
@@ -57,11 +56,8 @@ public class CheckoutService {
     // Bekommt: die Buchungsnummer. Gibt zurück: die Buchung.
     // Wirft eine IllegalArgumentException, wenn es die Buchung nicht gibt.
     public Buchung ladeBuchung(int buchungsNr) {
-        Optional<Buchung> buchung = checkoutRepository.findById(buchungsNr);
-        if (buchung.isEmpty()) {
-            throw new IllegalArgumentException("Es gibt keine Buchung mit der Nummer " + buchungsNr + ".");
-        }
-        return buchung.get();
+        return checkoutRepository.findById(buchungsNr)
+                .orElseThrow(() -> new IllegalArgumentException("Es gibt keine Buchung mit der Nummer " + buchungsNr + "."));
     }
 
     // Reist der Gast früher ab als gebucht (UC23 E1, Schritt 4)?
@@ -83,10 +79,7 @@ public class CheckoutService {
     // Bekommt: die Buchung und heute. Gibt zurück: den neuen Gesamtpreis. Ändert nichts.
     // Wirft eine IllegalArgumentException, wenn für eine Nacht kein Preis hinterlegt ist (UC05, E2).
     public BigDecimal berechneVerkuerztenPreis(Buchung buchung, LocalDate heute) {
-        LocalDate bisNacht = heute;
-        if (!heute.isAfter(buchung.getAnreise())) {
-            bisNacht = buchung.getAnreise().plusDays(1);
-        }
+        LocalDate bisNacht = heute.isAfter(buchung.getAnreise()) ? heute : buchung.getAnreise().plusDays(1);
         return preisService.berechnePreis(buchung.getZimmer(), buchung.getAnreise(), bisNacht);
     }
 

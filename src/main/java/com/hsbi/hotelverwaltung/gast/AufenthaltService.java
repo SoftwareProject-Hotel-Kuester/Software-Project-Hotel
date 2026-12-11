@@ -5,6 +5,7 @@ import com.hsbi.hotelverwaltung.domain.Buchungsstatus;
 import com.hsbi.hotelverwaltung.domain.Gast;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDate;
 import java.util.List;
 
 // Fachregeln für die Aufenthaltshistorie. Gehört zu UC13 ZeigeAufenthaltshistorie.
@@ -38,6 +39,35 @@ public class AufenthaltService {
     public List<Buchung> ladeAufenthalte(int gastNr) {
         Gast gast = gastService.ladeGast(gastNr);
         return aufenthaltRepository.findByGastOrderByAnreiseDesc(gast);
+    }
+
+    // Status, die als echter Aufenthalt zählen: Der Gast war oder ist im Hotel.
+    // Nur gebucht (noch nicht angereist) und storniert zählen nicht.
+    private static final List<Buchungsstatus> ECHTE_AUFENTHALTE =
+            List.of(Buchungsstatus.EINGECHECKT, Buchungsstatus.AUSGECHECKT);
+
+    // Die letzten Aufenthalte aller Gäste, neueste Anreise zuerst (Liste auf der Startansicht der Seite,
+    // damit sie nicht leer ist). Nur echte Aufenthalte bis heute, keine Buchungen in der Zukunft.
+    // Bekommt: heute und wie viele höchstens. Gibt zurück: die Buchungen.
+    public List<Buchung> letzteAufenthalte(LocalDate heute, int anzahl) {
+        return aufenthaltRepository
+                .findTop20ByStatusInAndAnreiseLessThanEqualOrderByAnreiseDescBuchungsNrDesc(ECHTE_AUFENTHALTE, heute)
+                .stream().limit(anzahl).toList();
+    }
+
+    // Kennzahl "Im Haus": Gäste, die gerade eingecheckt sind.
+    public long anzahlImHaus() {
+        return aufenthaltRepository.countByStatus(Buchungsstatus.EINGECHECKT);
+    }
+
+    // Kennzahl "Anreisen diesen Monat": echte Aufenthalte mit Anreise vom 1. des Monats bis heute.
+    public long anzahlAnreisenDiesenMonat(LocalDate heute) {
+        return aufenthaltRepository.countByStatusInAndAnreiseBetween(ECHTE_AUFENTHALTE, heute.withDayOfMonth(1), heute);
+    }
+
+    // Kennzahl "Aufenthalte gesamt": alle echten Aufenthalte, egal wann.
+    public long anzahlAufenthalteGesamt() {
+        return aufenthaltRepository.countByStatusIn(ECHTE_AUFENTHALTE);
     }
 
     // Prüft, ob ein Aufenthalt gerade läuft, damit die Liste ihn grün markieren kann.

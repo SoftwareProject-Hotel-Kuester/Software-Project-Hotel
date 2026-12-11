@@ -49,28 +49,16 @@ public class GastTestdaten implements CommandLineRunner {
 
         // Schritt 2: Beispielgäste anlegen. false = keine Dublette erlaubt.
         // Unterschiedliche Fälle: mit/ohne Telefon, mit/ohne Präferenzen, Gast aus dem Ausland.
-        gastService.gastprofilAnlegen(new GastDaten(
-                "Anna", "Schmidt", LocalDate.of(1992, 3, 4),
-                ERSTE_TEST_EMAIL, "0521 123456",
-                "Hauptstraße", "12", "33602", "Bielefeld", null,
-                "ruhiges Zimmer"), false);
+        gastService.gastprofilAnlegen(new GastDaten("Anna", "Schmidt", LocalDate.of(1992, 3, 4), ERSTE_TEST_EMAIL, "0521 123456",
+                "Hauptstraße", "12", "33602", "Bielefeld", null, "ruhiges Zimmer"), false);
 
-        gastService.gastprofilAnlegen(new GastDaten(
-                "Thomas", "Becker", LocalDate.of(1978, 7, 21),
-                "thomas.becker@example.com", null,
-                "Bahnhofstraße", "5a", "33330", "Gütersloh", null,
-                null), false);
+        gastService.gastprofilAnlegen(new GastDaten("Thomas", "Becker", LocalDate.of(1978, 7, 21), "thomas.becker@example.com", null,
+                "Bahnhofstraße", "5a", "33330", "Gütersloh", null, null), false);
 
-        gastService.gastprofilAnlegen(new GastDaten(
-                "Lena", "Hoffmann", LocalDate.of(2000, 11, 11),
-                "lena.hoffmann@example.com", "0170 9876543",
-                "Am Markt", "3", "32052", "Herford", null,
-                "hohe Etage, Zimmer mit Balkon"), false);
+        gastService.gastprofilAnlegen(new GastDaten("Lena", "Hoffmann", LocalDate.of(2000, 11, 11), "lena.hoffmann@example.com", "0170 9876543",
+                "Am Markt", "3", "32052", "Herford", null, "hohe Etage, Zimmer mit Balkon"), false);
 
-        gastService.gastprofilAnlegen(new GastDaten(
-                "Jan", "de Vries", LocalDate.of(1965, 2, 28),
-                "jan.devries@example.com", "+31 6 12345678",
-                "Hengelosestraat", "100", "7514 AE", "Enschede", "Niederlande",
-                null), false);
+        gastService.gastprofilAnlegen(new GastDaten("Jan", "de Vries", LocalDate.of(1965, 2, 28), "jan.devries@example.com", "+31 6 12345678",
+                "Hengelosestraat", "100", "7514 AE", "Enschede", "Niederlande", null), false);
     }
 }

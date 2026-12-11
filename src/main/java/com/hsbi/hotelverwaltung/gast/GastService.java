@@ -4,13 +4,20 @@ import com.hsbi.hotelverwaltung.domain.Adresse;
 import com.hsbi.hotelverwaltung.domain.Benutzer;
 import com.hsbi.hotelverwaltung.domain.BenutzerRepository;
 import com.hsbi.hotelverwaltung.domain.Gast;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 // Fachregeln rund um Gästeprofile.
 // Gehört zu UC11 LegeGastprofilAn und UC12 BearbeiteGastprofil.
@@ -36,11 +43,16 @@ public class GastService {
     // eindeutig, sie darf also auch nicht einem Mitarbeiter gehören.
     private final BenutzerRepository benutzerRepository;
 
+    // Änderungsprotokoll: wer hat wann einen Gast angelegt oder bearbeitet (Liste "Zuletzt geändert").
+    private final GastaenderungRepository gastaenderungRepository;
+
     // Konstruktor: Spring übergibt beide Repositories automatisch, weil sie hier als Parameter stehen.
     // Bekommt: das GastprofilRepository und das BenutzerRepository. Gibt nichts zurück.
-    public GastService(GastprofilRepository gastprofilRepository, BenutzerRepository benutzerRepository) {
+    public GastService(GastprofilRepository gastprofilRepository, BenutzerRepository benutzerRepository,
+                       GastaenderungRepository gastaenderungRepository) {
         this.gastprofilRepository = gastprofilRepository;
         this.benutzerRepository = benutzerRepository;
+        this.gastaenderungRepository = gastaenderungRepository;
     }
 
     // Legt ein neues Gästeprofil an und speichert es in der Datenbank (UC11).
@@ -60,16 +72,10 @@ public class GastService {
 
         // Schritt 3: Gibt es die E-Mail schon, darf NIE ein zweites Profil entstehen.
         // Die E-Mail ist zugleich der Anmeldename und in der Datenbank eindeutig.
-        if (emailIstVergeben(daten.email())) {
-            throw new IllegalArgumentException(
-                    "Die E-Mail-Adresse " + bereinigeEmail(daten.email()) + " ist bereits vergeben.");
-        }
+        pruefe(!emailIstVergeben(daten.email()), "Die E-Mail-Adresse " + bereinigeEmail(daten.email()) + " ist bereits vergeben.");
 
         // Schritt 3: Gleicher Name und Geburtsdatum → nur anlegen, wenn der Mitarbeiter es so will (E1).
-        if (!trotzDublette && !findeDubletten(daten).isEmpty()) {
-            throw new IllegalArgumentException(
-                    "Es gibt bereits einen Gast mit diesem Namen und Geburtsdatum.");
-        }
+        pruefe(trotzDublette || findeDubletten(daten).isEmpty(), "Es gibt bereits einen Gast mit diesem Namen und Geburtsdatum.");
 
         // Schritt 4: Gast erzeugen. Der Konstruktor braucht E-Mail, Vorname, Nachname, Geburtsdatum.
         Gast neuerGast = new Gast(
@@ -91,7 +97,9 @@ public class GastService {
 
         // Gast in der Datenbank speichern und zurückgeben.
         // Erst beim Speichern vergibt die Datenbank die Gastnummer.
-        return gastprofilRepository.save(neuerGast);
+        Gast gespeichert = gastprofilRepository.save(neuerGast);
+        protokollieren(gespeichert, Gastaenderung.Art.ANGELEGT);
+        return gespeichert;
     }
 
     // Prüft, ob alle Eingaben für ein Gästeprofil gültig sind (UC11, Schritt 2).
@@ -105,18 +113,12 @@ public class GastService {
         pruefePflichtfeld(daten.nachname(), "Bitte einen Nachnamen eingeben.");
 
         // Geburtsdatum: Pflicht, weil wir damit gleichnamige Gäste unterscheiden.
-        if (daten.geburtsdatum() == null) {
-            throw new IllegalArgumentException("Bitte ein Geburtsdatum eingeben.");
-        }
-        if (daten.geburtsdatum().isAfter(LocalDate.now())) {
-            throw new IllegalArgumentException("Das Geburtsdatum darf nicht in der Zukunft liegen.");
-        }
+        pruefe(daten.geburtsdatum() != null, "Bitte ein Geburtsdatum eingeben.");
+        pruefe(!daten.geburtsdatum().isAfter(LocalDate.now()), "Das Geburtsdatum darf nicht in der Zukunft liegen.");
 
         // E-Mail: Pflicht, weil sie in der Datenbank nicht leer sein darf.
         pruefePflichtfeld(daten.email(), "Bitte eine E-Mail-Adresse eingeben.");
-        if (!istGueltigeEmail(daten.email())) {
-            throw new IllegalArgumentException("Bitte eine gültige E-Mail-Adresse eingeben, z. B. max@beispiel.de.");
-        }
+        pruefe(istGueltigeEmail(daten.email()), "Bitte eine gültige E-Mail-Adresse eingeben, z. B. max@beispiel.de.");
 
         // Anschrift: Laut US04 gibt der Mitarbeiter die Anschrift ein.
         pruefePflichtfeld(daten.strasse(), "Bitte eine Straße eingeben.");
@@ -125,9 +127,8 @@ public class GastService {
         pruefePflichtfeld(daten.ort(), "Bitte einen Ort eingeben.");
 
         // Präferenzen sind Freitext. Mehr als 255 Zeichen passen nicht in die Datenbank.
-        if (daten.praeferenzen() != null && daten.praeferenzen().length() > MAX_LAENGE) {
-            throw new IllegalArgumentException("Die Präferenzen dürfen höchstens " + MAX_LAENGE + " Zeichen lang sein.");
-        }
+        pruefe(daten.praeferenzen() == null || daten.praeferenzen().length() <= MAX_LAENGE,
+                "Die Präferenzen dürfen höchstens " + MAX_LAENGE + " Zeichen lang sein.");
     }
 
     // Sucht Gäste, die vermutlich dieselbe Person sind (UC11, Schritt 3).
@@ -136,24 +137,18 @@ public class GastService {
     // Bekommt: die Eingaben aus der Maske (vorher mit pruefeEingaben geprüft).
     // Gibt zurück: Liste der passenden Gäste, jeder nur einmal (leer = keine Dublette).
     public List<Gast> findeDubletten(GastDaten daten) {
+        // Treffer 1: gleiche E-Mail-Adresse (steht vorne in der Liste).
         List<Gast> dubletten = new ArrayList<>();
-
-        // Treffer 1: gleiche E-Mail-Adresse.
-        Optional<Gast> gleicheEmail = gastprofilRepository.findByEmailIgnoreCase(bereinigeEmail(daten.email()));
-        if (gleicheEmail.isPresent()) {
-            dubletten.add(gleicheEmail.get());
-        }
+        gastprofilRepository.findByEmailIgnoreCase(bereinigeEmail(daten.email())).ifPresent(dubletten::add);
 
         // Treffer 2: gleicher Name und gleiches Geburtsdatum.
-        List<Gast> gleicherName = gastprofilRepository.findByVornameIgnoreCaseAndNachnameIgnoreCaseAndGeburtsdatum(
-                daten.vorname().trim(), daten.nachname().trim(), daten.geburtsdatum());
-        for (Gast gast : gleicherName) {
-            // Derselbe Gast kann bei beiden Suchen auftauchen. Dann nur einmal in die Liste.
-            if (!istSchonInListe(gast, dubletten)) {
+        // Derselbe Gast kann bei beiden Suchen auftauchen. Dann nur einmal in die Liste.
+        for (Gast gast : gastprofilRepository.findByVornameIgnoreCaseAndNachnameIgnoreCaseAndGeburtsdatum(
+                daten.vorname().trim(), daten.nachname().trim(), daten.geburtsdatum())) {
+            if (dubletten.stream().noneMatch(vorhandener -> vorhandener.istDerselbeWie(gast))) {
                 dubletten.add(gast);
             }
         }
-
         return dubletten;
     }
 
@@ -177,24 +172,16 @@ public class GastService {
     public List<Gast> sucheGaeste(String suchbegriff) {
         pruefePflichtfeld(suchbegriff, "Bitte einen Namen, eine E-Mail-Adresse oder eine Gastnummer eingeben.");
         String begriff = suchbegriff.trim();
-        List<Gast> treffer = new ArrayList<>();
 
         // Fall 1: nur Ziffern → Gastnummer. Höchstens 9 Ziffern, sonst passt die Zahl nicht in ein int.
+        // .stream().toList(): aus dem Optional (Gast oder nichts) wird eine Liste mit 1 oder 0 Gästen.
         if (begriff.matches("\\d{1,9}")) {
-            Optional<Gast> gast = gastprofilRepository.findById(Integer.parseInt(begriff));
-            if (gast.isPresent()) {
-                treffer.add(gast.get());
-            }
-            return treffer;
+            return gastprofilRepository.findById(Integer.parseInt(begriff)).stream().toList();
         }
 
         // Fall 2: enthält ein @ → E-Mail-Adresse.
         if (begriff.contains("@")) {
-            Optional<Gast> gast = gastprofilRepository.findByEmailIgnoreCase(bereinigeEmail(begriff));
-            if (gast.isPresent()) {
-                treffer.add(gast.get());
-            }
-            return treffer;
+            return gastprofilRepository.findByEmailIgnoreCase(bereinigeEmail(begriff)).stream().toList();
         }
 
         // Fall 3: Name. "Anna Schmidt" wird in die Wörter "anna" und "schmidt" zerlegt.
@@ -205,13 +192,63 @@ public class GastService {
         List<Gast> kandidaten = gastprofilRepository
                 .findByVornameContainingIgnoreCaseOrNachnameContainingIgnoreCase(woerter[0], woerter[0]);
 
-        // ... dann nur die behalten, in deren vollem Namen ALLE Wörter vorkommen.
-        for (Gast gast : kandidaten) {
-            if (enthaeltAlleWoerter(gast.getVollerName().toLowerCase(), woerter)) {
-                treffer.add(gast);
-            }
+        // ... dann nur die behalten, in deren vollem Namen ALLE Wörter vorkommen
+        // (z. B. "anna schmidt" enthält "anna" und "schm").
+        return kandidaten.stream()
+                .filter(gast -> Arrays.stream(woerter).allMatch(gast.getVollerName().toLowerCase()::contains))
+                .toList();
+    }
+
+    // ---------- Änderungsprotokoll und Kennzahlen (Seite "Gästeprofil bearbeiten") ----------
+
+    // Die zuletzt geänderten Gäste, neueste Änderung zuerst. Jeder Gast steht nur einmal drin,
+    // und zwar mit seiner neuesten Änderung (angelegt oder bearbeitet).
+    // Bekommt: wie viele Gäste höchstens. Gibt zurück: die Protokolleinträge.
+    public List<Gastaenderung> zuletztGeaendert(int anzahl) {
+        // Set.add gibt nur beim ersten Mal true zurück → spätere (ältere) Einträge desselben Gastes fallen raus.
+        Set<Integer> schonDrin = new HashSet<>();
+        return gastaenderungRepository.findTop50ByOrderByZeitpunktDescAenderungsNrDesc().stream()
+                .filter(aenderung -> schonDrin.add(aenderung.getGast().getGastNr()))
+                .limit(anzahl)
+                .toList();
+    }
+
+    // Kennzahl "Gäste gesamt".
+    public long anzahlGaeste() {
+        return gastprofilRepository.count();
+    }
+
+    // Kennzahl "Mit Konto": Gäste mit Konto im Gästeportal.
+    public long anzahlMitKonto() {
+        return gastprofilRepository.countByHatKontoTrue();
+    }
+
+    // Kennzahl "Heute geändert": wie viele verschiedene Gäste heute angelegt oder bearbeitet wurden.
+    // Bekommt: heute. Gibt zurück: die Anzahl der Gäste.
+    public long anzahlHeuteGeaendert(LocalDate heute) {
+        return gastaenderungRepository.findByZeitpunktGreaterThanEqual(heute.atStartOfDay()).stream()
+                .map(aenderung -> aenderung.getGast().getGastNr())
+                .distinct()
+                .count();
+    }
+
+    // Schreibt einen Eintrag ins Änderungsprotokoll: Gast, Art, angemeldete Person und Uhrzeit.
+    private void protokollieren(Gast gast, Gastaenderung.Art art) {
+        gastaenderungRepository.save(new Gastaenderung(gast, art, angemeldetePerson(), LocalDateTime.now()));
+    }
+
+    // Name der gerade angemeldeten Person, z. B. "Max Mitarbeiter" oder "Anna Schmidt (Gast)".
+    // SecurityContextHolder: Spring Security merkt sich dort, wer bei dieser Anfrage angemeldet ist.
+    // Ist niemand angemeldet (Testdaten beim Start, Tests), steht "System" im Protokoll.
+    private String angemeldetePerson() {
+        Authentication anmeldung = SecurityContextHolder.getContext().getAuthentication();
+        if (anmeldung == null || !anmeldung.isAuthenticated() || anmeldung instanceof AnonymousAuthenticationToken) {
+            return "System";
         }
-        return treffer;
+        // Ein Gast ändert sein Profil selbst über das Gästeportal (UC21) → "(Gast)" dahinter.
+        return benutzerRepository.findByEmailIgnoreCase(anmeldung.getName())
+                .map(benutzer -> benutzer instanceof Gast ? benutzer.getVollerName() + " (Gast)" : benutzer.getVollerName())
+                .orElse(anmeldung.getName());
     }
 
     // Lädt einen Gast über seine Gastnummer, z. B. um ihn in der Maske anzuzeigen (UC12, Schritt 4).
@@ -219,11 +256,8 @@ public class GastService {
     // Gibt zurück: den Gast mit seinem aktuellen Stand aus der Datenbank.
     // Wirft eine IllegalArgumentException, wenn es keinen Gast mit dieser Nummer gibt.
     public Gast ladeGast(int gastNr) {
-        Optional<Gast> gast = gastprofilRepository.findById(gastNr);
-        if (gast.isEmpty()) {
-            throw new IllegalArgumentException("Es gibt keinen Gast mit der Gastnummer " + gastNr + ".");
-        }
-        return gast.get();
+        return gastprofilRepository.findById(gastNr)
+                .orElseThrow(() -> new IllegalArgumentException("Es gibt keinen Gast mit der Gastnummer " + gastNr + "."));
     }
 
     // Prüft, ob die E-Mail-Adresse schon einem ANDEREN Benutzer gehört (UC12, Schritt 6).
@@ -231,13 +265,9 @@ public class GastService {
     // Bekommt: die Gastnummer des bearbeiteten Gastes und die eingegebene E-Mail-Adresse.
     // Gibt zurück: den anderen Benutzer (Gast oder Mitarbeiter) oder ein leeres Optional, wenn die E-Mail frei ist.
     public Optional<Benutzer> findeAnderenBenutzerMitEmail(int gastNr, String email) {
-        Optional<Benutzer> besitzer = benutzerRepository.findByEmailIgnoreCase(bereinigeEmail(email));
-
-        // Gehört die E-Mail dem bearbeiteten Gast selbst, ist das kein Problem.
-        if (besitzer.isPresent() && besitzer.get().getBenutzerId() == gastNr) {
-            return Optional.empty();
-        }
-        return besitzer;
+        // Gehört die E-Mail dem bearbeiteten Gast selbst, ist das kein Problem (filter → leeres Optional).
+        return benutzerRepository.findByEmailIgnoreCase(bereinigeEmail(email))
+                .filter(besitzer -> besitzer.getBenutzerId() != gastNr);
     }
 
     // Speichert die Änderungen an einem Gästeprofil (UC12, Schritte 5 bis 7).
@@ -258,10 +288,8 @@ public class GastService {
         Gast gast = ladeGast(gastNr);
 
         // Schritt 6: Gehört die E-Mail einem anderen Gast oder Mitarbeiter? → E1, nichts speichern.
-        if (findeAnderenBenutzerMitEmail(gastNr, daten.email()).isPresent()) {
-            throw new IllegalArgumentException(
-                    "Die E-Mail-Adresse " + bereinigeEmail(daten.email()) + " gehört bereits zu einem anderen Benutzer.");
-        }
+        pruefe(findeAnderenBenutzerMitEmail(gastNr, daten.email()).isEmpty(),
+                "Die E-Mail-Adresse " + bereinigeEmail(daten.email()) + " gehört bereits zu einem anderen Benutzer.");
 
         // Schritt 7: Änderungen übernehmen. Stammdaten (Name, Geburtsdatum) ...
         gast.setVorname(daten.vorname().trim());
@@ -281,8 +309,10 @@ public class GastService {
             aktualisiereAdresse(gast.getAdresse(), daten);
         }
 
-        // Speichern und den aktuellen Stand zurückgeben.
-        return gastprofilRepository.save(gast);
+        // Speichern, im Protokoll vermerken und den aktuellen Stand zurückgeben.
+        Gast gespeichert = gastprofilRepository.save(gast);
+        protokollieren(gespeichert, Gastaenderung.Art.BEARBEITET);
+        return gespeichert;
     }
 
     // ---------- Hilfsmethoden (nur innerhalb dieser Klasse) ----------
@@ -292,7 +322,13 @@ public class GastService {
     // Gibt nichts zurück.
     private void pruefePflichtfeld(String eingabe, String fehlermeldung) {
         // isBlank() ist true bei "" und bei Text, der nur aus Leerzeichen besteht.
-        if (eingabe == null || eingabe.isBlank()) {
+        pruefe(eingabe != null && !eingabe.isBlank(), fehlermeldung);
+    }
+
+    // Wirft einen Fehler mit der Meldung für den Mitarbeiter, wenn die Bedingung NICHT erfüllt ist.
+    // Bekommt: ob alles in Ordnung ist und die Fehlermeldung. Gibt nichts zurück.
+    private void pruefe(boolean inOrdnung, String fehlermeldung) {
+        if (!inOrdnung) {
             throw new IllegalArgumentException(fehlermeldung);
         }
     }
@@ -315,62 +351,30 @@ public class GastService {
     // Macht aus einem leeren Feld null, sonst den Text ohne Leerzeichen am Rand.
     // Bekommt: den eingegebenen Text. Gibt zurück: den Text oder null.
     private String leerWirdNull(String eingabe) {
-        if (eingabe == null || eingabe.isBlank()) {
-            return null;
-        }
-        return eingabe.trim();
+        return eingabe == null || eingabe.isBlank() ? null : eingabe.trim();
     }
 
     // Baut aus den Eingaben eine Adresse. Ist kein Land angegeben, wird "Deutschland" eingetragen.
     // Bekommt: die Eingaben aus der Maske. Gibt zurück: die neue Adresse (noch nicht gespeichert).
     private Adresse erstelleAdresse(GastDaten daten) {
+        return new Adresse(daten.strasse().trim(), daten.hausnummer().trim(), daten.plz().trim(), daten.ort().trim(),
+                landOderStandard(daten));
+    }
+
+    // Das eingegebene Land, oder "Deutschland", wenn das Feld leer ist.
+    private String landOderStandard(GastDaten daten) {
         String land = leerWirdNull(daten.land());
-        if (land == null) {
-            land = STANDARD_LAND;
-        }
-        return new Adresse(
-                daten.strasse().trim(),
-                daten.hausnummer().trim(),
-                daten.plz().trim(),
-                daten.ort().trim(),
-                land);
+        return land == null ? STANDARD_LAND : land;
     }
 
     // Überschreibt die Felder einer vorhandenen Adresse mit den neuen Eingaben (UC12).
     // Ist kein Land angegeben, wird "Deutschland" eingetragen (wie in erstelleAdresse).
     // Bekommt: die vorhandene Adresse und die Eingaben aus der Maske. Gibt nichts zurück.
     private void aktualisiereAdresse(Adresse adresse, GastDaten daten) {
-        String land = leerWirdNull(daten.land());
-        if (land == null) {
-            land = STANDARD_LAND;
-        }
         adresse.setStrasse(daten.strasse().trim());
         adresse.setHausnummer(daten.hausnummer().trim());
         adresse.setPlz(daten.plz().trim());
         adresse.setOrt(daten.ort().trim());
-        adresse.setLand(land);
-    }
-
-    // Prüft, ob in einem Namen alle Suchwörter vorkommen (UC12, Gastsuche).
-    // Beispiel: "anna schmidt" enthält "anna" und "schm" → true.
-    // Bekommt: den vollen Namen (klein geschrieben) und die Suchwörter. Gibt zurück: true oder false.
-    private boolean enthaeltAlleWoerter(String name, String[] woerter) {
-        for (String wort : woerter) {
-            if (!name.contains(wort)) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    // Prüft, ob ein Gast schon in der Liste steht (Vergleich über die Gastnummer).
-    // Bekommt: den Gast und die Liste. Gibt zurück: true, wenn er schon drin ist.
-    private boolean istSchonInListe(Gast gast, List<Gast> liste) {
-        for (Gast vorhandener : liste) {
-            if (vorhandener.istDerselbeWie(gast)) {
-                return true;
-            }
-        }
-        return false;
+        adresse.setLand(landOderStandard(daten));
     }
 }

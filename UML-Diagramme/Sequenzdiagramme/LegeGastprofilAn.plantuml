@@ -46,8 +46,9 @@ else Eingaben gültig
         activate DB
         DB --> GastService: g mit Gastnummer
         deactivate DB
+        GastService -> DB: save(Gastaenderung: g, ANGELEGT, angemeldete Person, jetzt)
         GastService --> GastAnlegenView: g
-        Mitarbeiter <-- GastAnlegenView: zeigeErfolg(gastNr), Felder leeren
+        Mitarbeiter <-- GastAnlegenView: zeigeBestaetigung(gastNr), Felder leeren
 
     else Dublette gefunden (E1)
         GastAnlegenView -> GastService: emailIstVergeben(email)
@@ -59,7 +60,7 @@ else Eingaben gültig
         alt Mitarbeiter verwendet bestehendes Profil
             Mitarbeiter -> DublettenDialog: bestehendesProfilVerwenden(gast)
             DublettenDialog --> GastAnlegenView: bestehendenGastVerwenden(gast)
-            Mitarbeiter <-- GastAnlegenView: zeigeErfolg(gastNr), nichts gespeichert
+            Mitarbeiter <-- GastAnlegenView: zeigeBestaetigung(gastNr), nichts gespeichert
         else Mitarbeiter legt trotzdem neu an (nur bei anderer E-Mail)
             Mitarbeiter -> DublettenDialog: trotzdemNeuAnlegen()
             DublettenDialog --> GastAnlegenView: anlegen(daten, true)
@@ -68,7 +69,7 @@ else Eingaben gültig
               weiter wie in Schritt 4
             end note
             GastService --> GastAnlegenView: g
-            Mitarbeiter <-- GastAnlegenView: zeigeErfolg(gastNr), Felder leeren
+            Mitarbeiter <-- GastAnlegenView: zeigeBestaetigung(gastNr), Felder leeren
         else Mitarbeiter bricht ab
             Mitarbeiter -> DublettenDialog: abbrechen()
             Mitarbeiter <-- GastAnlegenView: Eingaben bleiben stehen

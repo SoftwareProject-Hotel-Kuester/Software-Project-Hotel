@@ -266,6 +266,35 @@ class GastServiceTest {
                 () -> gastService.gastprofilBearbeiten(gast.getGastNr(), neu));
     }
 
+    // Änderungsprotokoll: Ein neu angelegter Gast steht in "Zuletzt geändert" ganz oben, als "angelegt".
+    // In Tests ist niemand angemeldet, deshalb steht "System" als Person drin.
+    @Test
+    void anlegenWirdProtokolliert() {
+        Gast gast = gastService.gastprofilAnlegen(beispielDaten("Testine", "Prüfgast", "protokoll@uc11-test.de"), false);
+
+        Gastaenderung neueste = gastService.zuletztGeaendert(5).get(0);
+
+        assertEquals(gast.getGastNr(), neueste.getGast().getGastNr());
+        assertEquals(Gastaenderung.Art.ANGELEGT, neueste.getArt());
+        assertEquals("System", neueste.getGeaendertVon());
+        assertTrue(gastService.anzahlHeuteGeaendert(LocalDate.now()) >= 1);
+    }
+
+    // Nach dem Bearbeiten steht der Gast wieder oben, jetzt als "bearbeitet", und nur EINMAL in der Liste.
+    @Test
+    void bearbeitenWirdProtokolliertUndGastStehtNurEinmalDrin() {
+        Gast gast = gastService.gastprofilAnlegen(beispielDaten("Testine", "Prüfgast", "zweimal@uc11-test.de"), false);
+        gastService.gastprofilBearbeiten(gast.getGastNr(), new GastDaten("Testine", "Prüfgast", GEBURTSDATUM,
+                "zweimal@uc11-test.de", "0521 1", "Teststraße", "2", "33602", "Bielefeld", null, null));
+
+        List<Gastaenderung> zuletzt = gastService.zuletztGeaendert(5);
+
+        assertEquals(gast.getGastNr(), zuletzt.get(0).getGast().getGastNr());
+        assertEquals(Gastaenderung.Art.BEARBEITET, zuletzt.get(0).getArt());
+        long wieOft = zuletzt.stream().filter(a -> a.getGast().getGastNr().equals(gast.getGastNr())).count();
+        assertEquals(1, wieOft);
+    }
+
     // ---------- Hilfsmethoden ----------
 
     // Prüft, ob ein Gast in einer Trefferliste vorkommt (Vergleich über die Gastnummer).

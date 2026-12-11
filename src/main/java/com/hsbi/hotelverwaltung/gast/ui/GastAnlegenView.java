@@ -6,9 +6,10 @@ import com.hsbi.hotelverwaltung.gast.GastService;
 import com.hsbi.hotelverwaltung.layout.MitarbeiterLayout;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
+import com.vaadin.flow.component.card.Card;
 import com.vaadin.flow.component.html.H2;
-import com.vaadin.flow.component.notification.Notification;
-import com.vaadin.flow.component.notification.NotificationVariant;
+import com.vaadin.flow.component.icon.VaadinIcon;
+import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.router.PageTitle;
@@ -23,6 +24,12 @@ import java.util.List;
 // und zeigt dessen Antwort (Erfolg oder Fehlermeldung) an.
 // Die Eingabefelder selbst stehen in GastFormular (gemeinsam mit UC12).
 //
+// Aufbau (Design "Schlosspark"):
+//   Kopf: kleine goldene Überschrift "GÄSTE", Titel, Hinweis zu den Pflichtfeldern
+//   Bestätigung nach dem Anlegen (anfangs versteckt)
+//   Formular in Abschnitten: Person, Kontakt, Anschrift, Wünsche
+//   Aktionsleiste: "Eingaben leeren" links, "Gästeprofil anlegen" rechts
+//
 // @Route: Die Seite ist im Browser unter /gaeste/neu erreichbar, im Rahmen des Mitarbeiterportals.
 // @RolesAllowed: Nur Mitarbeiter und Hotelleitung dürfen Gäste anlegen.
 @Route(value = "gaeste/neu", layout = MitarbeiterLayout.class)
@@ -36,20 +43,37 @@ public class GastAnlegenView extends VerticalLayout {
     // Die Eingabefelder (UC11 Schritt 1).
     private final GastFormular formular = new GastFormular();
 
+    // Bestätigung nach dem Anlegen. Wird bei jedem Erfolg neu gefüllt.
+    private final Card bestaetigung = Anzeigebausteine.helleKarte();
+
     // Konstruktor: baut die Seite auf. Spring übergibt den GastService automatisch.
     // Bekommt: den GastService. Gibt nichts zurück.
     public GastAnlegenView(GastService gastService) {
         this.gastService = gastService;
 
-        // Knöpfe unter dem Formular.
-        Button anlegen = new Button("Gästeprofil anlegen", event -> speichern());
-        anlegen.addThemeVariants(ButtonVariant.PRIMARY);
-        Button leeren = new Button("Eingaben leeren", event -> formular.leeren());
-        leeren.addThemeVariants(ButtonVariant.TERTIARY);
+        bestaetigung.setWidthFull();
+        bestaetigung.setVisible(false);
 
-        // Alles untereinander auf die Seite legen.
-        add(new H2("Gästeprofil anlegen"), formular, new HorizontalLayout(anlegen, leeren));
+        add(Anzeigebausteine.seitenkopf("Gäste", new H2("Gästeprofil anlegen"),
+                        "Felder mit * sind Pflicht. Die Gastnummer vergibt das System automatisch."),
+                bestaetigung, formular.inAbschnitten(), erstelleAktionsleiste());
     }
+
+    // ---------- Aufbau der Seite ----------
+
+    // "Eingaben leeren" links, "Gästeprofil anlegen" rechts, wie man es aus anderen Programmen kennt.
+    private HorizontalLayout erstelleAktionsleiste() {
+        Button leeren = Anzeigebausteine.knopf("Eingaben leeren", ButtonVariant.TERTIARY, () -> formular.leeren());
+        Button anlegen = new Button("Gästeprofil anlegen", VaadinIcon.CHECK.create(), event -> speichern());
+        anlegen.addThemeVariants(ButtonVariant.PRIMARY);
+
+        HorizontalLayout leiste = new HorizontalLayout(leeren, anlegen);
+        leiste.setWidthFull();
+        leiste.setJustifyContentMode(FlexComponent.JustifyContentMode.BETWEEN);
+        return leiste;
+    }
+
+    // ---------- Ablauf ----------
 
     // Wird beim Klick auf "Gästeprofil anlegen" aufgerufen (UC11 Schritte 2 bis 4).
     // Bekommt nichts. Gibt nichts zurück.
@@ -60,7 +84,7 @@ public class GastAnlegenView extends VerticalLayout {
         try {
             gastService.pruefeEingaben(daten);
         } catch (IllegalArgumentException fehler) {
-            zeigeFehler(fehler.getMessage());
+            Anzeigebausteine.meldeFehler(fehler.getMessage());
             return;
         }
 
@@ -74,12 +98,9 @@ public class GastAnlegenView extends VerticalLayout {
             // E1: Dublette gefunden → Mitarbeiter entscheidet im Dialog.
             // Bei gleicher E-Mail darf er NICHT neu anlegen (E-Mail ist eindeutig).
             boolean neuAnlegenErlaubt = !gastService.emailIstVergeben(daten.email());
-            DublettenDialog dialog = new DublettenDialog(
-                    dubletten,
-                    neuAnlegenErlaubt,
+            new DublettenDialog(dubletten, neuAnlegenErlaubt,
                     gewaehlterGast -> bestehendenGastVerwenden(gewaehlterGast),
-                    () -> anlegen(daten, true));
-            dialog.open();
+                    () -> anlegen(daten, true)).open();
         }
     }
 
@@ -89,12 +110,12 @@ public class GastAnlegenView extends VerticalLayout {
     private void anlegen(GastDaten daten, boolean trotzDublette) {
         try {
             Gast neuerGast = gastService.gastprofilAnlegen(daten, trotzDublette);
-            zeigeErfolg("Gästeprofil für " + neuerGast.getVollerName()
-                    + " angelegt. Gastnummer: " + neuerGast.getGastNr());
+            Anzeigebausteine.zeigeBestaetigung(bestaetigung, "✓ " + neuerGast.getVollerName() + " angelegt", neuerGast,
+                    "Weiteren Gast anlegen");
             formular.leeren();
         } catch (IllegalArgumentException fehler) {
             // Eingaben bleiben stehen, damit der Mitarbeiter sie korrigieren kann.
-            zeigeFehler(fehler.getMessage());
+            Anzeigebausteine.meldeFehler(fehler.getMessage());
         }
     }
 
@@ -103,22 +124,8 @@ public class GastAnlegenView extends VerticalLayout {
     // Später kann die Buchung (Gruppe 3, UC08 E1) hier mit diesem Gast weitermachen.
     // Bekommt: den gewählten Gast. Gibt nichts zurück.
     private void bestehendenGastVerwenden(Gast gast) {
-        zeigeErfolg("Bestehendes Gästeprofil wird verwendet: " + gast.getVollerName()
-                + ", Gastnummer " + gast.getGastNr());
+        Anzeigebausteine.zeigeBestaetigung(bestaetigung, "Bestehendes Profil wird verwendet: " + gast.getVollerName(), gast,
+                "Weiteren Gast anlegen");
         formular.leeren();
-    }
-
-    // Grüne Meldung unten links, verschwindet nach 5 Sekunden.
-    // Bekommt: den Text. Gibt nichts zurück.
-    private void zeigeErfolg(String text) {
-        Notification meldung = Notification.show(text, 5000, Notification.Position.BOTTOM_START);
-        meldung.addThemeVariants(NotificationVariant.SUCCESS);
-    }
-
-    // Rote Meldung in der Mitte, bleibt etwas länger stehen.
-    // Bekommt: den Text. Gibt nichts zurück.
-    private void zeigeFehler(String text) {
-        Notification meldung = Notification.show(text, 6000, Notification.Position.MIDDLE);
-        meldung.addThemeVariants(NotificationVariant.ERROR);
     }
 }
