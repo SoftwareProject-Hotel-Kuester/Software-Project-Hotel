@@ -4,6 +4,7 @@ import com.hsbi.hotelverwaltung.domain.Reinigungsstatus;
 import com.hsbi.hotelverwaltung.domain.Zimmerstatus;
 import com.hsbi.hotelverwaltung.zimmerstatus.ReinigungService;
 import com.hsbi.hotelverwaltung.zimmerstatus.ZimmerInfo;
+import com.vaadin.flow.component.badge.Badge;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.notification.Notification;
@@ -13,39 +14,40 @@ import java.time.format.DateTimeFormatter;
 
 /**
  * Kleine Bausteine, die mehrere Ansichten nutzen: farbige Status-Kennzeichen,
- * Sperrgrund-Kasten und Benachrichtigungen. Die Farben stehen direkt im Code,
- * damit sie mit jedem Vaadin-Theme gleich aussehen.
+ * Sperrgrund-Kasten und Benachrichtigungen. Die Farben kommen aus dem Design
+ * „Schlosspark“ (Aura-Farbklassen und Klassen aus styles.css, siehe DESIGN.md).
  */
 final class Anzeige {
 
     static final DateTimeFormatter DATUM = DateTimeFormatter.ofPattern("dd.MM.yyyy");
     static final DateTimeFormatter ZEITPUNKT = DateTimeFormatter.ofPattern("dd.MM. HH:mm");
-    static final String GRAU = "#5f6b7a";
 
     private Anzeige() {
     }
 
     /** Kennzeichen für die Belegung: frei, belegt oder gesperrt. */
-    static Span status(Zimmerstatus status) {
+    static Badge status(Zimmerstatus status) {
         return switch (status) {
-            case BELEGT -> kennzeichen(status.getBezeichnung(), "#1e4fd8", "#e3ebff");
-            case NICHT_BELEGT -> kennzeichen(status.getBezeichnung(), "#3d4a5c", "#eef1f5");
-            case GESPERRT -> kennzeichen(status.getBezeichnung(), "#b3261e", "#fde7e7");
+            case BELEGT -> kennzeichen(status.getBezeichnung(), "aura-accent-blue");
+            case NICHT_BELEGT -> kennzeichen(status.getBezeichnung(), "aura-accent-neutral");
+            case GESPERRT -> kennzeichen(status.getBezeichnung(), "aura-accent-red");
         };
     }
 
     /** Kennzeichen für die Reinigung: gereinigt, zu reinigen, nicht reinigen. */
-    static Span status(Reinigungsstatus status) {
+    static Badge status(Reinigungsstatus status) {
         return switch (status) {
-            case GEREINIGT -> kennzeichen(status.getBezeichnung(), "#1b7a3a", "#e3f6e9");
-            case ZU_REINIGEN -> kennzeichen(status.getBezeichnung(), "#a35200", "#fff1e0");
-            case NICHT_REINIGEN -> kennzeichen(status.getBezeichnung(), "#5b4a8a", "#eeeaf8");
+            case GEREINIGT -> kennzeichen(status.getBezeichnung(), "aura-accent-green");
+            case ZU_REINIGEN -> kennzeichen(status.getBezeichnung(), "aura-accent-orange");
+            case NICHT_REINIGEN -> kennzeichen(status.getBezeichnung(), "aura-accent-purple");
         };
     }
 
     /** Sperrgrund und Herkunft, wird beim Öffnen eines gesperrten Zimmers gezeigt (UC26). */
     static Div sperrgrund(ZimmerInfo zimmer) {
         Span titel = new Span("Sperrgrund");
+        // Klasse aus styles.css (Design „Schlosspark“)
+        titel.addClassName("fehlertext");
         titel.getStyle().set("font-weight", "600");
 
         Div grund = new Div(zimmer.sperrgrund() == null ? "Kein Sperrgrund hinterlegt." : zimmer.sperrgrund());
@@ -55,19 +57,17 @@ final class Anzeige {
         if (zimmer.gemeldetAm() != null && zimmer.gemeldetVon() != null) {
             Span herkunft = new Span("gemeldet am " + zimmer.gemeldetAm().format(DATUM)
                     + " von: " + zimmer.gemeldetVon().getBezeichnung());
-            herkunft.getStyle().set("font-size", "0.85em").set("color", GRAU);
+            herkunft.addClassName("nebentext");
             kasten.add(herkunft);
         }
         kasten.getStyle()
                 .set("display", "flex")
                 .set("flex-direction", "column")
                 .set("gap", "0.25rem")
-                .set("background-color", "#fde7e7")
-                .set("border-left", "4px solid #b3261e")
-                .set("border-radius", "4px")
                 .set("padding", "0.5rem 0.75rem")
                 .set("width", "100%")
                 .set("box-sizing", "border-box");
+        kasten.addClassName("aura-surface-solid");
         return kasten;
     }
 
@@ -96,16 +96,10 @@ final class Anzeige {
         notification.addThemeVariants(NotificationVariant.ERROR);
     }
 
-    private static Span kennzeichen(String text, String farbe, String hintergrund) {
-        Span span = new Span(text);
-        span.getStyle()
-                .set("color", farbe)
-                .set("background-color", hintergrund)
-                .set("border-radius", "999px")
-                .set("padding", "0.1em 0.6em")
-                .set("font-size", "0.85em")
-                .set("font-weight", "600")
-                .set("white-space", "nowrap");
-        return span;
+    private static Badge kennzeichen(String text, String farbKlasse) {
+        // Badge: fertiger Vaadin-Baustein für kurze Status-Anzeigen. Die Farbe kommt über eine Aura-Farbklasse, z. B. "aura-accent-green".
+        Badge kennzeichen = new Badge(text);
+        kennzeichen.addClassName(farbKlasse);
+        return kennzeichen;
     }
 }

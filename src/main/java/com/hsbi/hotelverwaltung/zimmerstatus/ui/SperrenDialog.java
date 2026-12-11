@@ -49,7 +49,8 @@ class SperrenDialog extends Dialog {
         if (!schonGesperrt && daten.istBelegt()) {
             Paragraph warnung = new Paragraph("Achtung: Das Zimmer ist belegt. Bitte dem Gast über "
                     + "„Buchung ändern“ einen Zimmerwechsel wegen Defekt anbieten.");
-            warnung.getStyle().set("color", "#a35200");
+            // Klasse aus styles.css (Design „Schlosspark“)
+            warnung.addClassName("warntext");
             add(warnung);
         }
 
