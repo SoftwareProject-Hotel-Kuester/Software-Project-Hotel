@@ -48,7 +48,6 @@ final class Anzeige {
         Span titel = new Span("Sperrgrund");
         // Klasse aus styles.css (Design „Schlosspark“)
         titel.addClassName("fehlertext");
-        titel.getStyle().set("font-weight", "600");
 
         Div grund = new Div(zimmer.sperrgrund() == null ? "Kein Sperrgrund hinterlegt." : zimmer.sperrgrund());
         grund.getStyle().set("white-space", "pre-wrap");
