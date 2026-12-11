@@ -10,9 +10,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 
 // Fachregeln für den Check-in. Gehört zu UC22 FühreCheckInDurch.
 // Ablauf: View → CheckinService → Repositories → Datenbank.
@@ -63,11 +61,8 @@ public class CheckinService {
     // Bekommt: die Buchungsnummer. Gibt zurück: die Buchung.
     // Wirft eine IllegalArgumentException, wenn es die Buchung nicht gibt.
     public Buchung ladeBuchung(int buchungsNr) {
-        Optional<Buchung> buchung = checkinRepository.findById(buchungsNr);
-        if (buchung.isEmpty()) {
-            throw new IllegalArgumentException("Es gibt keine Buchung mit der Nummer " + buchungsNr + ".");
-        }
-        return buchung.get();
+        return checkinRepository.findById(buchungsNr)
+                .orElseThrow(() -> new IllegalArgumentException("Es gibt keine Buchung mit der Nummer " + buchungsNr + "."));
     }
 
     // Kann ein Gast sofort in dieses Zimmer (UC22, Schritt 4)?
@@ -109,13 +104,9 @@ public class CheckinService {
 
         // Nur Zimmer behalten, die sofort bezogen werden können, und nicht das gebuchte selbst.
         // Bezugsfertig zusätzlich prüfen, weil ein Zimmer auch ohne Buchung als "belegt" markiert sein kann.
-        List<Zimmer> ersatz = new ArrayList<>();
-        for (Zimmer zimmer : frei) {
-            if (zimmer.getZimmerNr() != gebucht.getZimmerNr() && istBezugsfertig(zimmer)) {
-                ersatz.add(zimmer);
-            }
-        }
-        return ersatz;
+        return frei.stream()
+                .filter(zimmer -> zimmer.getZimmerNr() != gebucht.getZimmerNr() && istBezugsfertig(zimmer))
+                .toList();
     }
 
     // Checkt den Gast ein (UC22, Schritt 5 bzw. E1 Schritt 7).
@@ -169,11 +160,8 @@ public class CheckinService {
     // Das Zimmer wird neu geladen, weil es in der Oberfläche veraltet sein kann.
     // Bekommt: die Buchung, das gewählte Zimmer und heute. Gibt zurück: das aktuelle Zimmer.
     private Zimmer pruefeErsatzzimmer(Buchung buchung, Zimmer gewaehlt, LocalDate heute) {
-        Optional<Zimmer> geladen = zimmerRepository.findById(gewaehlt.getZimmerNr());
-        if (geladen.isEmpty()) {
-            throw new IllegalArgumentException("Zimmer " + gewaehlt.getZimmerNr() + " gibt es nicht.");
-        }
-        Zimmer ersatz = geladen.get();
+        Zimmer ersatz = zimmerRepository.findById(gewaehlt.getZimmerNr())
+                .orElseThrow(() -> new IllegalArgumentException("Zimmer " + gewaehlt.getZimmerNr() + " gibt es nicht."));
         Zimmer gebucht = buchung.getZimmer();
 
         // Gleiche Kategorie, damit der gebuchte Preis weiter passt.

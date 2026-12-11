@@ -2,6 +2,7 @@ package com.hsbi.hotelverwaltung.rezeption.ui;
 
 import com.hsbi.hotelverwaltung.domain.Buchung;
 import com.hsbi.hotelverwaltung.domain.Gast;
+import com.hsbi.hotelverwaltung.gast.ui.Anzeigebausteine;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
@@ -11,10 +12,8 @@ import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.html.Span;
 
 import java.math.BigDecimal;
-import java.text.NumberFormat;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
-import java.util.Locale;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
@@ -57,25 +56,23 @@ class CheckoutDialog extends Dialog {
         uebersicht.addClassName("datenliste");
 
         // Schritt 4: Aufenthaltsübersicht wie gebucht.
-        zeigeUebersicht(buchung.getAbreise(), buchung.anzahlNaechte(), new Span(preis(buchung.getGesamtpreis())));
+        zeigeUebersicht(buchung.getAbreise(), buchung.anzahlNaechte(), new Span(Anzeigebausteine.preis(buchung.getGesamtpreis())));
         add(uebersicht, hinweis);
 
         if (reistFrueherAb) {
             // E1, Schritt 4: Das System fragt, ob der Aufenthalt verkürzt werden soll.
-            hinweis.setText("Gebucht ist der Aufenthalt bis " + buchung.getAbreise().format(CheckinView.DATUM)
+            hinweis.setText("Gebucht ist der Aufenthalt bis " + Anzeigebausteine.datum(buchung.getAbreise())
                     + ". Reist der Gast heute ab, wird der Aufenthalt auf heute verkürzt und der Preis neu berechnet.");
-            Button verkuerzen = new Button("Aufenthalt auf heute verkürzen", event -> verkuerzen(verkuerzterPreis));
-            verkuerzen.addThemeVariants(ButtonVariant.PRIMARY);
-            getFooter().add(abbrechenKnopf(), verkuerzen);
+            zeigeKnoepfe(new Button("Aufenthalt auf heute verkürzen", event -> verkuerzen(verkuerzterPreis)));
         } else {
             if (ueberfaellig) {
-                hinweis.setText("Die gebuchte Abreise war am " + buchung.getAbreise().format(CheckinView.DATUM)
+                hinweis.setText("Die gebuchte Abreise war am " + Anzeigebausteine.datum(buchung.getAbreise())
                         + ". Der Preis bleibt wie gebucht.");
                 hinweis.addClassName("warntext");
             } else {
                 hinweis.setText("Bitte den Aufenthalt mit dem Gast durchgehen. Das Zimmer wird danach auf „zu reinigen“ gesetzt.");
             }
-            getFooter().add(abbrechenKnopf(), auscheckenKnopf(false));
+            zeigeKnoepfe(auscheckenKnopf(false));
         }
     }
 
@@ -94,9 +91,9 @@ class CheckoutDialog extends Dialog {
         }
 
         // Neuer Preis, der alte klein und grau dahinter (Klasse "nebentext" aus styles.css).
-        Span alt = new Span(" (vorher " + preis(buchung.getGesamtpreis()) + ")");
+        Span alt = new Span(" (vorher " + Anzeigebausteine.preis(buchung.getGesamtpreis()) + ")");
         alt.addClassName("nebentext");
-        Span preisAnzeige = new Span(new Span(preis(neuerPreis)), alt);
+        Span preisAnzeige = new Span(new Span(Anzeigebausteine.preis(neuerPreis)), alt);
 
         long naechte = ChronoUnit.DAYS.between(buchung.getAnreise(), heute);
         zeigeUebersicht(heute, naechte, preisAnzeige);
@@ -108,49 +105,29 @@ class CheckoutDialog extends Dialog {
         hinweis.setText(text);
         hinweis.removeClassName("fehlertext");
 
-        getFooter().removeAll();
-        getFooter().add(abbrechenKnopf(), auscheckenKnopf(true));
+        zeigeKnoepfe(auscheckenKnopf(true));
     }
 
     // Füllt den Übersichtskasten (Schritt 4 bzw. E1 Schritt 6).
     private void zeigeUebersicht(LocalDate abreise, long naechte, Component preis) {
         uebersicht.removeAll();
-        zeile("Gastnummer", new Span(String.valueOf(buchung.getGast().getGastNr())));
-        zeile("Buchung", new Span("Nr. " + buchung.getBuchungsNr()));
-        zeile("Zimmer", new Span(buchung.getZimmer().getKurzbeschreibung()));
-        zeile("Zeitraum", new Span(buchung.getAnreise().format(CheckinView.DATUM) + " bis " + abreise.format(CheckinView.DATUM)));
-        zeile("Nächte", new Span(String.valueOf(naechte)));
-        zeile("Gesamtpreis", preis);
+        Anzeigebausteine.datenzeile(uebersicht, "Gastnummer", new Span(String.valueOf(buchung.getGast().getGastNr())));
+        Anzeigebausteine.datenzeile(uebersicht, "Buchung", new Span("Nr. " + buchung.getBuchungsNr()));
+        Anzeigebausteine.datenzeile(uebersicht, "Zimmer", new Span(buchung.getZimmer().getKurzbeschreibung()));
+        Anzeigebausteine.datenzeile(uebersicht, "Zeitraum", new Span(Anzeigebausteine.datum(buchung.getAnreise())
+                + " bis " + Anzeigebausteine.datum(abreise)));
+        Anzeigebausteine.datenzeile(uebersicht, "Nächte", new Span(String.valueOf(naechte)));
+        Anzeigebausteine.datenzeile(uebersicht, "Gesamtpreis", preis);
     }
 
-    // "Auschecken": schließt den Dialog und gibt der View Bescheid (Schritt 6).
+    // Knöpfe unten: "Abbrechen" ändert nichts, "Auschecken" schließt den Dialog und gibt der View Bescheid (Schritt 6).
+    private void zeigeKnoepfe(Button weiter) {
+        weiter.addThemeVariants(ButtonVariant.PRIMARY);
+        getFooter().removeAll();
+        getFooter().add(Anzeigebausteine.knopf("Abbrechen", ButtonVariant.TERTIARY, () -> close()), weiter);
+    }
+
     private Button auscheckenKnopf(boolean verkuerzen) {
-        Button auschecken = new Button("Auschecken", event -> {
-            close();
-            beiAuschecken.accept(verkuerzen);
-        });
-        auschecken.addThemeVariants(ButtonVariant.PRIMARY);
-        return auschecken;
-    }
-
-    private Button abbrechenKnopf() {
-        Button abbrechen = new Button("Abbrechen", event -> close());
-        abbrechen.addThemeVariants(ButtonVariant.TERTIARY);
-        return abbrechen;
-    }
-
-    // Eine Zeile "Bezeichnung (grau) – Wert" im Übersichtskasten.
-    private void zeile(String bezeichnung, Component wert) {
-        Span titel = new Span(bezeichnung);
-        titel.addClassName("nebentext");
-        uebersicht.add(titel, wert);
-    }
-
-    // Betrag als Text, z. B. "360,00 €". Wird auch von der CheckoutView benutzt.
-    static String preis(BigDecimal betrag) {
-        if (betrag == null) {
-            return "–";
-        }
-        return NumberFormat.getCurrencyInstance(Locale.GERMANY).format(betrag);
+        return Anzeigebausteine.dialogKnopf(this, "Auschecken", ButtonVariant.PRIMARY, () -> beiAuschecken.accept(verkuerzen));
     }
 }

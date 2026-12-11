@@ -8,7 +8,6 @@ import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.grid.GridVariant;
 import com.vaadin.flow.component.html.Paragraph;
 
-import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.function.Consumer;
 
@@ -21,9 +20,6 @@ import java.util.function.Consumer;
 // Der Dialog selbst entscheidet nichts. Was bei einem Klick passiert, bekommt er
 // von der View mitgegeben (wie im SperrenDialog vom Zimmerstatus).
 class DublettenDialog extends Dialog {
-
-    // Deutsches Datumsformat für die Tabelle, z. B. 04.03.1992.
-    private static final DateTimeFormatter DATUM = DateTimeFormatter.ofPattern("dd.MM.yyyy");
 
     // Tabelle mit den gefundenen Gästen.
     private final Grid<Gast> tabelle = new Grid<>();
@@ -55,9 +51,9 @@ class DublettenDialog extends Dialog {
         // Tabelle mit den gefundenen Gästen.
         tabelle.addColumn(Gast::getGastNr).setHeader("Gastnr.").setAutoWidth(true).setFlexGrow(0);
         tabelle.addColumn(Gast::getVollerName).setHeader("Name").setAutoWidth(true);
-        tabelle.addColumn(gast -> gast.getGeburtsdatum().format(DATUM)).setHeader("Geburtsdatum").setAutoWidth(true);
+        tabelle.addColumn(gast -> Anzeigebausteine.datum(gast.getGeburtsdatum())).setHeader("Geburtsdatum").setAutoWidth(true);
         tabelle.addColumn(Gast::getEmail).setHeader("E-Mail").setAutoWidth(true);
-        tabelle.addColumn(gast -> adresseAlsText(gast)).setHeader("Anschrift").setFlexGrow(1);
+        tabelle.addColumn(gast -> gast.getAdresse() == null ? "–" : gast.getAdresse().alsText()).setHeader("Anschrift").setFlexGrow(1);
         tabelle.setItems(dubletten);
         tabelle.addThemeVariants(GridVariant.ROW_STRIPES);
         tabelle.setAllRowsVisible(true);
@@ -66,38 +62,21 @@ class DublettenDialog extends Dialog {
         add(tabelle);
 
         // Knöpfe unten im Popup.
-        Button abbrechen = new Button("Abbrechen", event -> close());
-        abbrechen.addThemeVariants(ButtonVariant.TERTIARY);
-
-        Button verwenden = new Button("Bestehendes Profil verwenden", event -> {
-            // Welcher Gast ist in der Tabelle ausgewählt?
-            Gast gewaehlt = tabelle.asSingleSelect().getValue();
-            if (gewaehlt == null) {
-                return; // nichts ausgewählt → nichts tun
-            }
-            close();
-            beiVerwenden.accept(gewaehlt);
-        });
-        verwenden.addThemeVariants(ButtonVariant.PRIMARY);
-
-        getFooter().add(abbrechen);
+        getFooter().add(Anzeigebausteine.knopf("Abbrechen", ButtonVariant.TERTIARY, () -> close()));
         // "Trotzdem neu anlegen" gibt es nur, wenn die E-Mail nicht vergeben ist.
         if (neuAnlegenErlaubt) {
-            Button neuAnlegen = new Button("Trotzdem neu anlegen", event -> {
+            getFooter().add(new Button("Trotzdem neu anlegen", event -> {
                 close();
                 beiNeuAnlegen.run();
-            });
-            getFooter().add(neuAnlegen);
+            }));
         }
-        getFooter().add(verwenden);
-    }
-
-    // Anschrift als eine Zeile, z. B. "Hauptstraße 12, 33602 Bielefeld".
-    // Bekommt: den Gast. Gibt zurück: die Anschrift oder "–", wenn keine hinterlegt ist.
-    private String adresseAlsText(Gast gast) {
-        if (gast.getAdresse() == null) {
-            return "–";
-        }
-        return gast.getAdresse().alsText();
+        // Welcher Gast ist in der Tabelle ausgewählt? Nichts ausgewählt → nichts tun.
+        getFooter().add(Anzeigebausteine.knopf("Bestehendes Profil verwenden", ButtonVariant.PRIMARY, () -> {
+            Gast gewaehlt = tabelle.asSingleSelect().getValue();
+            if (gewaehlt != null) {
+                close();
+                beiVerwenden.accept(gewaehlt);
+            }
+        }));
     }
 }

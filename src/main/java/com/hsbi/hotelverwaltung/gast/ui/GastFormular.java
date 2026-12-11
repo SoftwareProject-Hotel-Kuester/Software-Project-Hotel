@@ -4,10 +4,10 @@ import com.hsbi.hotelverwaltung.domain.Adresse;
 import com.hsbi.hotelverwaltung.domain.Gast;
 import com.hsbi.hotelverwaltung.gast.GastDaten;
 import com.vaadin.flow.component.Component;
+import com.vaadin.flow.component.HasValue;
 import com.vaadin.flow.component.card.Card;
 import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.formlayout.FormLayout;
-import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.EmailField;
@@ -15,6 +15,7 @@ import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Locale;
 
 // Die Eingabefelder eines Gästeprofils als eigener Baustein.
@@ -108,11 +109,7 @@ public class GastFormular extends FormLayout {
 
     // Ein Abschnitt: helle Karte (Card + Aura-Klasse) mit kleiner goldener Überschrift (Klasse "eyebrow").
     private Card abschnitt(String titel, Component inhalt) {
-        Span ueberschrift = new Span(titel);
-        ueberschrift.addClassName("eyebrow");
-        Card karte = new Card();
-        karte.addClassName("aura-surface-solid");
-        karte.add(ueberschrift, inhalt);
+        Card karte = Anzeigebausteine.helleKarte(Anzeigebausteine.abschnittstitel(titel), inhalt);
         karte.setWidthFull();
         return karte;
     }
@@ -147,11 +144,7 @@ public class GastFormular extends FormLayout {
         // Die Adresse ist ein eigenes Objekt. Hat der Gast keine, bleiben die Felder leer.
         Adresse adresse = gast.getAdresse();
         if (adresse == null) {
-            strasse.clear();
-            hausnummer.clear();
-            plz.clear();
-            ort.clear();
-            land.clear();
+            List.of(strasse, hausnummer, plz, ort, land).forEach(TextField::clear);
         } else {
             strasse.setValue(textOderLeer(adresse.getStrasse()));
             hausnummer.setValue(textOderLeer(adresse.getHausnummer()));
@@ -164,17 +157,13 @@ public class GastFormular extends FormLayout {
     // Leert alle Felder, z. B. nach dem erfolgreichen Anlegen.
     // Bekommt nichts. Gibt nichts zurück.
     public void leeren() {
-        vorname.clear();
-        nachname.clear();
-        geburtsdatum.clear();
-        email.clear();
-        telefon.clear();
-        strasse.clear();
-        hausnummer.clear();
-        plz.clear();
-        ort.clear();
-        land.clear();
-        praeferenzen.clear();
+        alleFelder().forEach(HasValue::clear);
+    }
+
+    // Alle 11 Felder als Liste, damit man dieselbe Einstellung nicht 11-mal schreiben muss.
+    // HasValue ist das gemeinsame Vaadin-Interface aller Eingabefelder (Wert lesen, setzen, leeren).
+    private List<HasValue<?, ?>> alleFelder() {
+        return List.of(vorname, nachname, geburtsdatum, email, telefon, strasse, hausnummer, plz, ort, land, praeferenzen);
     }
 
     // UC21: Im Gästeportal darf der Gast Name und Geburtsdatum nicht selbst ändern.
@@ -216,14 +205,8 @@ public class GastFormular extends FormLayout {
         praeferenzen.setManualValidation(true);
 
         // Sternchen (*) an den Pflichtfeldern. Nur ein Hinweis, geprüft wird im Service.
-        vorname.setRequiredIndicatorVisible(true);
-        nachname.setRequiredIndicatorVisible(true);
-        geburtsdatum.setRequiredIndicatorVisible(true);
-        email.setRequiredIndicatorVisible(true);
-        strasse.setRequiredIndicatorVisible(true);
-        hausnummer.setRequiredIndicatorVisible(true);
-        plz.setRequiredIndicatorVisible(true);
-        ort.setRequiredIndicatorVisible(true);
+        List.<HasValue<?, ?>>of(vorname, nachname, geburtsdatum, email, strasse, hausnummer, plz, ort)
+                .forEach(feld -> feld.setRequiredIndicatorVisible(true));
 
         // Deutsches Datumsformat (TT.MM.JJJJ) und kein Datum in der Zukunft auswählbar.
         geburtsdatum.setLocale(Locale.GERMANY);
@@ -239,9 +222,6 @@ public class GastFormular extends FormLayout {
     // Vaadin-Textfelder dürfen nicht auf null gesetzt werden. Aus null wird deshalb "".
     // Bekommt: den Text oder null. Gibt zurück: den Text oder "".
     private String textOderLeer(String text) {
-        if (text == null) {
-            return "";
-        }
-        return text;
+        return text == null ? "" : text;
     }
 }

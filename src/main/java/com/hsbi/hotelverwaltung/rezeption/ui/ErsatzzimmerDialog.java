@@ -2,6 +2,7 @@ package com.hsbi.hotelverwaltung.rezeption.ui;
 
 import com.hsbi.hotelverwaltung.domain.Buchung;
 import com.hsbi.hotelverwaltung.domain.Zimmer;
+import com.hsbi.hotelverwaltung.gast.ui.Anzeigebausteine;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.dialog.Dialog;
@@ -25,8 +26,7 @@ class ErsatzzimmerDialog extends Dialog {
         setHeaderTitle("Ersatzzimmer für " + buchung.getGast().getVollerName());
         setWidth("min(32rem, 95vw)");
 
-        Button abbrechen = new Button("Abbrechen", event -> close());
-        abbrechen.addThemeVariants(ButtonVariant.TERTIARY);
+        Button abbrechen = Anzeigebausteine.knopf("Abbrechen", ButtonVariant.TERTIARY, () -> close());
 
         if (ersatzzimmer.isEmpty()) {
             add(new Paragraph("Es ist kein gereinigtes Zimmer derselben Kategorie frei. "
@@ -47,15 +47,14 @@ class ErsatzzimmerDialog extends Dialog {
         tabelle.select(ersatzzimmer.get(0));
         add(tabelle);
 
-        Button einchecken = new Button("In gewähltes Zimmer einchecken", event -> {
+        // Nur wenn ein Zimmer ausgewählt ist (ein Klick auf die gewählte Zeile hebt die Auswahl wieder auf).
+        Button einchecken = Anzeigebausteine.knopf("In gewähltes Zimmer einchecken", ButtonVariant.PRIMARY, () -> {
             Zimmer gewaehlt = tabelle.asSingleSelect().getValue();
-            if (gewaehlt == null) {
-                return;
+            if (gewaehlt != null) {
+                close();
+                beiWahl.accept(gewaehlt);
             }
-            close();
-            beiWahl.accept(gewaehlt);
         });
-        einchecken.addThemeVariants(ButtonVariant.PRIMARY);
         getFooter().add(abbrechen, einchecken);
     }
 }

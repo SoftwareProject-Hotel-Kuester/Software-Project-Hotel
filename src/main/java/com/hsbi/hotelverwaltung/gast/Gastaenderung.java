@@ -74,10 +74,6 @@ public class Gastaenderung {
         this.zeitpunkt = zeitpunkt;
     }
 
-    public Integer getAenderungsNr() {
-        return aenderungsNr;
-    }
-
     public Gast getGast() {
         return gast;
     }

@@ -50,9 +50,9 @@ public class AufenthaltService {
     // damit sie nicht leer ist). Nur echte Aufenthalte bis heute, keine Buchungen in der Zukunft.
     // Bekommt: heute und wie viele höchstens. Gibt zurück: die Buchungen.
     public List<Buchung> letzteAufenthalte(LocalDate heute, int anzahl) {
-        List<Buchung> alle = aufenthaltRepository
-                .findTop20ByStatusInAndAnreiseLessThanEqualOrderByAnreiseDescBuchungsNrDesc(ECHTE_AUFENTHALTE, heute);
-        return alle.subList(0, Math.min(anzahl, alle.size()));
+        return aufenthaltRepository
+                .findTop20ByStatusInAndAnreiseLessThanEqualOrderByAnreiseDescBuchungsNrDesc(ECHTE_AUFENTHALTE, heute)
+                .stream().limit(anzahl).toList();
     }
 
     // Kennzahl "Im Haus": Gäste, die gerade eingecheckt sind.

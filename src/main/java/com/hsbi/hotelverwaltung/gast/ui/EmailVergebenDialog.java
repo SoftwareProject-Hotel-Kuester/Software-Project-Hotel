@@ -2,14 +2,11 @@ package com.hsbi.hotelverwaltung.gast.ui;
 
 import com.hsbi.hotelverwaltung.domain.Benutzer;
 import com.hsbi.hotelverwaltung.domain.Gast;
-import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.card.Card;
 import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Paragraph;
-
-import java.time.format.DateTimeFormatter;
 
 // Popup, wenn die neue E-Mail-Adresse schon einem anderen Benutzer gehört.
 // Gehört zu UC12 BearbeiteGastprofil, E1.
@@ -21,9 +18,6 @@ import java.time.format.DateTimeFormatter;
 // Wie der DublettenDialog entscheidet dieser Dialog nichts selbst: Was beim Verwerfen
 // passiert, gibt ihm die View mit.
 class EmailVergebenDialog extends Dialog {
-
-    // Deutsches Datumsformat, z. B. 04.03.1992.
-    private static final DateTimeFormatter DATUM = DateTimeFormatter.ofPattern("dd.MM.yyyy");
 
     // Konstruktor: baut das Popup auf.
     // Bekommt:
@@ -46,16 +40,9 @@ class EmailVergebenDialog extends Dialog {
         }
 
         // Knöpfe unten im Popup.
-        Button verwerfen = new Button("Änderung verwerfen", event -> {
-            close();
-            beiVerwerfen.run();
-        });
-        verwerfen.addThemeVariants(ButtonVariant.TERTIARY);
-
-        Button korrigieren = new Button("E-Mail korrigieren", event -> close());
-        korrigieren.addThemeVariants(ButtonVariant.PRIMARY);
-
-        getFooter().add(verwerfen, korrigieren);
+        getFooter().add(
+                Anzeigebausteine.dialogKnopf(this, "Änderung verwerfen", ButtonVariant.TERTIARY, beiVerwerfen),
+                Anzeigebausteine.knopf("E-Mail korrigieren", ButtonVariant.PRIMARY, () -> close()));
     }
 
     // Karte mit den wichtigsten Daten des anderen Gastes.
@@ -66,7 +53,7 @@ class EmailVergebenDialog extends Dialog {
         kasten.add(new Div("Gastnummer: " + gast.getGastNr()));
         kasten.add(new Div("Name: " + gast.getVollerName()));
         if (gast.getGeburtsdatum() != null) {
-            kasten.add(new Div("Geburtsdatum: " + gast.getGeburtsdatum().format(DATUM)));
+            kasten.add(new Div("Geburtsdatum: " + Anzeigebausteine.datum(gast.getGeburtsdatum())));
         }
         if (gast.getAdresse() != null) {
             kasten.add(new Div("Anschrift: " + gast.getAdresse().alsText()));

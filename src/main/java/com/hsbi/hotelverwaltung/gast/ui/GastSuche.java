@@ -3,9 +3,7 @@ package com.hsbi.hotelverwaltung.gast.ui;
 import com.hsbi.hotelverwaltung.domain.Gast;
 import com.hsbi.hotelverwaltung.gast.GastService;
 import com.vaadin.flow.component.Component;
-import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.card.Card;
-import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
@@ -13,6 +11,7 @@ import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.value.ValueChangeMode;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.function.Consumer;
 
 // Gastsuche als eigener Baustein: ein Suchfeld und die Treffer als Karten.
@@ -86,9 +85,6 @@ public class GastSuche extends VerticalLayout {
     // Bekommt nichts. Gibt nichts zurück.
     public void zuruecksetzen() {
         suchfeld.clear();
-        treffer.removeAll();
-        trefferTitel.setVisible(false);
-        treffer.setVisible(false);
         suchfeld.focus();
     }
 
@@ -107,9 +103,7 @@ public class GastSuche extends VerticalLayout {
         List<Gast> gefunden = gastService.sucheGaeste(suchfeld.getValue());
         trefferTitel.setText("Suchergebnis (" + gefunden.size() + ")");
         if (gefunden.isEmpty()) {
-            Paragraph keiner = new Paragraph("Kein Gast gefunden.");
-            keiner.addClassName("nebentext");
-            treffer.add(keiner);
+            treffer.add(Anzeigebausteine.nebentext("Kein Gast gefunden."));
         }
         for (Gast gast : gefunden) {
             treffer.add(gastKarte(gast, null, null, knopfText, () -> beiAuswahl.accept(gast)));
@@ -127,13 +121,11 @@ public class GastSuche extends VerticalLayout {
         String detailzeile = details != null ? details : "Gastnr. " + gast.getGastNr() + " · " + gast.getEmail();
         Component ort = gast.getAdresse() == null
                 ? Anzeigebausteine.zweizeilig("–", "", "10em")
-                : Anzeigebausteine.zweizeilig(gast.getAdresse().getOrt(),
-                        gast.getAdresse().getLand() == null ? "" : gast.getAdresse().getLand(), "10em");
+                : Anzeigebausteine.zweizeilig(gast.getAdresse().getOrt(), Objects.toString(gast.getAdresse().getLand(), ""), "10em");
         Component konto = gast.isHatKonto()
                 ? Anzeigebausteine.status("Konto", Anzeigebausteine.BLAU)
                 : Anzeigebausteine.status("ohne Konto", Anzeigebausteine.NEUTRAL);
-        Button knopf = new Button(knopfText, VaadinIcon.ARROW_RIGHT.create(), event -> beiKlick.run());
-        knopf.setIconAfterText(true);
-        return Anzeigebausteine.karte(gast.getVollerName(), detailzeile, datum, ort, konto, knopf);
+        return Anzeigebausteine.karte(gast.getVollerName(), detailzeile, datum, ort, konto,
+                Anzeigebausteine.pfeilKnopf(knopfText, beiKlick));
     }
 }

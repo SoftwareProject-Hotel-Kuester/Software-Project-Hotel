@@ -2,11 +2,9 @@ package com.hsbi.hotelverwaltung.rezeption;
 
 import com.hsbi.hotelverwaltung.domain.Buchung;
 import com.hsbi.hotelverwaltung.domain.Buchungsstatus;
-import com.hsbi.hotelverwaltung.domain.Gast;
 import com.hsbi.hotelverwaltung.domain.Zimmer;
 import org.springframework.data.jpa.repository.JpaRepository;
 
-import java.time.LocalDate;
 import java.util.List;
 
 // Abfragen auf die gemeinsame Buchungs-Tabelle für den Check-out (UC23).
@@ -22,8 +20,4 @@ public interface CheckoutRepository extends JpaRepository<Buchung, Integer> {
     // Spring liest den Namen so: zimmer = ? UND status = ? UND buchungsNr <> ?
     // Wird gebraucht, damit ein Zimmer nur freigegeben wird, wenn wirklich niemand mehr darin wohnt.
     boolean existsByZimmerAndStatusAndBuchungsNrNot(Zimmer zimmer, Buchungsstatus status, Integer buchungsNr);
-
-    // Gibt es für den Gast schon eine Buchung mit dieser Abreise (egal mit welchem Status)?
-    // Gebraucht von den Testdaten, damit pro Tag nichts doppelt angelegt wird.
-    boolean existsByGastAndAbreise(Gast gast, LocalDate abreise);
 }
