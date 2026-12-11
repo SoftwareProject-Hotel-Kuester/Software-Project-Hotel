@@ -356,7 +356,8 @@ public class GastService {
 
     // Baut aus den Eingaben eine Adresse. Ist kein Land angegeben, wird "Deutschland" eingetragen.
     // Bekommt: die Eingaben aus der Maske. Gibt zurück: die neue Adresse (noch nicht gespeichert).
-    private Adresse erstelleAdresse(GastDaten daten) {
+    // Öffentlich, damit auch die Selbstregistrierung (RegistrationService) dieselbe Adresse baut.
+    public Adresse erstelleAdresse(GastDaten daten) {
         return new Adresse(daten.strasse().trim(), daten.hausnummer().trim(), daten.plz().trim(), daten.ort().trim(),
                 landOderStandard(daten));
     }

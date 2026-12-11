@@ -3,6 +3,7 @@ package com.hsbi.hotelverwaltung.registrierung;
 import com.hsbi.hotelverwaltung.domain.Benutzer;
 import com.hsbi.hotelverwaltung.domain.BenutzerRepository;
 import com.hsbi.hotelverwaltung.domain.Gast;
+import com.hsbi.hotelverwaltung.gast.GastDaten;
 import com.hsbi.hotelverwaltung.mail.MailService;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -43,8 +44,13 @@ class RegistrationServiceTest {
     @MockitoBean
     private MailService mailService;
 
-    private RegistrierungsDaten daten(String email) {
-        return new RegistrierungsDaten("Rita", "Registriert", GEBURTSDATUM, email);
+    // Alle Pflichtfelder gefüllt, Telefon, Land und Präferenzen leer.
+    private GastDaten daten(String vorname, String nachname, LocalDate geburtsdatum, String email) {
+        return new GastDaten(vorname, nachname, geburtsdatum, email, "", "Hauptstraße", "12", "33602", "Bielefeld", "", "");
+    }
+
+    private GastDaten daten(String email) {
+        return daten("Rita", "Registriert", GEBURTSDATUM, email);
     }
 
     @Test
@@ -55,6 +61,11 @@ class RegistrationServiceTest {
         assertNull(gast.getPasswort());
         assertFalse(gast.isAktiv());
         assertFalse(gast.isHatKonto());
+        // Anschrift wird mitgespeichert, ein leeres Land wird zu "Deutschland", leeres Telefon zu null.
+        assertEquals("Hauptstraße", gast.getAdresse().getStrasse());
+        assertEquals("Bielefeld", gast.getAdresse().getOrt());
+        assertEquals("Deutschland", gast.getAdresse().getLand());
+        assertNull(gast.getTelefon());
         verify(mailService).sendeBestaetigungsLink(eq("rita@reg-test.de"), eq("Rita"),
                 contains("/passwort-setzen?token="));
     }
@@ -63,7 +74,7 @@ class RegistrationServiceTest {
     void profilOhneKontoWirdNichtUeberschriebenSondernBekommtLink() {
         benutzerRepository.save(new Gast("profil@reg-test.de", "Paul", "Profil", LocalDate.of(1980, 1, 1)));
 
-        registrationService.registrieren(new RegistrierungsDaten("Falscher", "Name", GEBURTSDATUM, "profil@reg-test.de"));
+        registrationService.registrieren(daten("Falscher", "Name", GEBURTSDATUM, "profil@reg-test.de"));
 
         assertEquals("Paul", benutzerRepository.findByEmailIgnoreCase("profil@reg-test.de").orElseThrow().getVorname());
         verify(mailService).sendeBestaetigungsLink(eq("profil@reg-test.de"), eq("Paul"),
@@ -113,11 +124,18 @@ class RegistrationServiceTest {
     @Test
     void ungueltigeEingabenWerdenAbgelehnt() {
         assertThrows(IllegalArgumentException.class, () -> registrationService.registrieren(
-                new RegistrierungsDaten(" ", "Registriert", GEBURTSDATUM, "x@reg-test.de")));
+                daten(" ", "Registriert", GEBURTSDATUM, "x@reg-test.de")));
         assertThrows(IllegalArgumentException.class, () -> registrationService.registrieren(
-                new RegistrierungsDaten("Rita", "Registriert", GEBURTSDATUM, "keine-email")));
+                daten("Rita", "Registriert", GEBURTSDATUM, "keine-email")));
         assertThrows(IllegalArgumentException.class, () -> registrationService.registrieren(
-                new RegistrierungsDaten("Rita", "Registriert", LocalDate.now().plusDays(1), "x@reg-test.de")));
+                daten("Rita", "Registriert", LocalDate.now().plusDays(1), "x@reg-test.de")));
+    }
+
+    @Test
+    void fehlendeAnschriftWirdAbgelehnt() {
+        GastDaten ohneStrasse = new GastDaten("Rita", "Registriert", GEBURTSDATUM, "x@reg-test.de",
+                "", "", "12", "33602", "Bielefeld", "", "");
+        assertThrows(IllegalArgumentException.class, () -> registrationService.registrieren(ohneStrasse));
     }
 
     // Holt das Geheimnis aus dem Link, der an die Attrappe des MailService übergeben wurde.
