@@ -40,10 +40,15 @@ class BuchungErfassenViewTest {
 
     private BucheZimmerAlsMitarbeiter service;
     private BuchungErfassenView view;
+    // Vaadin merkt sich die aktuelle UI nur schwach referenziert. Ohne dieses Feld
+    // kann die Garbage Collection sie im vollen Testlauf wegräumen, dann scheitert
+    // Notification.show mit "No currently active UI found".
+    private UI ui;
 
     @BeforeEach
     void setUp() {
-        UI.setCurrent(new UI());   // für die Meldungen (Notification)
+        ui = new UI();
+        UI.setCurrent(ui);   // für die Meldungen (Notification)
         service = mock(BucheZimmerAlsMitarbeiter.class);
         view = new BuchungErfassenView(service);
 
