@@ -29,7 +29,7 @@ html {
     /* Tabellen auf hellem Grund, wie Karten. */
     --vaadin-grid-background: #fffdf8;
 
-    /* Anmelde-Fenster (LoginOverlay): Kopfbereich in Waldgrün. */
+    /* Anmelde-Fenster (LoginOverlay): Kopf in Waldgrün. */
     --vaadin-login-overlay-brand-background: #2f4a35;
 }
 
@@ -69,6 +69,10 @@ vaadin-app-layout::part(navbar) { border-bottom: 1px solid var(--sparrenhof-lini
 .nebentext { color: var(--vaadin-text-color-secondary); font-size: var(--aura-font-size-s); }
 .warntext { color: var(--aura-orange-text); }
 .fehlertext { color: var(--aura-red-text); }
+/* Große Geldsumme als Titel einer Card, z. B. Gesamtkosten. Textschrift statt Zierschrift, gleich breite Ziffern.
+   Die Card legt die Titelschrift selbst fest, deshalb werden ihre Variablen gesetzt. */
+.gesamtkosten { --vaadin-card-title-font-size: 2.25rem; --vaadin-card-title-font-weight: 700; --vaadin-card-title-line-height: 1.2;
+                --vaadin-card-title-color: var(--aura-accent-text-color); font-variant-numeric: tabular-nums; }
 
 /* Zwei Spalten „Beschriftung – Wert“, z. B. Gastdaten in Dialogen. */
 .datenliste { display: grid; grid-template-columns: max-content 1fr; gap: 0.35rem 1.5rem; }

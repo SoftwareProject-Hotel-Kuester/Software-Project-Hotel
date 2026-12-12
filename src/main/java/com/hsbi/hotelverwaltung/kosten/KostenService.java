@@ -3,7 +3,6 @@ package com.hsbi.hotelverwaltung.kosten;
 import com.hsbi.hotelverwaltung.domain.Buchung;
 import com.hsbi.hotelverwaltung.domain.BuchungRepository;
 import com.hsbi.hotelverwaltung.domain.Buchungsstatus;
-import com.hsbi.hotelverwaltung.domain.Zimmer;
 import com.hsbi.hotelverwaltung.domain.ZimmerRepository;
 import com.hsbi.hotelverwaltung.domain.Zimmerklasse;
 import org.springframework.stereotype.Service;
@@ -110,7 +109,7 @@ public class KostenService {
     private Kostenposten kostenFuerKlasse(Zimmerklasse klasse, LocalDate von, LocalDate bis,
                                           List<Buchung> buchungen) {
         // Ohne Zimmer dieser Klasse entstehen auch keine Kosten.
-        int anzahlZimmer = zaehleZimmer(klasse);
+        int anzahlZimmer = (int) zimmerRepository.countByZimmerklasse(klasse);
         if (anzahlZimmer == 0) {
             return null;
         }
@@ -130,19 +129,6 @@ public class KostenService {
         Kostenposten posten = new Kostenposten(von, bis, klasse);
         posten.berechnen(belegteNaechte, unbelegteNaechte, satz);
         return posten;
-    }
-
-    // Zählt, wie viele Zimmer es von einer Klasse gibt.
-    // Gesperrte Zimmer zählen mit, weil sie trotzdem Kosten verursachen (z. B. Heizung).
-    // Bekommt: die Zimmerklasse. Gibt zurück: die Anzahl der Zimmer.
-    private int zaehleZimmer(Zimmerklasse klasse) {
-        int anzahl = 0;
-        for (Zimmer zimmer : zimmerRepository.findAll()) {
-            if (zimmer.getZimmerklasse() == klasse) {
-                anzahl++;
-            }
-        }
-        return anzahl;
     }
 
     // Zählt die belegten Nächte aller Zimmer einer Klasse im Zeitraum.
@@ -205,21 +191,13 @@ public class KostenService {
     // Nur ein Zeitraum, damit die Summe nicht mehrere Zeiträume vermischt.
     // Gibt zurück: die Posten in der Reihenfolge Economy, Standard, Premium (leer, wenn noch nichts erfasst ist).
     public List<Kostenposten> kostenpostenDesLetztenZeitraums() {
-        List<Kostenposten> ergebnis = new ArrayList<>();
-        List<Kostenposten> alle = kostenpostenRepository.findAllByOrderByKostenNrDesc();
-        if (alle.isEmpty()) {
-            return ergebnis;
+        // Schritt 1: Den neuesten Posten holen. Gibt es keinen, ist noch nichts erfasst.
+        Kostenposten neuester = kostenpostenRepository.findFirstByOrderByKostenNrDesc();
+        if (neuester == null) {
+            return new ArrayList<>();
         }
-
-        // Der neueste Posten bestimmt den Zeitraum. Alle Posten mit demselben Zeitraum gehören dazu.
-        Kostenposten neuester = alle.get(0);
-        for (Kostenposten posten : alle) {
-            if (posten.getZeitraumVon().equals(neuester.getZeitraumVon())
-                    && posten.getZeitraumBis().equals(neuester.getZeitraumBis())) {
-                // Vorne einfügen: Die Liste kommt "neueste zuerst", so wird daraus Economy, Standard, Premium.
-                ergebnis.add(0, posten);
-            }
-        }
-        return ergebnis;
+        // Schritt 2: Alle Posten mit demselben Zeitraum laden, in der Reihenfolge, in der sie gespeichert wurden.
+        return kostenpostenRepository.findByZeitraumVonAndZeitraumBisOrderByKostenNrAsc(
+                neuester.getZeitraumVon(), neuester.getZeitraumBis());
     }
 }
