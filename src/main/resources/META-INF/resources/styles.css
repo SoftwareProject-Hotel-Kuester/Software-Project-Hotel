@@ -198,3 +198,13 @@ vaadin-app-layout::part(navbar) { border-bottom: 1px solid var(--sparrenhof-lini
 .kachel-gruppen { width: 100%; }
 .kachel-gruppe { margin-bottom: 1.5rem; }
 .kachel-gruppe > h3 { margin: 0 0 0.5rem; font-size: var(--aura-font-size-m); color: var(--vaadin-text-color-secondary); }
+
+/* ---------- Statistik (UC31): Kennzahlen und Diagramm ---------- */
+/* Drei Karten nebeneinander über dem Diagramm. */
+.kennzahlen { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; width: 100%; }
+/* Große Zahl als Titel einer Card. Die Card legt die Titelschrift selbst fest, deshalb ihre Variablen. */
+.kennzahl { --vaadin-card-title-font-size: 1.9rem; --vaadin-card-title-font-weight: 700; --vaadin-card-title-line-height: 1.2;
+            --vaadin-card-title-color: var(--aura-accent-text-color); font-variant-numeric: tabular-nums; }
+/* Kasten um das Diagramm, wie die Kacheln mit Goldkante oben. Die Höhe braucht Chart.js. */
+.diagramm { position: relative; width: 100%; height: 420px; box-sizing: border-box; padding: 1rem 1.25rem; background: var(--sparrenhof-karte);
+            border: 1px solid var(--sparrenhof-linie); border-top: 3px solid var(--sparrenhof-gold); }

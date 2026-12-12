@@ -4,27 +4,28 @@ import com.hsbi.hotelverwaltung.domain.Zimmerklasse;
 import com.hsbi.hotelverwaltung.layout.MitarbeiterLayout;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
+import com.vaadin.flow.component.card.Card;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.html.H2;
-import com.vaadin.flow.component.html.Image;
+import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.orderedlayout.FlexLayout;
+import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.component.radiobutton.RadioButtonGroup;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
-import com.vaadin.flow.server.streams.DownloadHandler;
-import com.vaadin.flow.server.streams.DownloadResponse;
 import jakarta.annotation.security.RolesAllowed;
 
-import java.io.ByteArrayInputStream;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Comparator;
 import java.util.Locale;
 
 // Seite "Statistik & Export" der Hotelleitung. Gehört zu UC31 ZeigeStatistik.
-// Oben: Art, Zeitraum und optional die Zimmerklasse. Darunter Diagramm und Tabelle.
+// Oben: Art, Zeitraum und optional die Zimmerklasse. Darunter Kennzahlen, interaktives Diagramm und Tabelle.
 // Der Button "Exportieren" führt zu UC32 (ExportDialog).
 @Route(value = "verwaltung/statistik", layout = MitarbeiterLayout.class)
 @PageTitle("Statistik | Hotel Sparrenhof")
@@ -32,12 +33,12 @@ import java.util.Locale;
 public class StatistikView extends VerticalLayout {
 
     private final StatistikService statistikService;
-    private final StatistikDiagramm diagramm;
 
     private final ComboBox<Statistikart> art = new ComboBox<>("Art");
     private final DatePicker von = new DatePicker("Von (erste Nacht)");
     private final DatePicker bis = new DatePicker("Bis (letzte Nacht)");
     private final ComboBox<Zimmerklasse> zimmerklasse = new ComboBox<>("Zimmerklasse");
+    private final RadioButtonGroup<StatistikDiagrammAnsicht.Darstellung> darstellung = new RadioButtonGroup<>("Darstellung");
     private final Button exportieren = new Button("Exportieren");
 
     private final Paragraph meldung = new Paragraph();
@@ -46,10 +47,8 @@ public class StatistikView extends VerticalLayout {
     // Die angezeigte Auswertung. Genau diese wird exportiert, auch wenn die Felder danach geändert werden.
     private Statistik angezeigt;
 
-    public StatistikView(StatistikService statistikService, StatistikDiagramm diagramm,
-                         ExportService exportService) {
+    public StatistikView(StatistikService statistikService, ExportService exportService) {
         this.statistikService = statistikService;
-        this.diagramm = diagramm;
 
         art.setItems(Statistikart.values());
         art.setItemLabelGenerator(Statistikart::getBezeichnung);
@@ -66,6 +65,16 @@ public class StatistikView extends VerticalLayout {
         zimmerklasse.setPlaceholder("alle");
         zimmerklasse.setClearButtonVisible(true);
 
+        darstellung.setItems(StatistikDiagrammAnsicht.Darstellung.values());
+        darstellung.setItemLabelGenerator(StatistikDiagrammAnsicht.Darstellung::getBezeichnung);
+        darstellung.setValue(StatistikDiagrammAnsicht.Darstellung.BALKEN);
+        // Umschalten zeichnet nur das Diagramm neu, die Auswertung bleibt dieselbe.
+        darstellung.addValueChangeListener(aenderung -> {
+            if (angezeigt != null && aenderung.isFromClient()) {
+                zeigeErgebnis(angezeigt);
+            }
+        });
+
         Button anzeigen = new Button("Anzeigen", klick -> anzeigen());
         anzeigen.addThemeVariants(ButtonVariant.PRIMARY);
 
@@ -73,9 +82,9 @@ public class StatistikView extends VerticalLayout {
         exportieren.setEnabled(false);
         exportieren.addClickListener(klick -> new ExportDialog(exportService, angezeigt).open());
 
-        FlexLayout eingabe = new FlexLayout(art, von, bis, zimmerklasse, anzeigen, exportieren);
+        FlexLayout eingabe = new FlexLayout(art, von, bis, zimmerklasse, darstellung, anzeigen, exportieren);
         eingabe.setFlexWrap(FlexLayout.FlexWrap.WRAP);
-        eingabe.getStyle().set("gap", "var(--lumo-space-m)").set("align-items", "end");
+        eingabe.getStyle().set("gap", "1rem").set("align-items", "end");
 
         ergebnis.setPadding(false);
         add(new H2("Statistik & Export"), eingabe, meldung, ergebnis);
@@ -96,8 +105,7 @@ public class StatistikView extends VerticalLayout {
                         + statistikService.vorschlagBeiLeeremZeitraum(art.getValue(), zimmerklasse.getValue()));
                 return;
             }
-            ergebnis.add(bild(statistik), tabelle(statistik));
-            statistik.hinweise().forEach(hinweis -> ergebnis.add(new Paragraph(hinweis)));
+            zeigeErgebnis(statistik);
             angezeigt = statistik;
             exportieren.setEnabled(true);
         } catch (IllegalArgumentException fehler) {
@@ -105,15 +113,42 @@ public class StatistikView extends VerticalLayout {
         }
     }
 
-    private Image bild(Statistik statistik) {
-        byte[] png = diagramm.alsPng(statistik);
-        DownloadHandler quelle = DownloadHandler.fromInputStream(anfrage -> new DownloadResponse(
-                new ByteArrayInputStream(png), "diagramm.png", "image/png", png.length)).inline();
-        Image bild = new Image(quelle, "Diagramm " + statistik.art().getBezeichnung()
-                + ", die Werte stehen in der Tabelle darunter");
-        bild.setWidth("100%");
-        bild.setMaxWidth(StatistikDiagramm.BREITE + "px");
-        return bild;
+    // Kennzahlen, Diagramm, Tabelle und Hinweise der Auswertung.
+    private void zeigeErgebnis(Statistik statistik) {
+        ergebnis.removeAll();
+        ergebnis.add(kennzahlen(statistik), new StatistikDiagrammAnsicht(statistik, darstellung.getValue()),
+                tabelle(statistik));
+        statistik.hinweise().forEach(hinweis -> ergebnis.add(new Paragraph(hinweis)));
+    }
+
+    // Drei Karten: Gesamtwert, höchster und niedrigster Wert der Diagramm-Spalte.
+    private Div kennzahlen(Statistik statistik) {
+        Statistik.Spalte spalte = statistik.diagrammSpalte();
+        Comparator<Statistik.Zeile> nachWert = Comparator.comparing(statistik::diagrammWert);
+        Statistik.Zeile hoechste = statistik.zeilen().stream().max(nachWert).orElseThrow();
+        Statistik.Zeile niedrigste = statistik.zeilen().stream().min(nachWert).orElseThrow();
+
+        Div reihe = new Div(
+                karte("Gesamt", Statistik.formatiere(statistik.diagrammWert(statistik.gesamt()), spalte.einheit()),
+                        spalte.titel() + ", " + statistik.zeitraumText()),
+                karte("Höchster Wert", Statistik.formatiere(statistik.diagrammWert(hoechste), spalte.einheit()),
+                        hoechste.zeitraum()),
+                karte("Niedrigster Wert", Statistik.formatiere(statistik.diagrammWert(niedrigste), spalte.einheit()),
+                        niedrigste.zeitraum()));
+        reihe.addClassName("kennzahlen");
+        return reihe;
+    }
+
+    private Card karte(String beschriftung, String wert, String zusatz) {
+        Card karte = new Card();
+        karte.addClassName("kennzahl");
+        karte.setTitle(new Span(wert));
+        Span titel = new Span(beschriftung);
+        titel.addClassName("eyebrow");
+        Span unterzeile = new Span(zusatz);
+        unterzeile.addClassName("nebentext");
+        karte.add(titel, unterzeile);
+        return karte;
     }
 
     // Die Tabelle zum Diagramm. Die Gesamtwerte stehen in der Fußzeile.
