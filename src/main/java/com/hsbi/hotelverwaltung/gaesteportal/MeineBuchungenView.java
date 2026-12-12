@@ -3,11 +3,14 @@ package com.hsbi.hotelverwaltung.gaesteportal;
 import com.hsbi.hotelverwaltung.domain.Buchung;
 import com.hsbi.hotelverwaltung.domain.Gast;
 import com.vaadin.flow.component.UI;
+import com.vaadin.flow.component.badge.Badge;
 import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.card.Card;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.notification.Notification;
+import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
@@ -48,7 +51,7 @@ public class MeineBuchungenView extends VerticalLayout {
         // Dann zeigen wir einen Hinweis, statt dass die Seite abstürzt.
         Optional<Gast> gast = aktuellerGast.get();
         if (gast.isEmpty()) {
-            add(new Paragraph("Bitte melde dich an, um deine Buchungen zu sehen."));
+            add(new Paragraph("Bitte melden Sie sich an, um Ihre Buchungen zu sehen."));
             return;
         }
 
@@ -65,10 +68,13 @@ public class MeineBuchungenView extends VerticalLayout {
     }
 
     // UC18 E1: Der Gast hat noch nichts gebucht. Er bekommt einen Button zur Zimmersuche.
+    // Hinweis und Button stehen zusammen in einem Kasten (Card), damit die Seite nicht so leer wirkt.
     private void zeigeHinweisKeineBuchung() {
         Button zurSuche = new Button("Zimmer suchen",
                 klick -> UI.getCurrent().navigate(com.hsbi.hotelverwaltung.zimmersuche.ZimmersucheView.ROUTE));
-        add(new Paragraph("Du hast noch keine Buchung."), zurSuche);
+        Card karte = new Card();
+        karte.add(new Paragraph("Sie haben noch keine Buchung."), zurSuche);
+        add(karte);
     }
 
     // UC18 Schritt 2 und 3: Tabelle mit allen Buchungen des Gastes.
@@ -83,7 +89,9 @@ public class MeineBuchungenView extends VerticalLayout {
         tabelle.addColumn(buchung -> DatumUndPreisFormat.datum(buchung.getAbreise())).setHeader("Abreise");
         tabelle.addColumn(buchung -> buchung.anzahlNaechte()).setHeader("Nächte");
         tabelle.addColumn(buchung -> DatumUndPreisFormat.preis(buchung.getGesamtpreis())).setHeader("Gesamtpreis");
-        tabelle.addColumn(buchung -> buchung.getStatus().getBezeichnung()).setHeader("Status");
+        // Status als farbiges Kennzeichen (Badge) statt als reiner Text, siehe DESIGN.md Regel 2.
+        // addComponentColumn: Die Zelle zeigt eine Komponente (hier das Badge) statt nur Text.
+        tabelle.addComponentColumn(buchung -> statusBadge(buchung)).setHeader("Status");
 
         tabelle.setItems(buchungen);
         tabelle.setAllRowsVisible(true);
@@ -100,11 +108,30 @@ public class MeineBuchungenView extends VerticalLayout {
                         () -> new AendernDialog(gast, buchung, gaesteportalService, tabelleNeuLaden).open(),
                         () -> storniere(gast, buchung, tabelle)).open();
             } catch (BuchungNichtGefundenException fehler) {
-                Notification.show(fehler.getMessage());
+                Notification.show(fehler.getMessage()).addThemeVariants(NotificationVariant.ERROR);
             }
         });
 
-        add(new Paragraph("Klicke auf eine Buchung, um die Details zu sehen."), tabelle);
+        // Hinweis in grauer, kleiner Schrift (Klasse "nebentext" aus styles.css).
+        Paragraph hinweis = new Paragraph("Klicken Sie auf eine Buchung, um die Details zu sehen.");
+        hinweis.addClassName("nebentext");
+        add(hinweis, tabelle);
+    }
+
+    // Farbiges Kennzeichen für den Status, gleiche Farben wie beim Check-in und Check-out:
+    // gebucht = blau, eingecheckt = grün, ausgecheckt = grau, storniert = rot.
+    // Die Farbe kommt über eine fertige Farb-Klasse des Themes Aura, nicht aus dem Java-Code.
+    // static: Das Detail-Fenster (BuchungDetailsDialog) nutzt dieselbe Methode.
+    // Bekommt: die Buchung. Gibt zurück: das Badge für Tabelle und Detail-Fenster.
+    static Badge statusBadge(Buchung buchung) {
+        Badge badge = new Badge(buchung.getStatus().getBezeichnung());
+        switch (buchung.getStatus()) {
+            case GEBUCHT -> badge.addClassName("aura-accent-blue");
+            case EINGECHECKT -> badge.addClassName("aura-accent-green");
+            case AUSGECHECKT -> badge.addClassName("aura-accent-neutral");
+            case STORNIERT -> badge.addClassName("aura-accent-red");
+        }
+        return badge;
     }
 
     // UC20 Schritt 4 bis 6: Buchung stornieren, Meldung zeigen, Tabelle neu laden.
@@ -113,11 +140,13 @@ public class MeineBuchungenView extends VerticalLayout {
     private void storniere(Gast gast, Buchung buchung, Grid<Buchung> tabelle) {
         try {
             gaesteportalService.eigeneBuchungStornieren(gast, buchung.getBuchungsNr(), LocalDate.now());
+            // Grüne Erfolgsmeldung (SUCCESS), rote Meldung bei Fehlern (ERROR).
             Notification.show("Buchung Nr. " + buchung.getBuchungsNr()
-                    + " wurde storniert. Du bekommst eine Bestätigung per E-Mail.");
+                    + " wurde storniert. Sie erhalten eine Bestätigung per E-Mail.")
+                    .addThemeVariants(NotificationVariant.SUCCESS);
         } catch (BuchungNichtGefundenException | IllegalStateException fehler) {
             // Buchung gehört nicht dem Gast oder darf nicht mehr storniert werden.
-            Notification.show(fehler.getMessage());
+            Notification.show(fehler.getMessage()).addThemeVariants(NotificationVariant.ERROR);
         } catch (MailException fehler) {
             // Die Buchung ist schon storniert, nur die E-Mail ging nicht raus.
             Notification.show("Buchung Nr. " + buchung.getBuchungsNr()
