@@ -1,17 +1,15 @@
 package com.hsbi.hotelverwaltung.registrierung;
 
 import com.hsbi.hotelverwaltung.domain.TokenZweck;
+import com.hsbi.hotelverwaltung.design.AnmeldeSeite;
 import com.hsbi.hotelverwaltung.security.LoginView;
-import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.Image;
 import com.vaadin.flow.component.html.Paragraph;
-import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
-import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.PasswordField;
 import com.vaadin.flow.router.BeforeEnterEvent;
 import com.vaadin.flow.router.BeforeEnterObserver;
@@ -32,7 +30,7 @@ import com.vaadin.flow.server.auth.AnonymousAllowed;
 @Route(value = "passwort-setzen", autoLayout = false)
 @PageTitle("Passwort festlegen | Hotel Sparrenhof")
 @AnonymousAllowed
-public class PasswortSetzenView extends VerticalLayout implements BeforeEnterObserver {
+public class PasswortSetzenView extends AnmeldeSeite implements BeforeEnterObserver {
 
     private final RegistrationService registrationService;
     private final TokenService tokenService;
@@ -48,11 +46,8 @@ public class PasswortSetzenView extends VerticalLayout implements BeforeEnterObs
         this.registrationService = registrationService;
         this.tokenService = tokenService;
 
-        setSizeFull();
-        setAlignItems(Alignment.CENTER);
-        // Foto als Hintergrund (Klasse aus styles.css), wie bei Anmeldung und Registrierung.
-        addClassName("titelbild");
-        getStyle().set("overflow", "auto");
+        // Längere Texte (z. B. "Link nicht mehr gültig") sollen umbrechen, statt den Kasten breit zu ziehen.
+        setKastenMaxBreite("460px");
         logo.setHeight("140px");
         passwort.setWidth("320px");
         wiederholung.setWidth("320px");
@@ -78,26 +73,6 @@ public class PasswortSetzenView extends VerticalLayout implements BeforeEnterObs
         speichern.addThemeVariants(ButtonVariant.PRIMARY);
 
         zeigeImKasten(logo, new H2("Passwort festlegen"), passwort, wiederholung, speichern);
-    }
-
-    // Legt den Inhalt in einen hellen Kasten auf dem Foto, wie auf der Anmeldeseite.
-    // "aura-surface-solid" ist eine fertige Klasse des Vaadin-Themes Aura.
-    private void zeigeImKasten(Component... inhalt) {
-        removeAll();
-        VerticalLayout kasten = new VerticalLayout(inhalt);
-        kasten.addClassName("aura-surface-solid");
-        kasten.setAlignItems(Alignment.CENTER);
-        kasten.setWidth(null);
-        // Längere Texte (z. B. "Link nicht mehr gültig") sollen umbrechen, statt den Kasten breit zu ziehen.
-        kasten.setMaxWidth("460px");
-        // "margin: auto" zentriert den Kasten senkrecht, ohne bei kleinen Fenstern oben abzuschneiden.
-        kasten.getStyle().set("margin-block", "auto");
-
-        // Die Lizenz des Fotos verlangt, dass der Fotograf genannt wird.
-        Span bildnachweis = new Span("Foto: Ub12vow, Wikimedia Commons, CC BY-SA 3.0");
-        bildnachweis.addClassName("bildnachweis");
-
-        add(kasten, bildnachweis);
     }
 
     private void speichern() {
