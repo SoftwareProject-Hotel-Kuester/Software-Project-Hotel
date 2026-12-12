@@ -4,6 +4,8 @@ import com.hsbi.hotelverwaltung.domain.Benutzer;
 import com.hsbi.hotelverwaltung.domain.BenutzerRepository;
 import com.hsbi.hotelverwaltung.domain.Gast;
 import com.hsbi.hotelverwaltung.domain.TokenZweck;
+import com.hsbi.hotelverwaltung.gast.GastDaten;
+import com.hsbi.hotelverwaltung.gast.GastService;
 import com.hsbi.hotelverwaltung.mail.MailService;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -11,7 +13,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.charset.StandardCharsets;
-import java.time.LocalDate;
 import java.util.Optional;
 
 /**
@@ -37,6 +38,7 @@ public class RegistrationService {
     private final TokenService tokenService;
     private final MailService mailService;
     private final PasswordEncoder passwordEncoder;
+    private final GastService gastService;
     private final String basisUrl;
 
     // Spring übergibt alles automatisch, die Basisadresse kommt aus der application.yaml.
@@ -44,7 +46,9 @@ public class RegistrationService {
                                TokenService tokenService,
                                MailService mailService,
                                PasswordEncoder passwordEncoder,
+                               GastService gastService,
                                @Value("${hotel.basis-url}") String basisUrl) {
+        this.gastService = gastService;
         this.benutzerRepository = benutzerRepository;
         this.tokenService = tokenService;
         this.mailService = mailService;
@@ -56,7 +60,7 @@ public class RegistrationService {
     // zurückgegeben), damit niemand herausfinden kann, wer schon Kunde ist.
     // Wirft eine IllegalArgumentException, wenn eine Eingabe ungültig ist.
     @Transactional
-    public void registrieren(RegistrierungsDaten daten) {
+    public void registrieren(GastDaten daten) {
         pruefeEingaben(daten);
         String email = daten.email().trim().toLowerCase();
 
@@ -66,6 +70,10 @@ public class RegistrationService {
             // Neue Adresse: Profil ohne Passwort und ohne Konto anlegen.
             Gast neu = new Gast(email, daten.vorname().trim(), daten.nachname().trim(),
                     daten.geburtsdatum());
+            // Optionale Angaben: Leere Felder speichern wir als null, wie in GastService.
+            neu.setTelefon(leerWirdNull(daten.telefon()));
+            neu.setPraeferenzen(leerWirdNull(daten.praeferenzen()));
+            neu.setAdresse(gastService.erstelleAdresse(daten));
             benutzerRepository.save(neu);
             linkSchicken(neu);
         } else if (vorhanden.get() instanceof Gast gast && gast.getPasswort() == null) {
@@ -115,31 +123,23 @@ public class RegistrationService {
                 basisUrl + "/passwort-setzen?token=" + geheimnis);
     }
 
-    private void pruefeEingaben(RegistrierungsDaten daten) {
-        pruefeName(daten.vorname(), "Bitte einen Vornamen eingeben.");
-        pruefeName(daten.nachname(), "Bitte einen Nachnamen eingeben.");
-        if (daten.geburtsdatum() == null) {
-            throw new IllegalArgumentException("Bitte ein Geburtsdatum eingeben.");
-        }
-        if (daten.geburtsdatum().isAfter(LocalDate.now())) {
-            throw new IllegalArgumentException("Das Geburtsdatum darf nicht in der Zukunft liegen.");
-        }
-        if (daten.email() == null || daten.email().isBlank()) {
-            throw new IllegalArgumentException("Bitte eine E-Mail-Adresse eingeben.");
-        }
-        // Einfache Formatprüfung wie in GastService: ein @, davor etwas, danach Domain mit Punkt.
-        if (!daten.email().trim().matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+")) {
-            throw new IllegalArgumentException("Bitte eine gültige E-Mail-Adresse eingeben, z. B. max@beispiel.de.");
-        }
+    // Die Pflichtfelder und Formate prüft der GastService, damit für Registrierung und
+    // "Gast anlegen" dieselben Regeln gelten. Hier kommt nur die Längenprüfung der Namen dazu.
+    private void pruefeEingaben(GastDaten daten) {
+        gastService.pruefeEingaben(daten);
+        pruefeNamenLaenge(daten.vorname());
+        pruefeNamenLaenge(daten.nachname());
     }
 
-    private void pruefeName(String name, String fehlermeldung) {
-        if (name == null || name.isBlank()) {
-            throw new IllegalArgumentException(fehlermeldung);
-        }
+    private void pruefeNamenLaenge(String name) {
         if (name.trim().length() > MAX_NAME_LAENGE) {
             throw new IllegalArgumentException("Der Name darf höchstens " + MAX_NAME_LAENGE + " Zeichen lang sein.");
         }
+    }
+
+    // Leerer Text wird zu null, damit in der Datenbank keine leeren Strings stehen.
+    private String leerWirdNull(String text) {
+        return text == null || text.isBlank() ? null : text.trim();
     }
 
     private void pruefePasswort(String passwort) {

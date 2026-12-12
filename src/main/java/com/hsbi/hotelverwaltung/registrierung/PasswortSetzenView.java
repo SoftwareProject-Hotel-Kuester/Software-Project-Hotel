@@ -1,6 +1,7 @@
 package com.hsbi.hotelverwaltung.registrierung;
 
 import com.hsbi.hotelverwaltung.domain.TokenZweck;
+import com.hsbi.hotelverwaltung.design.AnmeldeSeite;
 import com.hsbi.hotelverwaltung.security.LoginView;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
@@ -9,7 +10,6 @@ import com.vaadin.flow.component.html.Image;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
-import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.PasswordField;
 import com.vaadin.flow.router.BeforeEnterEvent;
 import com.vaadin.flow.router.BeforeEnterObserver;
@@ -30,7 +30,7 @@ import com.vaadin.flow.server.auth.AnonymousAllowed;
 @Route(value = "passwort-setzen", autoLayout = false)
 @PageTitle("Passwort festlegen | Hotel Sparrenhof")
 @AnonymousAllowed
-public class PasswortSetzenView extends VerticalLayout implements BeforeEnterObserver {
+public class PasswortSetzenView extends AnmeldeSeite implements BeforeEnterObserver {
 
     private final RegistrationService registrationService;
     private final TokenService tokenService;
@@ -46,9 +46,8 @@ public class PasswortSetzenView extends VerticalLayout implements BeforeEnterObs
         this.registrationService = registrationService;
         this.tokenService = tokenService;
 
-        setSizeFull();
-        setAlignItems(Alignment.CENTER);
-        setJustifyContentMode(JustifyContentMode.CENTER);
+        // Längere Texte (z. B. "Link nicht mehr gültig") sollen umbrechen, statt den Kasten breit zu ziehen.
+        setKastenMaxBreite("460px");
         logo.setHeight("140px");
         passwort.setWidth("320px");
         wiederholung.setWidth("320px");
@@ -73,8 +72,7 @@ public class PasswortSetzenView extends VerticalLayout implements BeforeEnterObs
         Button speichern = new Button("Passwort festlegen", klick -> speichern());
         speichern.addThemeVariants(ButtonVariant.PRIMARY);
 
-        removeAll();
-        add(logo, new H2("Passwort festlegen"), passwort, wiederholung, speichern);
+        zeigeImKasten(logo, new H2("Passwort festlegen"), passwort, wiederholung, speichern);
     }
 
     private void speichern() {
@@ -95,16 +93,14 @@ public class PasswortSetzenView extends VerticalLayout implements BeforeEnterObs
     }
 
     private void zeigeErfolg() {
-        removeAll();
-        add(logo,
+        zeigeImKasten(logo,
                 new H2("Passwort gespeichert"),
                 new Paragraph("Ihr Konto ist aktiv. Sie können sich jetzt anmelden."),
                 new RouterLink("Zur Anmeldung", LoginView.class));
     }
 
     private void zeigeUngueltig() {
-        removeAll();
-        add(logo,
+        zeigeImKasten(logo,
                 new H2("Link nicht mehr gültig"),
                 new Paragraph("Dieser Link ist abgelaufen oder wurde schon benutzt. "
                         + "Gäste können sich erneut registrieren. Mitarbeiter wenden sich an die Hotelleitung."),
