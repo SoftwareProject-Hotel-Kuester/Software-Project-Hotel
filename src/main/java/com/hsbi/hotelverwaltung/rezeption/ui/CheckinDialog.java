@@ -2,12 +2,11 @@ package com.hsbi.hotelverwaltung.rezeption.ui;
 
 import com.hsbi.hotelverwaltung.domain.Buchung;
 import com.hsbi.hotelverwaltung.domain.Gast;
+import com.hsbi.hotelverwaltung.gast.ui.Anzeigebausteine;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.dialog.Dialog;
-import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Paragraph;
-import com.vaadin.flow.component.html.Span;
 
 // Popup zum Bestätigen des Check-ins. Gehört zu UC22, Schritt 3 bis 5.
 // Zeigt Gästedaten, Buchung und ob das Zimmer bereit ist.
@@ -29,54 +28,28 @@ class CheckinDialog extends Dialog {
         setWidth("min(34rem, 95vw)");
 
         // Gästedaten zum Abgleichen (Schritt 3: "bestätigt, dass die Gästedaten stimmen").
-        Div daten = new Div();
-        daten.getStyle()
-                .set("display", "grid")
-                .set("grid-template-columns", "max-content 1fr")
-                .set("column-gap", "1.5rem")
-                .set("row-gap", "0.35rem")
-                .set("background-color", "#eef1f5")
-                .set("border-radius", "8px")
-                .set("padding", "0.75rem 1rem");
-        zeile(daten, "Gastnummer", String.valueOf(gast.getGastNr()));
-        zeile(daten, "Geburtsdatum", gast.getGeburtsdatum() == null ? "–" : gast.getGeburtsdatum().format(CheckinView.DATUM));
-        zeile(daten, "E-Mail", gast.getEmail());
-        zeile(daten, "Anschrift", gast.getAdresse() == null ? "–" : gast.getAdresse().alsText());
-        zeile(daten, "Buchung", "Nr. " + buchung.getBuchungsNr() + ", "
-                + buchung.getAnreise().format(CheckinView.DATUM) + " bis " + buchung.getAbreise().format(CheckinView.DATUM));
-        zeile(daten, "Zimmer", buchung.getZimmer().getKurzbeschreibung());
-        add(daten);
+        // Zwei Spalten "Bezeichnung – Wert" mit der Klasse "datenliste" aus styles.css (DESIGN.md).
+        add(Anzeigebausteine.datenliste(
+                "Gastnummer", String.valueOf(gast.getGastNr()),
+                "Geburtsdatum", Anzeigebausteine.datum(gast.getGeburtsdatum()),
+                "E-Mail", gast.getEmail(),
+                "Anschrift", gast.getAdresse() == null ? "–" : gast.getAdresse().alsText(),
+                "Buchung", "Nr. " + buchung.getBuchungsNr() + ", " + Anzeigebausteine.datum(buchung.getAnreise())
+                        + " bis " + Anzeigebausteine.datum(buchung.getAbreise()),
+                "Zimmer", buchung.getZimmer().getKurzbeschreibung()));
 
-        Button abbrechen = new Button("Abbrechen", event -> close());
-        abbrechen.addThemeVariants(ButtonVariant.TERTIARY);
-
+        Button abbrechen = Anzeigebausteine.knopf("Abbrechen", ButtonVariant.TERTIARY, () -> close());
         if (bezugsfertig) {
             add(new Paragraph("Bitte die Daten mit dem Gast abgleichen."));
-            Button einchecken = new Button("Gästedaten stimmen – einchecken", event -> {
-                close();
-                beiEinchecken.run();
-            });
-            einchecken.addThemeVariants(ButtonVariant.PRIMARY);
-            getFooter().add(abbrechen, einchecken);
+            getFooter().add(abbrechen, Anzeigebausteine.dialogKnopf(this, "Gästedaten stimmen – einchecken",
+                    ButtonVariant.PRIMARY, beiEinchecken));
         } else {
             // E1: Das gebuchte Zimmer kann nicht bezogen werden.
             Paragraph hinweis = new Paragraph("Zimmer " + buchung.getZimmer().getZimmerNr()
                     + " ist " + grund + ". Bitte ein Ersatzzimmer derselben Kategorie wählen oder abbrechen.");
-            hinweis.getStyle().set("color", "#a35200");
+            hinweis.addClassName("warntext");
             add(hinweis);
-            Button ersatz = new Button("Ersatzzimmer wählen", event -> {
-                close();
-                beiErsatz.run();
-            });
-            ersatz.addThemeVariants(ButtonVariant.PRIMARY);
-            getFooter().add(abbrechen, ersatz);
+            getFooter().add(abbrechen, Anzeigebausteine.dialogKnopf(this, "Ersatzzimmer wählen", ButtonVariant.PRIMARY, beiErsatz));
         }
-    }
-
-    // Eine Zeile "Bezeichnung (grau) – Wert" im Datenkasten.
-    private void zeile(Div kasten, String bezeichnung, String wert) {
-        Span titel = new Span(bezeichnung);
-        titel.getStyle().set("color", "#5f6b7a");
-        kasten.add(titel, new Span(wert));
     }
 }

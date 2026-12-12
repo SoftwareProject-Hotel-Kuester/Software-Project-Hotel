@@ -1,6 +1,8 @@
 package com.hsbi.hotelverwaltung.gaesteportal;
 
 import com.hsbi.hotelverwaltung.buchung.BuchungMitPreisen;
+import com.hsbi.hotelverwaltung.design.Schrittleiste;
+import com.hsbi.hotelverwaltung.domain.Belegungsart;
 import com.hsbi.hotelverwaltung.domain.Buchung;
 import com.hsbi.hotelverwaltung.domain.Gast;
 import com.hsbi.hotelverwaltung.domain.Zimmer;
@@ -60,9 +62,11 @@ public class ZimmerBuchenView extends VerticalLayout implements BeforeEnterObser
     private final GastService gastService;
 
     // Maske 2 -> Maske 3. Merkt sich bei fehlender Anmeldung das Ziel für nach dem Login.
-    public static void oeffnen(Zimmerklasse klasse, LocalDate anreise, LocalDate abreise, int personen) {
+    public static void oeffnen(Zimmerklasse klasse, Belegungsart belegungsart,
+                               LocalDate anreise, LocalDate abreise, int personen) {
         QueryParameters parameter = QueryParameters.simple(Map.of(
                 "klasse", klasse.name(),
+                "belegung", belegungsart.name(),
                 "anreise", anreise.toString(),
                 "abreise", abreise.toString(),
                 "personen", String.valueOf(personen)));
@@ -96,11 +100,12 @@ public class ZimmerBuchenView extends VerticalLayout implements BeforeEnterObser
         QueryParameters parameter = event.getLocation().getQueryParameters();
         try {
             Zimmerklasse klasse = Zimmerklasse.valueOf(parameter.getSingleParameter("klasse").orElseThrow());
+            Belegungsart belegungsart = Belegungsart.valueOf(parameter.getSingleParameter("belegung").orElseThrow());
             LocalDate anreise = LocalDate.parse(parameter.getSingleParameter("anreise").orElseThrow());
             LocalDate abreise = LocalDate.parse(parameter.getSingleParameter("abreise").orElseThrow());
             int personen = Integer.parseInt(parameter.getSingleParameter("personen").orElseThrow());
 
-            zeigeFormular(gast.get(), klasse, anreise, abreise, personen);
+            zeigeFormular(gast.get(), klasse, belegungsart, anreise, abreise, personen);
         } catch (NoSuchElementException | NumberFormatException | DateTimeParseException fehler) {
             zeigeFehler("Bitte wähle zuerst eine Zimmerkategorie aus.");
         } catch (IllegalArgumentException fehler) {
@@ -114,8 +119,9 @@ public class ZimmerBuchenView extends VerticalLayout implements BeforeEnterObser
     // Persönliche Daten eingeben. Oben stehen Kategorie, Zeitraum und Preis als Erinnerung.
     // Die Seite hat zwei Bereiche: "eingabe" (Formular) und "uebersicht" (Zusammenfassung).
     // Es ist immer nur einer davon sichtbar.
-    private void zeigeFormular(Gast gast, Zimmerklasse klasse, LocalDate anreise, LocalDate abreise, int personen) {
-        Zimmer zimmer = zimmersucheService.waehleZimmer(anreise, abreise, personen, klasse);
+    private void zeigeFormular(Gast gast, Zimmerklasse klasse, Belegungsart belegungsart,
+                               LocalDate anreise, LocalDate abreise, int personen) {
+        Zimmer zimmer = zimmersucheService.waehleZimmer(anreise, abreise, personen, klasse, belegungsart);
         BuchungMitPreisen vorschau = gaesteportalService.buchungsvorschau(gast, zimmer.getZimmerNr(),
                 anreise, abreise, LocalDate.now());
 
@@ -125,7 +131,8 @@ public class ZimmerBuchenView extends VerticalLayout implements BeforeEnterObser
         uebersicht.setPadding(false);
         uebersicht.setVisible(false);
 
-        Paragraph kurzinfo = new Paragraph("Kategorie: " + klasse.getBezeichnung() + " · "
+        Paragraph kurzinfo = new Paragraph("Kategorie: " + klasse.getBezeichnung() + " "
+                + belegungsart.getBezeichnung() + " · "
                 + DatumUndPreisFormat.datum(anreise) + " bis " + DatumUndPreisFormat.datum(abreise)
                 + " (" + vorschau.preise().anzahlNaechte() + " Nächte) · Gesamtpreis: "
                 + DatumUndPreisFormat.preis(vorschau.preise().gesamtpreis()));
@@ -134,7 +141,7 @@ public class ZimmerBuchenView extends VerticalLayout implements BeforeEnterObser
         GastFormular formular = new GastFormular();
         formular.fuelleMit(gast);
         Paragraph fehler = new Paragraph();
-        fehler.getStyle().set("color", "var(--lumo-error-text-color)");
+        fehler.addClassName("fehlertext");   // rote Schrift aus styles.css
 
         // Eingaben nur prüfen, noch nichts speichern. Dann weiter zur Zusammenfassung.
         Button weiter = new Button("Weiter zur Übersicht");
@@ -151,7 +158,9 @@ public class ZimmerBuchenView extends VerticalLayout implements BeforeEnterObser
         });
 
         Button zurueck = new Button("Zurück", klick -> UI.getCurrent().getPage().getHistory().back());
-        eingabe.add(new H3("Persönliche Daten"), kurzinfo, formular, fehler, new HorizontalLayout(zurueck, weiter));
+        // Schrittleiste (Design "Schlosspark"): Dateneingabe ist Schritt 3 von 4.
+        eingabe.add(new Schrittleiste(3), new H3("Persönliche Daten"), kurzinfo, formular, fehler,
+                new HorizontalLayout(zurueck, weiter));
         add(eingabe, uebersicht);
     }
 
@@ -164,7 +173,8 @@ public class ZimmerBuchenView extends VerticalLayout implements BeforeEnterObser
         Buchung buchung = vorschau.buchung();
         uebersicht.removeAll();
 
-        uebersicht.add(new H3("Bitte prüfe deine Buchung"));
+        // Schrittleiste (Design "Schlosspark"): Die Übersicht ist Schritt 4 von 4.
+        uebersicht.add(new Schrittleiste(4), new H3("Bitte prüfe deine Buchung"));
         uebersicht.add(new Paragraph("Zimmer: " + zimmer.getKurzbeschreibung()));
         uebersicht.add(new Paragraph("Zeitraum: " + DatumUndPreisFormat.datum(buchung.getAnreise())
                 + " bis " + DatumUndPreisFormat.datum(buchung.getAbreise())));

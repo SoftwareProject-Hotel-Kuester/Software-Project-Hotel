@@ -4,9 +4,10 @@ import com.hsbi.hotelverwaltung.domain.Benutzer;
 import com.hsbi.hotelverwaltung.domain.BenutzerRepository;
 import com.hsbi.hotelverwaltung.gaesteportal.MeineBuchungenView;
 import com.hsbi.hotelverwaltung.gaesteportal.ProfilView;
-import com.hsbi.hotelverwaltung.registrierung.RegistrationView;
+import com.hsbi.hotelverwaltung.security.LoginView;
 import com.hsbi.hotelverwaltung.zimmerstatus.ui.ZimmerreinigungView;
 import com.hsbi.hotelverwaltung.zimmersuche.ZimmersucheView;
+import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.avatar.Avatar;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.html.Div;
@@ -15,8 +16,6 @@ import com.vaadin.flow.component.html.Image;
 import com.vaadin.flow.component.html.Nav;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
-import com.vaadin.flow.component.login.LoginI18n;
-import com.vaadin.flow.component.login.LoginOverlay;
 import com.vaadin.flow.router.RouterLink;
 import com.vaadin.flow.spring.security.AuthenticationContext;
 
@@ -66,36 +65,11 @@ public class WebsiteKopf extends Header {
             String name = benutzer.get().getVollerName();
             rechts.add(new Avatar(name), new Span(name), new Button("Abmelden", klick -> authContext.logout()));
         } else {
-            LoginOverlay anmeldeFenster = anmeldeFenster();
+            // Führt zur Anmeldeseite mit Foto (LoginView), dieselbe wie in der Kopfzeile der Verwaltung.
             Button anmelden = new Button("Anmelden", VaadinIcon.SIGN_IN.create(),
-                    klick -> anmeldeFenster.setOpened(true));
-            rechts.add(anmelden, anmeldeFenster);
+                    klick -> UI.getCurrent().navigate(LoginView.class));
+            rechts.add(anmelden);
         }
         return rechts;
-    }
-
-    // LoginOverlay: fertiger Vaadin-Baustein, der das Anmelde-Formular als Fenster über die Seite legt.
-    // Er schickt E-Mail und Passwort an dieselbe Adresse wie die Login-Seite ("login"), also an Spring Security.
-    // Gibt das fertige, noch geschlossene Fenster zurück.
-    private LoginOverlay anmeldeFenster() {
-        LoginOverlay fenster = new LoginOverlay();
-        fenster.setAction("login");
-        fenster.setForgotPasswordButtonVisible(false);
-
-        // Deutsche Texte. Was hier nicht gesetzt wird, bleibt Vaadin-Standard.
-        LoginI18n texte = LoginI18n.createDefault();
-        LoginI18n.Header kopf = new LoginI18n.Header();
-        kopf.setTitle("Hotel Sparrenhof");
-        kopf.setDescription("Anmeldung für Gäste, Mitarbeiter und Hotelleitung");
-        texte.setHeader(kopf);
-        texte.getForm().setTitle("Anmelden");
-        texte.getForm().setUsername("E-Mail");
-        texte.getForm().setPassword("Passwort");
-        texte.getForm().setSubmit("Anmelden");
-        fenster.setI18n(texte);
-
-        // Unter dem Formular: Link zur Registrierung für neue Gäste (UC14).
-        fenster.getFooter().add(new RouterLink("Noch kein Konto? Jetzt registrieren", RegistrationView.class));
-        return fenster;
     }
 }

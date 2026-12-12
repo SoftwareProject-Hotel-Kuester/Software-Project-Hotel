@@ -148,6 +148,36 @@ class AufenthaltServiceTest {
 
     // ---------- Hilfsmethoden ----------
 
+    // "Letzte Aufenthalte": nur echte Aufenthalte (eingecheckt, ausgecheckt) bis heute, neueste Anreise zuerst.
+    // Zukünftige und stornierte Buchungen sind nicht dabei. Fester Tag in der Zukunft, damit keine
+    // anderen Testdaten dazwischenkommen.
+    @Test
+    void letzteAufenthalteZeigenNurEchteAufenthalteNeuesteZuerst() {
+        LocalDate heute = LocalDate.of(2035, 1, 10);
+        Gast gast = testgast("letzte@uc13-test.de");
+        Zimmer zimmer = zimmer101();
+
+        Buchung abgereist = buchung(gast, zimmer, heute.minusDays(1), heute.plusDays(1), Buchungsstatus.AUSGECHECKT);
+        Buchung imHaus = buchung(gast, zimmer, heute.minusDays(2), heute.plusDays(3), Buchungsstatus.EINGECHECKT);
+        Buchung zukunft = buchung(gast, zimmer, heute.plusDays(2), heute.plusDays(4), Buchungsstatus.EINGECHECKT);
+        Buchung storniert = buchung(gast, zimmer, heute.minusDays(1), heute.plusDays(2), Buchungsstatus.STORNIERT);
+
+        List<Buchung> letzte = aufenthaltService.letzteAufenthalte(heute, 8);
+
+        assertEquals(abgereist.getBuchungsNr(), letzte.get(0).getBuchungsNr());
+        assertEquals(imHaus.getBuchungsNr(), letzte.get(1).getBuchungsNr());
+        assertFalse(letzte.stream().anyMatch(b -> b.getBuchungsNr().equals(zukunft.getBuchungsNr())));
+        assertFalse(letzte.stream().anyMatch(b -> b.getBuchungsNr().equals(storniert.getBuchungsNr())));
+        assertTrue(aufenthaltService.anzahlImHaus() >= 2);
+    }
+
+    // Speichert eine Buchung mit einem bestimmten Status.
+    private Buchung buchung(Gast gast, Zimmer zimmer, LocalDate anreise, LocalDate abreise, Buchungsstatus status) {
+        Buchung buchung = new Buchung(gast, zimmer, anreise, abreise, new BigDecimal("200.00"));
+        buchung.setStatus(status);
+        return buchungRepository.save(buchung);
+    }
+
     // Legt einen gültigen Testgast an (Name gleich, E-Mail unterschiedlich; trotzDublette = true).
     private Gast testgast(String email) {
         return gastService.gastprofilAnlegen(new GastDaten("Hanna", "Historie", LocalDate.of(1988, 8, 8), email, null,

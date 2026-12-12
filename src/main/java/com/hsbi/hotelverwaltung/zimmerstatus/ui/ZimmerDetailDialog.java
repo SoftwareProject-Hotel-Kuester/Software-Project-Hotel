@@ -62,7 +62,9 @@ class ZimmerDetailDialog extends Dialog {
 
     private static HorizontalLayout zeile(String bezeichnung, Component wert) {
         Span label = new Span(bezeichnung);
-        label.getStyle().set("min-width", "8rem").set("color", Anzeige.GRAU);
+        // Klasse aus styles.css (Design „Schlosspark“)
+        label.addClassName("nebentext");
+        label.getStyle().set("min-width", "8rem");
         HorizontalLayout zeile = new HorizontalLayout(label, wert);
         zeile.setAlignItems(FlexComponent.Alignment.BASELINE);
         return zeile;

@@ -78,8 +78,9 @@ else Eingaben gültig
         activate DB
         DB --> GastService: g
         deactivate DB
+        GastService -> DB: save(Gastaenderung: g, BEARBEITET, angemeldete Person, jetzt)
         GastService --> GastBearbeitenView: g
-        Mitarbeiter <-- GastBearbeitenView: zeigeErfolg(), Suche zurücksetzen
+        Mitarbeiter <-- GastBearbeitenView: zeigeBestaetigung(), zurück zur Liste,\n"Zuletzt geändert" neu laden
     end
 end
 

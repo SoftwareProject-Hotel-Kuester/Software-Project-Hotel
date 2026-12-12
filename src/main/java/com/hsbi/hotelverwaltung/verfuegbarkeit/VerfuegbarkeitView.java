@@ -1,8 +1,10 @@
 package com.hsbi.hotelverwaltung.verfuegbarkeit;
 
+import com.hsbi.hotelverwaltung.buchung.ui.Zimmervormerkung;
 import com.hsbi.hotelverwaltung.domain.Belegungsart;
 import com.hsbi.hotelverwaltung.domain.Zimmer;
 import com.hsbi.hotelverwaltung.domain.Zimmerklasse;
+import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.combobox.ComboBox;
@@ -90,6 +92,8 @@ public class VerfuegbarkeitView extends VerticalLayout {
         // Nachtpreis am Anreisetag (UC03) und Gesamtpreis für den ganzen Aufenthalt (UC05).
         tabelle.addColumn(this::nachtpreisText).setHeader("Nachtpreis");
         tabelle.addColumn(this::gesamtpreisText).setHeader("Gesamtpreis");
+        // Klick auf eine Zeile: weiter zu "Neue Buchung" (UC08) mit diesem Zimmer.
+        tabelle.addItemClickListener(klick -> zurBuchung(klick.getItem()));
         tabelle.setVisible(false);
 
         add(new H2("Verfügbarkeit prüfen"), formular, hinweis, tabelle);
@@ -117,13 +121,22 @@ public class VerfuegbarkeitView extends VerticalLayout {
                 // UC05, Nachbedingung: Neben Nachtpreis und Gesamtpreis wird auch die Anzahl der Nächte angezeigt.
                 // ChronoUnit.DAYS.between zählt die Tage zwischen Anreise und Abreise, das sind genau die Nächte.
                 long naechte = ChronoUnit.DAYS.between(gesuchteAnreise, gesuchteAbreise);
-                hinweis.setText(freieZimmer.size() + " freie(s) Zimmer für " + naechte + " Nacht/Nächte gefunden.");
+                hinweis.setText(freieZimmer.size() + " freie(s) Zimmer für " + naechte + " Nacht/Nächte gefunden. "
+                        + "Zum Buchen auf ein Zimmer klicken.");
             }
         } catch (IllegalArgumentException fehler) {
             // Ungültige Eingabe, z. B. Abreise vor Anreise: Meldung anzeigen
             tabelle.setVisible(false);
             hinweis.setText(fehler.getMessage());
         }
+    }
+
+    // Öffnet "Neue Buchung" und gibt Zeitraum und Zimmer in der Adresse mit (Zimmervormerkung).
+    // Belegungsart und Klasse ergeben sich dort aus der Zimmernummer.
+    // Mitgegeben wird der Zeitraum der letzten Suche, nicht der aktuelle Inhalt der Datumsfelder.
+    private void zurBuchung(Zimmer zimmer) {
+        Zimmervormerkung vormerkung = new Zimmervormerkung(zimmer.getZimmerNr(), gesuchteAnreise, gesuchteAbreise);
+        UI.getCurrent().navigate("buchungen/neu", vormerkung.alsParameter());
     }
 
     // Text für die Spalte "Nachtpreis" (UC03).

@@ -33,4 +33,7 @@ public interface GastprofilRepository extends JpaRepository<Gast, Integer> {
     // Gibt zurück: Liste der passenden Gäste (leer, wenn es keine gibt).
     List<Gast> findByVornameContainingIgnoreCaseOrNachnameContainingIgnoreCase(
             String vorname, String nachname);
+
+    // Zählt die Gäste mit Konto im Gästeportal (Kennzahl auf "Gästeprofil bearbeiten").
+    long countByHatKontoTrue();
 }

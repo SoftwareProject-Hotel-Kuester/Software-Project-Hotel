@@ -41,7 +41,8 @@ public class ZimmerstatusView extends VerticalLayout {
         this.facilityService = facilityService;
         this.reinigungService = reinigungService;
 
-        kennzahlen.getStyle().set("color", Anzeige.GRAU);
+        // Klasse aus styles.css (Design „Schlosspark“)
+        kennzahlen.addClassName("nebentext");
         add(new H2("Zimmerstatus"), erstelleWerkzeugleiste(), reinigungHinweis, kennzahlen, erstelleTabelle());
         aktualisieren();
     }

@@ -2,13 +2,11 @@ package com.hsbi.hotelverwaltung.gast.ui;
 
 import com.hsbi.hotelverwaltung.domain.Benutzer;
 import com.hsbi.hotelverwaltung.domain.Gast;
-import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
+import com.vaadin.flow.component.card.Card;
 import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Paragraph;
-
-import java.time.format.DateTimeFormatter;
 
 // Popup, wenn die neue E-Mail-Adresse schon einem anderen Benutzer gehört.
 // Gehört zu UC12 BearbeiteGastprofil, E1.
@@ -20,9 +18,6 @@ import java.time.format.DateTimeFormatter;
 // Wie der DublettenDialog entscheidet dieser Dialog nichts selbst: Was beim Verwerfen
 // passiert, gibt ihm die View mit.
 class EmailVergebenDialog extends Dialog {
-
-    // Deutsches Datumsformat, z. B. 04.03.1992.
-    private static final DateTimeFormatter DATUM = DateTimeFormatter.ofPattern("dd.MM.yyyy");
 
     // Konstruktor: baut das Popup auf.
     // Bekommt:
@@ -45,34 +40,24 @@ class EmailVergebenDialog extends Dialog {
         }
 
         // Knöpfe unten im Popup.
-        Button verwerfen = new Button("Änderung verwerfen", event -> {
-            close();
-            beiVerwerfen.run();
-        });
-        verwerfen.addThemeVariants(ButtonVariant.TERTIARY);
-
-        Button korrigieren = new Button("E-Mail korrigieren", event -> close());
-        korrigieren.addThemeVariants(ButtonVariant.PRIMARY);
-
-        getFooter().add(verwerfen, korrigieren);
+        getFooter().add(
+                Anzeigebausteine.dialogKnopf(this, "Änderung verwerfen", ButtonVariant.TERTIARY, beiVerwerfen),
+                Anzeigebausteine.knopf("E-Mail korrigieren", ButtonVariant.PRIMARY, () -> close()));
     }
 
-    // Kasten mit den wichtigsten Daten des anderen Gastes.
-    // Bekommt: den Gast. Gibt zurück: den Kasten.
-    private Div gastDaten(Gast gast) {
-        Div kasten = new Div();
+    // Karte mit den wichtigsten Daten des anderen Gastes.
+    // Card: fertiger Vaadin-Baustein für Kästen, sieht automatisch wie das Design aus (DESIGN.md).
+    // Bekommt: den Gast. Gibt zurück: die Karte.
+    private Card gastDaten(Gast gast) {
+        Card kasten = new Card();
         kasten.add(new Div("Gastnummer: " + gast.getGastNr()));
         kasten.add(new Div("Name: " + gast.getVollerName()));
         if (gast.getGeburtsdatum() != null) {
-            kasten.add(new Div("Geburtsdatum: " + gast.getGeburtsdatum().format(DATUM)));
+            kasten.add(new Div("Geburtsdatum: " + Anzeigebausteine.datum(gast.getGeburtsdatum())));
         }
         if (gast.getAdresse() != null) {
             kasten.add(new Div("Anschrift: " + gast.getAdresse().alsText()));
         }
-        kasten.getStyle()
-                .set("background-color", "#eef1f5")
-                .set("border-radius", "8px")
-                .set("padding", "0.5rem 0.75rem");
         return kasten;
     }
 }
