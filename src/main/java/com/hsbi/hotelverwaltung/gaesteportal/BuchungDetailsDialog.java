@@ -3,9 +3,13 @@ package com.hsbi.hotelverwaltung.gaesteportal;
 import com.hsbi.hotelverwaltung.domain.Buchung;
 import com.hsbi.hotelverwaltung.domain.Buchungsstatus;
 import com.hsbi.hotelverwaltung.domain.Zimmer;
+import com.hsbi.hotelverwaltung.gast.ui.Anzeigebausteine;
 import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.card.Card;
 import com.vaadin.flow.component.dialog.Dialog;
+import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Paragraph;
+import com.vaadin.flow.component.html.Span;
 
 import java.time.LocalDate;
 
@@ -24,16 +28,25 @@ class BuchungDetailsDialog extends Dialog {
     BuchungDetailsDialog(Buchung buchung, Runnable beimAendern, Runnable beimStornieren) {
         setHeaderTitle("Buchung Nr. " + buchung.getBuchungsNr());
 
+        // Die Daten stehen in zwei Spalten "Beschriftung – Wert" (Klasse "datenliste")
+        // in einem Kasten (Card). Die Bausteine dafür kommen aus Anzeigebausteine,
+        // so sieht es genauso aus wie bei Check-in und Check-out.
         Zimmer zimmer = buchung.getZimmer();
-        add(new Paragraph("Zimmer: " + zimmer.getZimmerNr() + ", " + zimmer.getEtage() + ". Etage"));
-        add(new Paragraph("Klasse: " + zimmer.getZimmerklasse().getBezeichnung()));
-        add(new Paragraph("Belegungsart: " + zimmer.getBelegungsart().getBezeichnung()));
-        add(new Paragraph("Zeitraum: " + DatumUndPreisFormat.datum(buchung.getAnreise())
-                + " bis " + DatumUndPreisFormat.datum(buchung.getAbreise())));
-        add(new Paragraph("Nächte: " + buchung.anzahlNaechte()));
-        add(new Paragraph("Gesamtpreis: " + DatumUndPreisFormat.preis(buchung.getGesamtpreis())));
-        add(new Paragraph("Status: " + buchung.getStatus().getBezeichnung()));
-        add(new Paragraph("Gebucht am: " + DatumUndPreisFormat.datum(buchung.getErstelltAm())));
+        Div daten = Anzeigebausteine.datenliste(
+                "Zimmer", zimmer.getZimmerNr() + ", " + zimmer.getEtage() + ". Etage",
+                "Klasse", zimmer.getZimmerklasse().getBezeichnung(),
+                "Belegungsart", zimmer.getBelegungsart().getBezeichnung(),
+                "Zeitraum", DatumUndPreisFormat.datum(buchung.getAnreise())
+                        + " bis " + DatumUndPreisFormat.datum(buchung.getAbreise()),
+                "Nächte", String.valueOf(buchung.anzahlNaechte()),
+                "Gesamtpreis", DatumUndPreisFormat.preis(buchung.getGesamtpreis()));
+        // Der Status ist kein Text, sondern ein farbiges Badge. Deshalb einzeln mit datenzeile.
+        Anzeigebausteine.datenzeile(daten, "Status", MeineBuchungenView.statusBadge(buchung));
+        Anzeigebausteine.datenzeile(daten, "Gebucht am", new Span(DatumUndPreisFormat.datum(buchung.getErstelltAm())));
+
+        Card karte = new Card();
+        karte.add(daten);
+        add(karte);
 
         // UC19 und UC20: Ändern und Stornieren gehen nur, wenn die Buchung "gebucht" ist
         // und die Anreise in der Zukunft liegt. Die Regel steht in der Klasse Buchung.
@@ -69,9 +82,8 @@ class BuchungDetailsDialog extends Dialog {
     private void zeigeHotelKontakt() {
         Dialog kontakt = new Dialog();
         kontakt.setHeaderTitle("Stornieren nicht möglich");
-        kontakt.add(new Paragraph("Du bist bereits eingecheckt. Bitte wende dich direkt an die Rezeption."));
-        kontakt.add(new Paragraph("Telefon: " + HOTEL_TELEFON));
-        kontakt.add(new Paragraph("E-Mail: " + HOTEL_EMAIL));
+        kontakt.add(new Paragraph("Sie sind bereits eingecheckt. Bitte wenden Sie sich direkt an die Rezeption."));
+        kontakt.add(Anzeigebausteine.datenliste("Telefon", HOTEL_TELEFON, "E-Mail", HOTEL_EMAIL));
         kontakt.getFooter().add(new Button("OK", klick -> kontakt.close()));
         kontakt.open();
     }

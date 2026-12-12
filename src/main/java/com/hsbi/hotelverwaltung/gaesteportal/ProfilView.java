@@ -7,6 +7,7 @@ import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.notification.Notification;
+import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
@@ -50,7 +51,10 @@ public class ProfilView extends VerticalLayout {
         Button speichern = new Button("Speichern", klick -> speichern(gast.get()));
         speichern.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
 
-        add(new Paragraph("Name und Geburtsdatum kann nur das Hotel ändern."), formular, speichern, hinweis);
+        // Hinweis in grauer, kleiner Schrift (Klasse "nebentext" aus styles.css).
+        Paragraph nurHotel = new Paragraph("Name und Geburtsdatum kann nur das Hotel ändern.");
+        nurHotel.addClassName("nebentext");
+        add(nurHotel, formular, speichern, hinweis);
     }
 
     // Schritt 4 und 5: Speichern und Erfolg melden.
@@ -60,20 +64,21 @@ public class ProfilView extends VerticalLayout {
 
             if (emailGeaendert) {
                 // E1: Die neue Adresse gilt erst nach dem Klick auf den Link.
-                hinweis.setText("Deine Daten sind gespeichert. Wir haben einen Bestätigungslink an "
-                        + formular.getEmail().trim() + " geschickt. Bis du ihn öffnest, meldest du dich "
-                        + "weiter mit deiner bisherigen Adresse " + gast.getEmail() + " an.");
+                hinweis.setText("Ihre Daten sind gespeichert. Wir haben einen Bestätigungslink an "
+                        + formular.getEmail().trim() + " geschickt. Bis Sie ihn öffnen, melden Sie sich "
+                        + "weiter mit Ihrer bisherigen Adresse " + gast.getEmail() + " an.");
             } else {
                 hinweis.setText("");
             }
-            Notification.show("Dein Profil wurde gespeichert.");
+            // Grüne Erfolgsmeldung (SUCCESS), rote Meldung bei Fehlern (ERROR).
+            Notification.show("Ihr Profil wurde gespeichert.").addThemeVariants(NotificationVariant.SUCCESS);
         } catch (IllegalArgumentException fehler) {
             // E2: Die Änderung ist so nicht erlaubt. Meldung zeigen, der Gast korrigiert seine Eingabe.
-            Notification.show(fehler.getMessage());
+            Notification.show(fehler.getMessage()).addThemeVariants(NotificationVariant.ERROR);
         } catch (MailException fehler) {
             // Die übrigen Daten sind gespeichert, nur der Link ging nicht raus.
-            hinweis.setText("Deine Daten sind gespeichert, aber der Bestätigungslink für die neue "
-                    + "E-Mail-Adresse konnte nicht verschickt werden. Bitte versuche es später noch einmal.");
+            hinweis.setText("Ihre Daten sind gespeichert, aber der Bestätigungslink für die neue "
+                    + "E-Mail-Adresse konnte nicht verschickt werden. Bitte versuchen Sie es später noch einmal.");
         }
     }
 }

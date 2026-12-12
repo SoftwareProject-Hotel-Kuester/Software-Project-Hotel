@@ -67,7 +67,7 @@ public class ProfilService {
                 || !eingaben.nachname().trim().equals(gast.getNachname())
                 || !Objects.equals(eingaben.geburtsdatum(), gast.getGeburtsdatum())) {
             throw new IllegalArgumentException(
-                    "Name und Geburtsdatum kann nur das Hotel ändern. Bitte wende dich an die Rezeption.");
+                    "Name und Geburtsdatum kann nur das Hotel ändern. Bitte wenden Sie sich an die Rezeption.");
         }
 
         // Hat der Gast eine neue E-Mail-Adresse eingegeben?
