@@ -35,6 +35,25 @@ public class GastService {
     // So lang darf ein Text in der Datenbank höchstens sein (Standardlänge einer Textspalte).
     private static final int MAX_LAENGE = 255;
 
+    // Regeln für die Eingabefelder als reguläre Ausdrücke (Regex).
+    // \p{L} = ein Buchstabe, auch mit Umlaut oder Akzent (ä, é, ł ...).
+    // Name: beginnt mit einem Buchstaben, danach Buchstaben, Leerzeichen, Punkt, Apostroph oder Bindestrich.
+    private static final String NAME = "\\p{L}[\\p{L} .'-]{0,49}";
+    // Ort: wie ein Name, zusätzlich Klammern und Schrägstrich, z. B. "Halle (Westf.)".
+    private static final String ORT = "\\p{L}[\\p{L} .'()/-]{0,59}";
+    // Land: Buchstaben, Leerzeichen, Punkt und Bindestrich.
+    private static final String LAND = "\\p{L}[\\p{L} .-]{0,49}";
+    // Straße: Buchstaben und Ziffern, z. B. "Straße des 17. Juni". Mindestens zwei Buchstaben prüfen wir extra.
+    private static final String STRASSE = "[\\p{L}0-9][\\p{L}0-9 .'/-]{1,99}";
+    // Hausnummer: Ziffern, danach evtl. ein Buchstabe, auch als Bereich: "12", "5a", "12 b", "12-14".
+    private static final String HAUSNUMMER = "[0-9]{1,5} ?[a-zA-Z]?( ?[-/] ?[0-9]{1,5} ?[a-zA-Z]?)?";
+    // PLZ in Deutschland: genau fünf Ziffern.
+    private static final String PLZ_DEUTSCHLAND = "[0-9]{5}";
+    // PLZ im Ausland: Ziffern und Buchstaben, z. B. "6020" (Österreich) oder "1012 AB" (Niederlande).
+    private static final String PLZ_AUSLAND = "[0-9A-Za-z][0-9A-Za-z -]{1,9}";
+    // Telefon: Ziffern mit Leerzeichen, +, /, Klammern oder Bindestrich, z. B. "+49 521 123456".
+    private static final String TELEFON = "\\+?[0-9 /()-]+";
+
     // Über das Repository lesen und speichern wir Gäste in der Datenbank.
     private final GastprofilRepository gastprofilRepository;
 
@@ -109,22 +128,55 @@ public class GastService {
     // für den Mitarbeiter, sobald die erste Eingabe ungültig ist (E2).
     public void pruefeEingaben(GastDaten daten) {
         // Name: Ohne Namen kann der Mitarbeiter den Gast später nicht wiederfinden.
+        // Ziffern oder Sonderzeichen wie @ oder # gehören nicht in einen Namen.
         pruefePflichtfeld(daten.vorname(), "Bitte einen Vornamen eingeben.");
+        pruefe(passt(daten.vorname(), NAME), "Der Vorname darf nur Buchstaben enthalten (auch Leerzeichen und Bindestrich).");
         pruefePflichtfeld(daten.nachname(), "Bitte einen Nachnamen eingeben.");
+        pruefe(passt(daten.nachname(), NAME), "Der Nachname darf nur Buchstaben enthalten (auch Leerzeichen und Bindestrich).");
 
         // Geburtsdatum: Pflicht, weil wir damit gleichnamige Gäste unterscheiden.
+        // Mehr als 120 Jahre zurück ist ein Tippfehler, z. B. 1095 statt 1995.
         pruefe(daten.geburtsdatum() != null, "Bitte ein Geburtsdatum eingeben.");
         pruefe(!daten.geburtsdatum().isAfter(LocalDate.now()), "Das Geburtsdatum darf nicht in der Zukunft liegen.");
+        pruefe(daten.geburtsdatum().isAfter(LocalDate.now().minusYears(120)), "Bitte ein gültiges Geburtsdatum eingeben.");
 
         // E-Mail: Pflicht, weil sie in der Datenbank nicht leer sein darf.
         pruefePflichtfeld(daten.email(), "Bitte eine E-Mail-Adresse eingeben.");
         pruefe(istGueltigeEmail(daten.email()), "Bitte eine gültige E-Mail-Adresse eingeben, z. B. max@beispiel.de.");
 
+        // Telefon ist freiwillig. Wenn etwas drinsteht, muss es wie eine Telefonnummer aussehen
+        // (5 bis 15 Ziffern, erlaubt sind außerdem Leerzeichen, +, /, Klammern und Bindestrich).
+        String telefon = leerWirdNull(daten.telefon());
+        if (telefon != null) {
+            pruefe(telefon.matches(TELEFON) && zwischen(anzahlZiffern(telefon), 5, 15),
+                    "Bitte eine gültige Telefonnummer eingeben, z. B. 0521 123456.");
+        }
+
         // Anschrift: Laut US04 gibt der Mitarbeiter die Anschrift ein.
         pruefePflichtfeld(daten.strasse(), "Bitte eine Straße eingeben.");
+        pruefe(passt(daten.strasse(), STRASSE) && anzahlBuchstaben(daten.strasse()) >= 2,
+                "Bitte eine gültige Straße eingeben, z. B. Hauptstraße.");
         pruefePflichtfeld(daten.hausnummer(), "Bitte eine Hausnummer eingeben.");
+        pruefe(passt(daten.hausnummer(), HAUSNUMMER), "Bitte eine gültige Hausnummer eingeben, z. B. 12 oder 5a.");
+
+        // Postleitzahl: In Deutschland genau fünf Ziffern. Im Ausland gibt es auch
+        // Buchstaben, z. B. "1012 AB" in den Niederlanden. Eine Ziffer muss aber immer dabei sein.
         pruefePflichtfeld(daten.plz(), "Bitte eine Postleitzahl eingeben.");
+        if (STANDARD_LAND.equalsIgnoreCase(landOderStandard(daten))) {
+            pruefe(passt(daten.plz(), PLZ_DEUTSCHLAND), "Die Postleitzahl muss aus genau 5 Ziffern bestehen, z. B. 33602.");
+        } else {
+            pruefe(passt(daten.plz(), PLZ_AUSLAND) && anzahlZiffern(daten.plz()) > 0,
+                    "Bitte eine gültige Postleitzahl eingeben.");
+        }
+
         pruefePflichtfeld(daten.ort(), "Bitte einen Ort eingeben.");
+        pruefe(passt(daten.ort(), ORT), "Der Ort darf nur Buchstaben enthalten, z. B. Bielefeld.");
+
+        // Land ist freiwillig (leer = Deutschland). Wenn etwas drinsteht, nur Buchstaben.
+        String land = leerWirdNull(daten.land());
+        if (land != null) {
+            pruefe(land.matches(LAND), "Das Land darf nur Buchstaben enthalten, z. B. Österreich.");
+        }
 
         // Präferenzen sind Freitext. Mehr als 255 Zeichen passen nicht in die Datenbank.
         pruefe(daten.praeferenzen() == null || daten.praeferenzen().length() <= MAX_LAENGE,
@@ -333,12 +385,34 @@ public class GastService {
         }
     }
 
-    // Einfache Formatprüfung: genau ein @, davor etwas, danach eine Domain mit Punkt.
+    // Einfache Formatprüfung: genau ein @, davor etwas, danach eine Domain mit Punkt
+    // und einer Endung aus mindestens zwei Buchstaben (.de, .com ...).
     // Ob es die Adresse wirklich gibt, kann man so nicht prüfen. Das reicht für Tippfehler.
     // Bekommt: die E-Mail-Adresse. Gibt zurück: true, wenn das Format passt.
     private boolean istGueltigeEmail(String email) {
         // [^@\\s]+ heißt: ein oder mehr Zeichen, die kein @ und kein Leerzeichen sind.
-        return bereinigeEmail(email).matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+");
+        return bereinigeEmail(email).matches("[^@\\s]+@[^@\\s]+\\.[a-z]{2,}");
+    }
+
+    // Prüft, ob ein Text (ohne Leerzeichen am Rand) zu einer Regel passt.
+    // Bekommt: den Text und die Regel (Regex). Gibt zurück: true, wenn er passt.
+    private boolean passt(String eingabe, String regel) {
+        return eingabe != null && eingabe.trim().matches(regel);
+    }
+
+    // Zählt die Ziffern in einem Text, z. B. "+49 521 123456" → 11.
+    private int anzahlZiffern(String text) {
+        return (int) text.chars().filter(Character::isDigit).count();
+    }
+
+    // Zählt die Buchstaben in einem Text, z. B. "Straße des 17. Juni" → 13.
+    private int anzahlBuchstaben(String text) {
+        return (int) text.chars().filter(Character::isLetter).count();
+    }
+
+    // true, wenn die Zahl zwischen min und max liegt (beide eingeschlossen).
+    private boolean zwischen(int zahl, int min, int max) {
+        return zahl >= min && zahl <= max;
     }
 
     // Entfernt Leerzeichen am Rand und schreibt alles klein: " Max@Web.DE " → "max@web.de".
