@@ -152,6 +152,41 @@ public class PreisService {
         return gesamtpreis;
     }
 
+    // Prüft, ob ein Preis gelöscht werden darf (UC03).
+    // Regel 1: Nur Preise, die erst in der Zukunft beginnen. Alte und aktuelle Preise bleiben,
+    // sonst fehlt für heute oder für vergangene Tage ein Preis.
+    // Regel 2: Nur der letzte Preis (ohne Ende). Ein Preis mitten in der Kette würde eine Lücke reißen.
+    // Bekommt: den Preis. Gibt zurück: true, wenn er gelöscht werden darf.
+    public boolean darfGeloeschtWerden(Preis preis) {
+        return preis.getGueltigAb().isAfter(LocalDate.now()) && preis.getGueltigBis() == null;
+    }
+
+    // Löscht einen zukünftigen Preis (UC03).
+    // Der Preis davor endete am Vortag des gelöschten Preises. Dieses Ende wird aufgehoben,
+    // damit er wieder unbegrenzt gilt und an jedem Tag ein Preis gilt.
+    // Bestehende Buchungen ändern sich nicht, weil jede Buchung ihren Preis selbst speichert.
+    // Bekommt: den Preis. Gibt nichts zurück.
+    // Wirft eine IllegalArgumentException, wenn der Preis nicht gelöscht werden darf.
+    // @Transactional: Vorgänger ändern und Preis löschen passieren zusammen oder gar nicht.
+    @Transactional
+    public void preisLoeschen(Preis preis) {
+        // Schritt 1: Regeln prüfen.
+        if (!darfGeloeschtWerden(preis)) {
+            throw new IllegalArgumentException("Nur der letzte, noch nicht begonnene Preis kann gelöscht werden.");
+        }
+
+        // Schritt 2: Den Preis davor wieder unbegrenzt gelten lassen (falls es einen gibt).
+        Preis vorgaenger = preisAmTag(preis.getZimmerklasse(), preis.getBelegungsart(),
+                preis.getGueltigAb().minusDays(1));
+        if (vorgaenger != null) {
+            vorgaenger.endeAufheben();
+            preisRepository.save(vorgaenger);
+        }
+
+        // Schritt 3: Den Preis löschen.
+        preisRepository.delete(preis);
+    }
+
     // Sucht den Preis, der direkt nach einem Preis kommt (für die Spalte "Folgepreis" in der Preisliste).
     // Ein Preis hat nur dann ein Enddatum, wenn ein neuer Preis eingetragen wurde (UC03, E1).
     // Der Folgepreis beginnt deshalb genau einen Tag nach diesem Enddatum.

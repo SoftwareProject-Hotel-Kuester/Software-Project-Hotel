@@ -146,11 +146,12 @@ public class GastFormular extends FormLayout {
         if (adresse == null) {
             List.of(strasse, hausnummer, plz, ort, land).forEach(TextField::clear);
         } else {
+            // Land vor der PLZ setzen: Vom Land hängt ab, welche Zeichen das PLZ-Feld erlaubt.
+            land.setValue(textOderLeer(adresse.getLand()));
             strasse.setValue(textOderLeer(adresse.getStrasse()));
             hausnummer.setValue(textOderLeer(adresse.getHausnummer()));
             plz.setValue(textOderLeer(adresse.getPlz()));
             ort.setValue(textOderLeer(adresse.getOrt()));
-            land.setValue(textOderLeer(adresse.getLand()));
         }
     }
 
@@ -214,9 +215,51 @@ public class GastFormular extends FormLayout {
 
         // Hilfetexte in grau im Feld.
         email.setPlaceholder("z. B. max@beispiel.de");
+        telefon.setPlaceholder("z. B. 0521 123456");
+        hausnummer.setPlaceholder("z. B. 12a");
+        plz.setPlaceholder("z. B. 33602");
         land.setPlaceholder("Deutschland");
         praeferenzen.setPlaceholder("z. B. ruhiges Zimmer, hohe Etage");
+
+        // Schon beim Tippen nur passende Zeichen zulassen. Die eigentliche Prüfung
+        // macht trotzdem der GastService, denn die Oberfläche allein kann man umgehen.
+        // setAllowedCharPattern: Welche Zeichen man in das Feld überhaupt tippen kann.
+        // [^0-9] heißt: alles außer Ziffern.
+        vorname.setAllowedCharPattern("[^0-9]");
+        nachname.setAllowedCharPattern("[^0-9]");
+        ort.setAllowedCharPattern("[^0-9]");
+        land.setAllowedCharPattern("[^0-9]");
+        telefon.setAllowedCharPattern("[0-9+ /()-]");
+        hausnummer.setAllowedCharPattern("[0-9a-zA-Z /-]");
+
+        // Höchstlängen, damit niemand ganze Romane eintippt.
+        vorname.setMaxLength(50);
+        nachname.setMaxLength(50);
+        telefon.setMaxLength(20);
+        strasse.setMaxLength(100);
+        hausnummer.setMaxLength(10);
+        ort.setMaxLength(60);
+        land.setMaxLength(50);
         praeferenzen.setMaxLength(255);
+
+        // Die PLZ hängt vom Land ab. Ändert sich das Land, passen wir das PLZ-Feld an.
+        plzFuerLandEinstellen();
+        land.addValueChangeListener(event -> plzFuerLandEinstellen());
+    }
+
+    // PLZ in Deutschland (Land leer oder "Deutschland"): nur Ziffern, höchstens 5.
+    // Im Ausland auch Buchstaben, z. B. "1012 AB" in den Niederlanden.
+    // Bekommt nichts. Gibt nichts zurück.
+    private void plzFuerLandEinstellen() {
+        String eingabe = land.getValue();
+        boolean deutschland = eingabe == null || eingabe.isBlank() || eingabe.trim().equalsIgnoreCase("Deutschland");
+        if (deutschland) {
+            plz.setAllowedCharPattern("[0-9]");
+            plz.setMaxLength(5);
+        } else {
+            plz.setAllowedCharPattern("[0-9a-zA-Z -]");
+            plz.setMaxLength(10);
+        }
     }
 
     // Vaadin-Textfelder dürfen nicht auf null gesetzt werden. Aus null wird deshalb "".

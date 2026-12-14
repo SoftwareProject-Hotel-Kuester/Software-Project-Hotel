@@ -35,6 +35,7 @@ Alle Vaadin-Bausteine übernehmen das Design von selbst: Buttons, Felder, Menü,
 | `nebentext` | grauer, kleiner Hinweistext | `hinweis.addClassName("nebentext");` |
 | `warntext` | orange Warnung | `hinweis.addClassName("warntext");` |
 | `fehlertext` | roter Fehlerhinweis | `hinweis.addClassName("fehlertext");` |
+| `gesamtkosten` | große Geldsumme in Textschrift, fett | siehe `kosten/KostenView` |
 | `datenliste` | zwei Spalten „Beschriftung – Wert“ | `daten.addClassName("datenliste");` |
 | `titelbild` | Foto der Sparrenburg als Hintergrund | siehe `LoginView` |
 | `bildnachweis` | Pflichtangabe zum Foto | siehe `LoginView` |

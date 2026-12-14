@@ -1,3 +1,4 @@
+// Philipp Fast
 package com.hsbi.hotelverwaltung.startseite;
 
 import com.vaadin.flow.component.Component;
@@ -12,7 +13,6 @@ import com.vaadin.flow.component.html.Paragraph;
  * Eine Kachel der Startseite: Titel, kurzer Text und ein Button, der zur Seite
  * führt. Gibt es die Seite noch nicht, ist die Kachel grau und der Button aus.
  *
- * Begriffe:
  * Ziel: die View-Klasse, zu der der Button führt. null heißt: Seite gibt es noch nicht.
  */
 public class Kachel extends Div {

@@ -15,9 +15,6 @@ import java.util.List;
  * Legt beim Start 5 weitere Mitarbeiter an, mit denen man sich anmelden kann.
  * Alle haben das Passwort "Passwort". Nur für die Entwicklung gedacht.
  *
- * Begriffe:
- * - Vier Mitarbeiter und eine zweite Hotelleitung. Max Mitarbeiter und Lena Leitung
- *   aus BenutzerTestdaten bleiben unverändert.
  * - Die Mitarbeiter sind freigeschaltet (aktiv = true) und haben kein Austrittsdatum.
  * - Wir speichern sie direkt über das Repository. Der MitarbeiterService würde dagegen
  *   eine Einladungsmail verschicken und kein Passwort setzen.

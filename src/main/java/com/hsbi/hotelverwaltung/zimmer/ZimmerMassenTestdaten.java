@@ -1,3 +1,4 @@
+// Philipp Fast
 package com.hsbi.hotelverwaltung.zimmer;
 
 import com.hsbi.hotelverwaltung.domain.Belegungsart;
@@ -9,7 +10,6 @@ import org.springframework.stereotype.Component;
  * Legt beim Start weitere Zimmer an, damit es von jeder Kombination aus
  * Zimmerklasse und Belegungsart mindestens 5 Zimmer gibt (3 Klassen x 3 Arten = 9 Kombinationen).
  *
- * Begriffe:
  * - ZimmerTestdaten legt pro Kombination schon ein Zimmer an (101 bis 303).
  *   Hier kommen pro Kombination 4 weitere dazu, zusammen also 5. Insgesamt 36 neue Zimmer.
  * - Die Nummer sagt, wo das Zimmer liegt: Die erste Ziffer ist die Etage (1 Economy, 2 Standard, 3 Premium),
@@ -17,7 +17,7 @@ import org.springframework.stereotype.Component;
  *   Beispiel: 223 ist das dritte neue Doppelzimmer der Klasse Standard auf Etage 2.
  *
  * Jedes Zimmer wird einzeln geprüft: Gibt es die Nummer schon, wird es übersprungen.
- * Darum ist die Reihenfolge der Testdaten-Klassen egal und mehrfaches Starten schadet nicht.
+ * Darum ist die Reihenfolge der Testdaten-Klassen egal.
  */
 @Component
 public class ZimmerMassenTestdaten implements CommandLineRunner {

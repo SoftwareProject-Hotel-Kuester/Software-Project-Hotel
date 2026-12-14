@@ -50,14 +50,14 @@ public class EmailBestaetigenView extends VerticalLayout implements BeforeEnterO
 
         if (neueEmail.isEmpty()) {
             add(new Paragraph("Der Link ist ungültig, abgelaufen oder wurde schon benutzt. "
-                    + "Bitte ändere deine E-Mail-Adresse im Profil noch einmal."));
+                    + "Bitte ändern Sie Ihre E-Mail-Adresse im Profil noch einmal."));
             return;
         }
 
         // E1 Schritt 7: Die neue Adresse ist jetzt der Anmeldename.
         // Wer noch mit der alten Adresse angemeldet ist, muss sich deshalb neu anmelden.
-        add(new Paragraph("Deine neue E-Mail-Adresse " + neueEmail.get() + " ist bestätigt."));
-        add(new Paragraph("Bitte melde dich ab jetzt mit dieser Adresse an."));
+        add(new Paragraph("Ihre neue E-Mail-Adresse " + neueEmail.get() + " ist bestätigt."));
+        add(new Paragraph("Bitte melden Sie sich ab jetzt mit dieser Adresse an."));
         add(new Button("Zur Anmeldung", klick -> zurAnmeldung()));
     }
 

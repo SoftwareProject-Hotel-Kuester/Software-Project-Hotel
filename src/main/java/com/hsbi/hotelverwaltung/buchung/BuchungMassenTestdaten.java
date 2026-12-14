@@ -1,3 +1,4 @@
+// Philipp Fast
 package com.hsbi.hotelverwaltung.buchung;
 
 import com.hsbi.hotelverwaltung.domain.Belegungsart;
@@ -32,7 +33,6 @@ import java.util.List;
  *   den Jahreswechsel zeigen den Preiswechsel beim Standard-Doppelzimmer (PreisTestdaten).
  *
  * Die Buchungen stehen im Code, damit alle im Team nach einem git pull dieselben haben.
- * Gibt es für den ersten Gast schon Buchungen, wird nichts angelegt. Mehrfaches Starten schadet nicht.
  */
 @Component
 public class BuchungMassenTestdaten implements CommandLineRunner {
@@ -49,7 +49,7 @@ public class BuchungMassenTestdaten implements CommandLineRunner {
 
     // Die anderen Testdaten-Klassen rufen wir selbst auf, damit Gäste, Zimmer und Preise
     // sicher da sind, egal in welcher Reihenfolge Spring die Klassen startet.
-    // Alle prüfen selbst, ob es ihre Daten schon gibt. Ein zweiter Aufruf schadet nicht.
+    // Alle prüfen selbst, ob es ihre Daten schon gibt.
     private final GastMassenTestdaten gastTestdaten;
     private final ZimmerTestdaten zimmerTestdaten;
     private final ZimmerMassenTestdaten zimmerMassenTestdaten;

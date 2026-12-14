@@ -54,7 +54,6 @@ public class ZimmerService {
         pruefePflichtfelder(zimmerNr, etage, belegungsart, zimmerklasse);
 
         // Schritt 4: Prüfen, ob die Zimmernummer schon vergeben ist.
-        // Jede Nummer darf nur einmal vorkommen, sonst wären Buchungen nicht eindeutig.
         if (zimmerNummerIstVergeben(zimmerNr)) {
             // E1: Abbrechen mit einer Meldung, die die Oberfläche dem Benutzer anzeigt.
             throw new IllegalArgumentException("Die Zimmernummer " + zimmerNr + " ist bereits vergeben.");
@@ -80,8 +79,14 @@ public class ZimmerService {
         if (etage < 0) {
             throw new IllegalArgumentException("Die Etage darf nicht kleiner als 0 sein.");
         }
-        // Belegungsart und Zimmerklasse muss die Hotelleitung laut UC01 auswählen.
-        // Ohne sie kann später kein Preis berechnet werden (UC05).
+        pruefeAuswahl(belegungsart, zimmerklasse);
+    }
+
+    // Prüft, ob Belegungsart und Zimmerklasse gewählt sind (UC01, Schritt 3 und UC02, Schritt 5).
+    // Ohne sie kann später kein Preis berechnet werden (UC05).
+    // Bekommt: Belegungsart und Zimmerklasse.
+    // Gibt nichts zurück. Wirft eine IllegalArgumentException, wenn eine Auswahl fehlt.
+    private void pruefeAuswahl(Belegungsart belegungsart, Zimmerklasse zimmerklasse) {
         if (belegungsart == null) {
             throw new IllegalArgumentException("Bitte eine Belegungsart auswählen.");
         }
@@ -107,13 +112,7 @@ public class ZimmerService {
     // Wirft eine IllegalArgumentException, wenn es das Zimmer nicht gibt oder eine Auswahl fehlt.
     public Zimmer zimmerAendern(int zimmerNr, Belegungsart belegungsart, Zimmerklasse zimmerklasse) {
         // Schritt 1: Pflichtauswahl prüfen (UC02, Schritt 5).
-        // Ohne Belegungsart und Klasse kann später kein Preis berechnet werden (UC05).
-        if (belegungsart == null) {
-            throw new IllegalArgumentException("Bitte eine Belegungsart auswählen.");
-        }
-        if (zimmerklasse == null) {
-            throw new IllegalArgumentException("Bitte eine Zimmerklasse auswählen.");
-        }
+        pruefeAuswahl(belegungsart, zimmerklasse);
 
         // Schritt 2: Das Zimmer aus der Datenbank laden.
         Zimmer zimmer = ladeZimmer(zimmerNr);
@@ -167,8 +166,7 @@ public class ZimmerService {
         }
 
         // Schritt 3: Prüfen, ob es Buchungen zu diesem Zimmer gibt.
-        List<Buchung> buchungen = buchungRepository.findByZimmer(zimmer);
-        if (!buchungen.isEmpty()) {
+        if (!buchungRepository.findByZimmer(zimmer).isEmpty()) {
             throw new IllegalArgumentException("Zimmer " + zimmerNr + " hat Buchungen und kann nicht gelöscht werden. "
                     + "Bitte das Zimmer stattdessen sperren.");
         }

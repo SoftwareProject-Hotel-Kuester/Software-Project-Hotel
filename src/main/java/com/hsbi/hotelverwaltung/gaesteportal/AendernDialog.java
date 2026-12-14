@@ -9,6 +9,7 @@ import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.notification.Notification;
+import com.vaadin.flow.component.notification.NotificationVariant;
 import org.springframework.mail.MailException;
 
 import java.time.LocalDate;
@@ -86,8 +87,10 @@ class AendernDialog extends Dialog {
         try {
             gaesteportalService.aenderungSpeichern(gast, buchung.getBuchungsNr(),
                     neueAnreise.getValue(), neueAbreise.getValue(), LocalDate.now());
+            // Grüne Erfolgsmeldung (SUCCESS).
             Notification.show("Buchung Nr. " + buchung.getBuchungsNr()
-                    + " wurde geändert. Du bekommst eine Bestätigung per E-Mail.");
+                    + " wurde geändert. Sie erhalten eine Bestätigung per E-Mail.")
+                    .addThemeVariants(NotificationVariant.SUCCESS);
         } catch (BuchungNichtGefundenException | IllegalStateException | IllegalArgumentException fehler) {
             // Zum Beispiel ist das Zimmer seit dem Prüfen doch noch vergeben worden.
             zusammenfassung.setText(fehler.getMessage());

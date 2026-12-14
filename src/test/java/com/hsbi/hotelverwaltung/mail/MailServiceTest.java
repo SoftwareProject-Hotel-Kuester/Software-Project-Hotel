@@ -1,3 +1,4 @@
+// Philipp Fast und Leonard
 package com.hsbi.hotelverwaltung.mail;
 
 import org.junit.jupiter.api.Test;

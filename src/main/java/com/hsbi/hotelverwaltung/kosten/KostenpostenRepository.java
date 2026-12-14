@@ -9,9 +9,12 @@ import java.util.List;
 // Später liest auch die Statistik (UC31) hier die Kosten aus.
 public interface KostenpostenRepository extends JpaRepository<Kostenposten, Integer> {
 
-    // Alle Kostenposten, die neuesten zuerst.
-    // Spring Data baut die Abfrage aus dem Namen: OrderByKostenNrDesc = nach Nummer absteigend.
-    List<Kostenposten> findAllByOrderByKostenNrDesc();
+    // Der zuletzt gespeicherte Kostenposten (oder null, wenn es noch keinen gibt).
+    // Spring Data baut die Abfrage aus dem Namen: findFirst = nur einer, OrderByKostenNrDesc = höchste Nummer zuerst.
+    Kostenposten findFirstByOrderByKostenNrDesc();
+
+    // Alle Kostenposten genau eines Zeitraums, in der Reihenfolge des Speicherns (Economy, Standard, Premium).
+    List<Kostenposten> findByZeitraumVonAndZeitraumBisOrderByKostenNrAsc(LocalDate von, LocalDate bis);
 
     // Gibt es schon einen Kostenposten, der sich mit dem Zeitraum überschneidet?
     // Überschneidung heißt: Der alte beginnt spätestens am neuen "bis" UND endet frühestens am neuen "von".

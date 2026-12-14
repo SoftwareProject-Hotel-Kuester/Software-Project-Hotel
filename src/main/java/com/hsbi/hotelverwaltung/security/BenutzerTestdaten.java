@@ -1,3 +1,4 @@
+// Philipp Fast
 package com.hsbi.hotelverwaltung.security;
 
 import com.hsbi.hotelverwaltung.domain.BenutzerRepository;
@@ -13,7 +14,6 @@ import java.time.LocalDate;
 /**
  * Legt beim Start drei Konten zum Ausprobieren des Logins an.
  * Nur für die Entwicklung gedacht: Das gemeinsame Passwort steht im Code
- * und darf nie für eine echte Installation gelten.
  */
 @Component
 public class BenutzerTestdaten implements CommandLineRunner {

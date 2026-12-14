@@ -1,3 +1,4 @@
+// Philipp Fast
 package com.hsbi.hotelverwaltung;
 
 import com.hsbi.hotelverwaltung.design.HotelseiteView;
@@ -15,10 +16,11 @@ import com.vaadin.flow.spring.security.AuthenticationContext;
  * Besucher ohne Login und Gäste landen auf der Hotel-Website (HotelseiteView).
  * Anmelden können sie sich dort oben rechts.
  *
- * Begriffe:
  * AnonymousAllowed: Auch Besucher ohne Login dürfen die Adresse aufrufen.
  * BeforeEnterObserver: Vaadin ruft beforeEnter auf, bevor die Seite angezeigt wird.
  * forwardTo: Leitet zu einer anderen Seite weiter, ohne dass diese hier erscheint.
+ * Serializable: Java kann solche Objekte in Bytes umwandeln, Vaadin speichert so die Seiten einer Sitzung.
+ * transient: Das Feld wird dabei übersprungen, nötig bei Objekten, die sich nicht umwandeln lassen.
  */
 @Route("")
 @AnonymousAllowed

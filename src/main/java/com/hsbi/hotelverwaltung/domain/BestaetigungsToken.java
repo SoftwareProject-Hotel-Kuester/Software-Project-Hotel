@@ -1,3 +1,4 @@
+// Philipp Fast
 package com.hsbi.hotelverwaltung.domain;
 
 import jakarta.persistence.Column;
@@ -16,7 +17,6 @@ import java.time.Instant;
  * Ein Bestätigungslink für ein Konto, zum Beispiel für die E-Mail-Bestätigung.
  * Gespeichert wird nur der Hash des Geheimnisses, nie das Geheimnis selbst.
  *
- * Begriffe:
  * Hash: Ein Fingerabdruck des Geheimnisses, aus dem sich das Geheimnis nicht
  * zurückrechnen lässt. Beim Klick auf den Link hashen wir das mitgeschickte
  * Geheimnis erneut und vergleichen die beiden Hashes.

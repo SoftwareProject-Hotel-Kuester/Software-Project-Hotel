@@ -1,3 +1,4 @@
+// Philipp Fast
 package com.hsbi.hotelverwaltung.mitarbeiter;
 
 import com.hsbi.hotelverwaltung.domain.Rolle;
