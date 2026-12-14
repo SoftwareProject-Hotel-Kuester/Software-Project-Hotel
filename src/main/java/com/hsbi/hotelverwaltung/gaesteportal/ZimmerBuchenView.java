@@ -9,16 +9,19 @@ import com.hsbi.hotelverwaltung.domain.Zimmer;
 import com.hsbi.hotelverwaltung.domain.Zimmerklasse;
 import com.hsbi.hotelverwaltung.gast.GastDaten;
 import com.hsbi.hotelverwaltung.gast.GastService;
+import com.hsbi.hotelverwaltung.gast.ui.Anzeigebausteine;
 import com.hsbi.hotelverwaltung.gast.ui.GastFormular;
 import com.hsbi.hotelverwaltung.zimmersuche.ZimmersucheService;
 import com.hsbi.hotelverwaltung.zimmersuche.ZimmersucheView;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
+import com.vaadin.flow.component.card.Card;
 import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.H3;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.notification.Notification;
+import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.router.BeforeEnterEvent;
@@ -93,7 +96,7 @@ public class ZimmerBuchenView extends VerticalLayout implements BeforeEnterObser
 
         Optional<Gast> gast = aktuellerGast.get();
         if (gast.isEmpty()) {
-            add(new Paragraph("Zum Buchen brauchst du ein Gästekonto."));
+            add(new Paragraph("Zum Buchen benötigen Sie ein Gästekonto."));
             return;
         }
 
@@ -107,7 +110,7 @@ public class ZimmerBuchenView extends VerticalLayout implements BeforeEnterObser
 
             zeigeFormular(gast.get(), klasse, belegungsart, anreise, abreise, personen);
         } catch (NoSuchElementException | NumberFormatException | DateTimeParseException fehler) {
-            zeigeFehler("Bitte wähle zuerst eine Zimmerkategorie aus.");
+            zeigeFehler("Bitte wählen Sie zuerst eine Zimmerkategorie aus.");
         } catch (IllegalArgumentException fehler) {
             // Auch ungültiger Klassenname (valueOf) oder ungültiger Zeitraum.
             zeigeFehler(fehler.getMessage());
@@ -174,19 +177,30 @@ public class ZimmerBuchenView extends VerticalLayout implements BeforeEnterObser
         uebersicht.removeAll();
 
         // Schrittleiste (Design "Schlosspark"): Die Übersicht ist Schritt 4 von 4.
-        uebersicht.add(new Schrittleiste(4), new H3("Bitte prüfe deine Buchung"));
-        uebersicht.add(new Paragraph("Zimmer: " + zimmer.getKurzbeschreibung()));
-        uebersicht.add(new Paragraph("Zeitraum: " + DatumUndPreisFormat.datum(buchung.getAnreise())
-                + " bis " + DatumUndPreisFormat.datum(buchung.getAbreise())));
-        uebersicht.add(new Paragraph("Nächte: " + vorschau.preise().anzahlNaechte() + " · Personen: " + personen));
-        uebersicht.add(new Paragraph("Gesamtpreis: " + DatumUndPreisFormat.preis(vorschau.preise().gesamtpreis())));
+        // Buchung und Angaben stehen jeweils in zwei Spalten "Beschriftung – Wert"
+        // (Klasse "datenliste") in einem Kasten (Card).
+        uebersicht.add(new Schrittleiste(4), new H3("Bitte prüfen Sie Ihre Buchung"));
+        Card buchungKarte = new Card();
+        buchungKarte.add(Anzeigebausteine.datenliste(
+                "Zimmer", zimmer.getKurzbeschreibung(),
+                "Zeitraum", DatumUndPreisFormat.datum(buchung.getAnreise())
+                        + " bis " + DatumUndPreisFormat.datum(buchung.getAbreise()),
+                "Nächte", String.valueOf(vorschau.preise().anzahlNaechte()),
+                "Personen", String.valueOf(personen),
+                "Gesamtpreis", DatumUndPreisFormat.preis(vorschau.preise().gesamtpreis())));
+        uebersicht.add(buchungKarte);
 
-        uebersicht.add(new H3("Deine Angaben"));
-        uebersicht.add(new Paragraph("Name: " + daten.vorname() + " " + daten.nachname()
-                + ", geboren am " + DatumUndPreisFormat.datum(daten.geburtsdatum())));
-        uebersicht.add(new Paragraph("E-Mail: " + daten.email()));
-        uebersicht.add(new Paragraph("Adresse: " + daten.strasse() + " " + daten.hausnummer() + ", "
-                + daten.plz() + " " + daten.ort() + ", " + daten.land()));
+        // Leeres Land heißt Deutschland (so speichert es auch der GastService).
+        String land = daten.land() == null || daten.land().isBlank() ? "Deutschland" : daten.land();
+        uebersicht.add(new H3("Ihre Angaben"));
+        Card angabenKarte = new Card();
+        angabenKarte.add(Anzeigebausteine.datenliste(
+                "Name", daten.vorname() + " " + daten.nachname(),
+                "Geboren am", DatumUndPreisFormat.datum(daten.geburtsdatum()),
+                "E-Mail", daten.email(),
+                "Adresse", daten.strasse() + " " + daten.hausnummer() + ", "
+                        + daten.plz() + " " + daten.ort() + ", " + land));
+        uebersicht.add(angabenKarte);
 
         // "Angaben ändern": zurück zum Formular, die Eingaben sind noch drin.
         Button aendern = new Button("Angaben ändern", klick -> {
@@ -206,7 +220,7 @@ public class ZimmerBuchenView extends VerticalLayout implements BeforeEnterObser
                 bestaetigen(gaesteportalService.buchungsvorschau(aktualisiert, zimmer.getZimmerNr(),
                         buchung.getAnreise(), buchung.getAbreise(), LocalDate.now()));
             } catch (IllegalArgumentException ungueltig) {
-                Notification.show(ungueltig.getMessage());
+                Notification.show(ungueltig.getMessage()).addThemeVariants(NotificationVariant.ERROR);
                 buchen.setEnabled(true);
             }
         });
@@ -223,7 +237,7 @@ public class ZimmerBuchenView extends VerticalLayout implements BeforeEnterObser
             zeigeBestaetigung(buchung);
         } catch (IllegalStateException fehler) {
             // UC17 E2: Das Zimmer wurde inzwischen anderweitig gebucht. Zurück zur Suche.
-            Notification.show(fehler.getMessage());
+            Notification.show(fehler.getMessage()).addThemeVariants(NotificationVariant.ERROR);
             UI.getCurrent().navigate(ZimmersucheView.ROUTE);
         } catch (MailException fehler) {
             // Die Buchung ist gespeichert, nur die E-Mail ging nicht raus.
@@ -235,8 +249,8 @@ public class ZimmerBuchenView extends VerticalLayout implements BeforeEnterObser
     // UC17 Schritt 5: Bestätigung mit Buchungsnummer.
     private void zeigeBestaetigung(Buchung buchung) {
         removeAll();
-        add(new H2("Vielen Dank für deine Buchung!"));
-        add(new Paragraph("Deine Buchungsnummer: " + buchung.getBuchungsNr()));
+        add(new H2("Vielen Dank für Ihre Buchung!"));
+        add(new Paragraph("Ihre Buchungsnummer: " + buchung.getBuchungsNr()));
         add(new Paragraph("Eine Bestätigung haben wir an " + buchung.getGast().getEmail() + " geschickt."));
         add(new Button("Zu meinen Buchungen", klick -> UI.getCurrent().navigate(MeineBuchungenView.class)));
     }

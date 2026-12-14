@@ -169,7 +169,7 @@ public class GaesteportalService {
         if (!frei) {
             // UC19 E1: Der Gast wählt einen anderen Zeitraum oder lässt die Buchung unverändert.
             throw new IllegalStateException("Zimmer " + zimmer.getZimmerNr()
-                    + " ist im neuen Zeitraum leider nicht frei. Bitte wähle einen anderen Zeitraum.");
+                    + " ist im neuen Zeitraum leider nicht frei. Bitte wählen Sie einen anderen Zeitraum.");
         }
 
         // Schritt 5: Gesamtpreis für den neuen Zeitraum berechnen (UC05).
