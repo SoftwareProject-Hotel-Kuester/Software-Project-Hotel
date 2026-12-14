@@ -1,3 +1,4 @@
+// Philipp Fast
 package com.hsbi.hotelverwaltung.mitarbeiter;
 
 import com.hsbi.hotelverwaltung.domain.Adresse;
@@ -15,12 +16,8 @@ import java.util.Optional;
 import java.util.List;
 import java.time.LocalDate;
 
-/**
- * Regeln zur Mitarbeiterverwaltung durch die Hotelleitung (UC28 bis UC30).
- *
- * Begriffe:
- * Transactional: Alle Datenbankschritte der Methode gelten zusammen oder gar nicht.
- */
+
+// Regeln zur Mitarbeiterverwaltung durch die Hotelleitung (UC28 bis UC30).
 @Service
 public class MitarbeiterService {
 

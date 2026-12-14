@@ -1,3 +1,4 @@
+// Philipp Fast
 package com.hsbi.hotelverwaltung.registrierung;
 
 import com.hsbi.hotelverwaltung.domain.Benutzer;
@@ -19,11 +20,6 @@ import java.util.Optional;
  * Regeln der Selbstregistrierung für Gäste. Ablauf: registrieren() legt ein
  * Profil ohne Passwort an und schickt einen Link. Über den Link legt der Gast
  * mit passwortSetzen() sein Passwort fest, erst dann ist das Konto aktiv.
- *
- * Begriffe:
- * Profil ohne Konto: Gast ohne Passwort. Entsteht bei der Registrierung und
- * wenn ein Mitarbeiter einen Gast anlegt (UC11).
- * Ersteinrichtung: Das erste Passwort eines Kontos. Nur dann wird das Konto freigeschaltet.
  */
 @Service
 public class RegistrationService {

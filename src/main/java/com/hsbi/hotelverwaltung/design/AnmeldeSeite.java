@@ -1,3 +1,4 @@
+// Philipp Fast
 package com.hsbi.hotelverwaltung.design;
 
 import com.vaadin.flow.component.Component;
@@ -6,8 +7,7 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 
 /**
  * Gemeinsamer Aufbau der Seiten vor der Anmeldung: Anmeldung, Registrierung und
- * Passwort festlegen. Alle zeigen das Foto der Sparrenburg als Hintergrund und den
- * Inhalt in einem hellen Kasten, darunter den Bildnachweis.
+ * Passwort festlegen.
  *
  * Begriffe:
  * abstract: Von dieser Klasse selbst gibt es kein Objekt. Die Seiten erben den
@@ -37,7 +37,6 @@ public abstract class AnmeldeSeite extends VerticalLayout {
 
     // Ersetzt den Seiteninhalt durch einen hellen Kasten mit dem übergebenen Inhalt.
     // Kann mehrfach aufgerufen werden, z. B. um nach dem Absenden eine Bestätigung zu zeigen.
-    // Bekommt: den Inhalt von oben nach unten. Gibt nichts zurück.
     protected void zeigeImKasten(Component... inhalt) {
         removeAll();
         VerticalLayout kasten = new VerticalLayout(inhalt);

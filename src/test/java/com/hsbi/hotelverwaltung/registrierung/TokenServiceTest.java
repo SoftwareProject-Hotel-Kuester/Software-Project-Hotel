@@ -1,3 +1,4 @@
+// Philipp Fast
 package com.hsbi.hotelverwaltung.registrierung;
 
 import com.hsbi.hotelverwaltung.domain.BestaetigungsToken;

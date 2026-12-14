@@ -1,3 +1,4 @@
+// Philipp Fast
 package com.hsbi.hotelverwaltung.gast;
 
 import com.hsbi.hotelverwaltung.domain.Gast;
@@ -13,14 +14,12 @@ import java.util.List;
  * Legt beim Start 30 Gäste an, mit denen man sich anmelden kann.
  * Alle haben das Passwort "Passwort". Nur für die Entwicklung gedacht.
  *
- * Begriffe:
  * - Die E-Mail wird aus dem Namen gebaut: Julia Fischer wird zu julia.fischer@example.com.
  * - Die Gäste haben ein Konto (hatKonto = true) und sind freigeschaltet (aktiv = true).
  *   Sonst könnten sie sich nicht anmelden.
  *
  * Die Gäste stehen im Code, damit alle im Team nach einem git pull dieselben Gäste haben.
  * Jeder Gast wird einzeln geprüft: Gibt es seine E-Mail schon, wird er übersprungen.
- * Der Start funktioniert also auch mehrmals hintereinander.
  */
 @Component
 public class GastMassenTestdaten implements CommandLineRunner {

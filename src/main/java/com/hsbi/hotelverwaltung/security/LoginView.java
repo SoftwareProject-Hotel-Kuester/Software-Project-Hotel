@@ -1,3 +1,4 @@
+// Philipp Fast
 package com.hsbi.hotelverwaltung.security;
 
 import com.hsbi.hotelverwaltung.design.AnmeldeSeite;
@@ -17,7 +18,6 @@ import com.vaadin.flow.router.RouterLink;
  * passiert nicht in dieser Klasse. Welche Startseite danach erscheint, entscheidet
  * die Rolle (siehe HomeView).
  *
- * Begriffe:
  * BeforeEnterObserver: Vaadin ruft beforeEnter auf, bevor die Seite angezeigt wird.
  * i18n: Abkürzung für "internationalization", hier die Texte des Formulars.
  */
@@ -28,7 +28,6 @@ public class LoginView extends AnmeldeSeite implements BeforeEnterObserver {
     private final LoginForm loginForm = new LoginForm();
 
     public LoginView() {
-        // Der Pfad beginnt mit "/", damit das Logo von jeder Adresse aus gefunden wird.
         Image logo = new Image("/images/logo.png", "Hotel Sparrenhof");
         logo.setHeight("140px");
 

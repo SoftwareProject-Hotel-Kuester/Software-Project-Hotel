@@ -1,3 +1,4 @@
+// Philipp Fast
 package com.hsbi.hotelverwaltung;
 
 import com.vaadin.flow.component.dependency.StyleSheet;
@@ -10,8 +11,6 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
  * Startklasse der Anwendung. Sie ist zugleich die Grundkonfiguration der Seite,
  * hier wird festgelegt, welche Stylesheets überall geladen werden.
  *
- * Begriffe:
- * AppShellConfigurator: Marker für die Klasse, die die Seitenhülle konfiguriert.
  * StyleSheet: lädt eine CSS-Datei beim Start der Seite, für alle Views.
  */
 @SpringBootApplication

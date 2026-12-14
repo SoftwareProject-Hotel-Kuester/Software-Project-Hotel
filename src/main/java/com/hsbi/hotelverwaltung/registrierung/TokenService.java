@@ -1,3 +1,4 @@
+// Philipp Fast
 package com.hsbi.hotelverwaltung.registrierung;
 
 import com.hsbi.hotelverwaltung.domain.BestaetigungsToken;
@@ -21,8 +22,7 @@ import java.util.Optional;
  * Erzeugt und prüft die Geheimnisse in Bestätigungslinks.
  * In der Datenbank steht nur der Hash, das Geheimnis kennt allein der Link.
  *
- * Begriffe:
- * SecureRandom: Zufallszahlen, die sich nicht vorhersagen lassen (anders als Random).
+ * SecureRandom: Zufallszahlen, die sich nicht vorhersagen lassen.
  * SHA-256: Hashverfahren. Aus dem Hash lässt sich das Geheimnis nicht zurückrechnen.
  * Transactional: Alle Datenbankschritte der Methode gelten zusammen oder gar nicht.
  */
@@ -37,6 +37,7 @@ public class TokenService {
     private final SecureRandom zufall = new SecureRandom();
 
     public TokenService(BestaetigungsTokenRepository tokenRepository) {
+
         this.tokenRepository = tokenRepository;
     }
 
@@ -44,6 +45,7 @@ public class TokenService {
     // Das Geheimnis gehört in den Link der E-Mail und darf nirgends sonst stehen.
     @Transactional
     public String erzeugen(Benutzer benutzer, TokenZweck zweck) {
+
         return erzeugen(benutzer, zweck, null);
     }
 
@@ -83,7 +85,6 @@ public class TokenService {
         return einloesenToken(geheimnis, zweck).map(BestaetigungsToken::getBenutzer);
     }
 
-    // Wie einloesen(...), gibt aber den ganzen Token zurück.
     // UC21 E1 braucht das, um die neue E-Mail-Adresse aus dem Token zu lesen.
     @Transactional
     public Optional<BestaetigungsToken> einloesenToken(String geheimnis, TokenZweck zweck) {
