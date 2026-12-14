@@ -1,0 +1,28 @@
+@startuml BerechnePreisSystem
+' UC05 BerechnePreis als Systemsequenzdiagramm: Das System ist eine Blackbox.
+' Aufgerufen zum Beispiel aus der Buchungsmaske (UC08), wenn der Mitarbeiter ein Zimmer auswählt.
+hide footbox
+actor Mitarbeiter as M
+participant ":System" as Sys
+
+M -> Sys: wähleZimmerUndZeitraum(zimmer, anreise, abreise)
+activate Sys
+
+alt Abreise liegt nicht nach der Anreise
+    Sys --> M: fehlermeldung("Die Abreise muss nach der Anreise liegen.")
+else gültiger Zeitraum
+    Sys -> Sys: ermittleNächte(anreise, abreise)
+    loop für jede Nacht
+        Sys -> Sys: ermittleGültigenNachtpreis(zimmerklasse, belegungsart, nacht)
+    end
+
+    alt für eine Nacht ist kein Preis hinterlegt (E2)
+        Sys --> M: fehlermeldung(datum, "kein Preis hinterlegt")
+    else Nachtpreis ändert sich im Zeitraum (E1)
+        Sys --> M: zeigePreisaufstellung(nächteMitPreis, gesamtpreis)
+    else gleicher Nachtpreis für alle Nächte
+        Sys --> M: zeigePreis(nachtpreis, anzahlNächte, gesamtpreis)
+    end
+end
+deactivate Sys
+@enduml

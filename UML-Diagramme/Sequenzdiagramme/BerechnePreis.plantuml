@@ -1,42 +1,57 @@
 @startuml BerechnePreis
-' UC05 BerechnePreis: Gesamtpreis eines Aufenthalts, jede Nacht mit dem Preis, der an diesem Tag gilt.
-' Aufrufer hier: Verfügbarkeit prüfen (UC04). Genauso rufen Buchung (UC08, UC09) und Gästeportal die Methode auf.
+' UC05 BerechnePreis als Analysesequenzdiagramm mit den echten Klassen.
+' Beispiel: Der Mitarbeiter wählt in der Buchungsmaske (UC08) ein Zimmer aus.
+' Genauso rufen UC04, UC09, UC16, UC17 und UC23 die Methode berechnePreis auf.
 hide footbox
-actor Mitarbeiter
-boundary VerfuegbarkeitView
-control PreisService
+actor Mitarbeiter as M
+boundary ":BuchungErfassenView" as View
+control ":BucheZimmerAlsMitarbeiter" as Buchen
+control "Preisaufstellung" as Aufstellung
+control ":PreisService" as Service
+database ":PreisRepository" as Repo
 entity "p: Preis" as Preis
-database "Datenbank" as DB
 
-Mitarbeiter -> VerfuegbarkeitView: suchen(anreise, abreise)
-activate VerfuegbarkeitView
-note right of VerfuegbarkeitView: freie Zimmer kommen aus dem VerfuegbarkeitService (UC04)
+M -> View: zimmerAuswaehlen(zimmer)
+activate View
+View -> Buchen: erstelleBuchungsvorschau(\ngast, zimmer, anreise, abreise)
+activate Buchen
+Buchen -> Aufstellung: berechne(preisService,\nzimmer, anreise, abreise)
+activate Aufstellung
+Aufstellung -> Service: berechnePreis(zimmer, anreise, abreise)
+activate Service
 
-loop für jedes freie Zimmer
-    VerfuegbarkeitView -> PreisService: berechnePreis(zimmer, anreise, abreise)
-    activate PreisService
-
-    alt Abreise liegt nicht nach der Anreise
-        PreisService --> VerfuegbarkeitView: Fehler
-    else gültiger Zeitraum
-        loop für jede Nacht von anreise bis abreise − 1 Tag
-            PreisService -> PreisService: preisAmTag(klasse, art, nacht)
-            PreisService -> DB: findByZimmerklasseAndBelegungsartOrderByGueltigAbAsc()
-            DB --> PreisService: preise
-            PreisService -> Preis: giltAm(nacht)
-            Preis --> PreisService: true / false
-
-            alt kein Preis für diese Nacht (E2)
-                PreisService --> VerfuegbarkeitView: Fehler "kein Preis hinterlegt"
-            else Preis gefunden
-                PreisService -> PreisService: gesamtpreis = gesamtpreis + nachtpreis
-            end
+alt Abreise liegt nicht nach der Anreise
+    Service --> View: IllegalArgumentException
+    View --> M: Anzeige.fehler(meldung)
+else gültiger Zeitraum
+    loop für jede Nacht von anreise bis abreise minus 1 Tag
+        Service -> Service: preisAmTag(klasse, art, nacht)
+        Service -> Repo: findByZimmerklasseAndBelegungsart\nOrderByGueltigAbAsc(klasse, art)
+        Repo --> Service: preise
+        loop für jeden Preis, bis einer passt
+            Service -> Preis: giltAm(nacht)
+            Preis --> Service: true / false
         end
-        PreisService --> VerfuegbarkeitView: gesamtpreis
+        alt kein Preis für diese Nacht (E2)
+            Service --> View: IllegalArgumentException("kein Preis hinterlegt")
+            View --> M: Anzeige.fehler(meldung)
+        else Preis gefunden
+            Service -> Service: gesamtpreis = gesamtpreis.add(nachtpreis)
+        end
     end
-    deactivate PreisService
-end
+    Service --> Aufstellung: gesamtpreis
+    deactivate Service
 
-Mitarbeiter <-- VerfuegbarkeitView: zeigeZimmer mit Nächten, Nachtpreis und Gesamtpreis
-deactivate VerfuegbarkeitView
+    loop für jede Nacht (Aufstellung für E1)
+        Aufstellung -> Service: preisAmTag(klasse, art, nacht)
+        Service --> Aufstellung: preis
+    end
+    Aufstellung --> Buchen: Preisaufstellung(naechte, gesamtpreis)
+    deactivate Aufstellung
+    Buchen --> View: BuchungMitPreisen(vorschau, preise)
+    deactivate Buchen
+    View --> M: Zusammenfassung mit Preisaufstellung
+    note right of M: Ändert sich der Preis im Zeitraum (E1),\nzeigt die Zusammenfassung jede Nacht einzeln.
+end
+deactivate View
 @enduml
