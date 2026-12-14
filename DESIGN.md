@@ -44,8 +44,6 @@ Alle Vaadin-Bausteine übernehmen das Design von selbst: Buttons, Felder, Menü,
 | `zimmer-raster`, `zimmerkarte` | Karten mit Foto in drei Spalten | siehe `design/HotelseiteView` |
 | `auswahl`, `gewaehlt`, `ohne-preis` | anklickbare Karten, gewählte grün umrandet | siehe `zimmersuche/ZimmerkategorienView` |
 | `begruessung` | Begrüßung auf Foto (Startseite Verwaltung) | siehe `startseite/MitarbeiterStartView` |
-| `kennzahlen` | Reihe aus Kennzahl-Karten | siehe `statistik/StatistikView` |
-| `kennzahl` | Card mit großer Zahl als Titel | siehe `statistik/StatistikView` |
 
 Automatisch, ohne Klasse: Seitentitel `H2` (grün mit Goldlinie), Tabellen (`Grid`), Seitenleiste und Kopfzeile.
 
