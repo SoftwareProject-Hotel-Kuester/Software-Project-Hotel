@@ -44,8 +44,17 @@ Alle Vaadin-Bausteine übernehmen das Design von selbst: Buttons, Felder, Menü,
 | `zimmer-raster`, `zimmerkarte` | Karten mit Foto in drei Spalten | siehe `design/HotelseiteView` |
 | `auswahl`, `gewaehlt`, `ohne-preis` | anklickbare Karten, gewählte grün umrandet | siehe `zimmersuche/ZimmerkategorienView` |
 | `begruessung` | Begrüßung auf Foto (Startseite Verwaltung) | siehe `startseite/MitarbeiterStartView` |
+| `kennzahlen` | Reihe von Kennzahlen-Karten nebeneinander, bricht bei wenig Platz um | siehe `statistik/StatistikView` |
+| `kennzahl` | `Card` mit großer grüner Zahl als Titel, dazu `eyebrow` und `nebentext` | `karte.addClassName("kennzahl");` |
+| `diagramm` | heller Kasten mit Goldkante um das Diagramm, feste Höhe 420px | siehe `statistik/StatistikDiagrammAnsicht` |
 
 Automatisch, ohne Klasse: Seitentitel `H2` (grün mit Goldlinie), Tabellen (`Grid`), Seitenleiste und Kopfzeile.
+
+## Diagramm der Statistik (UC31)
+
+Die Statistik-Seite zeichnet das Diagramm mit **Chart.js** (`src/main/frontend/statistik-diagramm.js`),
+als Balken oder Linie. Die Farben liest das Skript aus den CSS-Variablen des Designs, im Skript stehen
+sie nur als Ersatzwerte. Das PDF (UC32) nutzt weiterhin JFreeChart mit eigenen Farben.
 
 ## Bausteine im Paket `design`
 
@@ -86,7 +95,7 @@ Alle bekommen von Simon eine Anleitung mit fertigem Code (Ordner `Design-Ueberga
 | Giuliano | `zimmerstatus/ui/Anzeige.java` (23 `GRAU`, 58, 61, 101) | Farben → `nebentext`, Kasten → `Card`, Status → `Badge` |
 | Giuliano | `zimmerstatus/ui/ZimmerreinigungView.java` (77, 86, 89, 102, 172) | Farben → `nebentext`, Karte → `Card` |
 | Giuliano | `zimmerstatus/ui/SperrenDialog.java:52`, `ZimmerDetailDialog.java:65`, `ZimmerstatusView.java:44` | Farben → `warntext`/`nebentext` |
-| Lukas | `statistik/StatistikView.java:78` | `--lumo-space-m` gibt es in Aura nicht → Wert `1rem` |
+| Lukas | `statistik/StatistikView` | erledigt (`1rem`, Kennzahlen-Karten, Diagramm mit Chart.js) |
 | Lukas | `zimmersuche/*`, `gaesteportal/ZimmerBuchenView` | erledigt (PR #53: Schrittleiste, Zimmerfotos, Personen-Regel) |
 | Philipp | `startseite/MitarbeiterStartView` | per Patch von Simon (Foto-Begrüßung) |
 | Leonard | `gaesteportal/*` | nichts nötig, Rahmen und Navigation kommen aus Simons Pull Request |
