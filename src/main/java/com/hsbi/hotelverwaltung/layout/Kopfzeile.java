@@ -1,3 +1,4 @@
+// Philipp Fast
 package com.hsbi.hotelverwaltung.layout;
 
 import com.hsbi.hotelverwaltung.domain.Benutzer;
@@ -16,11 +17,9 @@ import com.vaadin.flow.spring.security.AuthenticationContext;
 import java.util.Optional;
 
 /**
- * Kopfzeile für beide Portale: links Logo und Hotelname, rechts die angemeldete
+ * inks Logo und Hotelname, rechts die angemeldete
  * Person mit Rolle und Abmelden. Ohne Anmeldung steht rechts ein Anmelden-Button.
  *
- * Begriffe:
- * Bereich: Text hinter dem Hotelnamen, z. B. "Gästeportal" oder "Verwaltung".
  * AuthenticationContext: Vaadin-Hilfsklasse, die weiß, wer gerade angemeldet ist.
  */
 public class Kopfzeile extends HorizontalLayout {

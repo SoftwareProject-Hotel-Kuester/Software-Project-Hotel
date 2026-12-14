@@ -1,3 +1,4 @@
+// Philipp Fast
 package com.hsbi.hotelverwaltung.registrierung;
 
 import com.hsbi.hotelverwaltung.domain.TokenZweck;
@@ -23,7 +24,6 @@ import com.vaadin.flow.server.auth.AnonymousAllowed;
  * danach ist sein Konto aktiv. Ist der Link ungültig oder abgelaufen, zeigt die
  * Seite stattdessen einen Hinweis.
  *
- * Begriffe:
  * Query-Parameter: Der Teil der Adresse nach dem Fragezeichen, hier ?token=...
  * BeforeEnterObserver: Vaadin ruft beforeEnter auf, bevor die Seite angezeigt wird.
  */

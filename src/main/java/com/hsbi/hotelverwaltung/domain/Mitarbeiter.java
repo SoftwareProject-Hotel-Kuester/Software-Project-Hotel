@@ -1,3 +1,4 @@
+// Philipp Fast
 package com.hsbi.hotelverwaltung.domain;
 
 import jakarta.persistence.Entity;
@@ -18,7 +19,6 @@ public class Mitarbeiter extends Benutzer {
 
     /**
      * STRING speichert den Namen ("HOTELLEITUNG") statt der Position im Enum.
-     * Sonst würde ein später eingefügter Wert alle bestehenden Rollen verschieben.
      */
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
@@ -29,7 +29,7 @@ public class Mitarbeiter extends Benutzer {
     /** Leer, solange die Person im Hotel arbeitet. */
     private LocalDate austrittsdatum;
 
-    /** Für JPA. */
+    /** Für JPA: Hibernate erzeugt damit ein leeres Objekt und füllt es aus der Datenbankzeile.*/
     protected Mitarbeiter() {
     }
 

@@ -1,3 +1,5 @@
+// Philipp Fast
+
 package com.hsbi.hotelverwaltung.registrierung;
 
 import com.hsbi.hotelverwaltung.design.AnmeldeSeite;
@@ -24,7 +26,6 @@ import org.slf4j.LoggerFactory;
  * (GastFormular). Das Passwort legt der Gast später über den Link in der E-Mail fest.
  * Die View prüft selbst keine Regeln, das macht der RegistrationService.
  *
- * Begriffe:
  * AnonymousAllowed: Die Seite darf auch ohne Anmeldung geöffnet werden.
  */
 @Route(value = "registrierung", autoLayout = false)

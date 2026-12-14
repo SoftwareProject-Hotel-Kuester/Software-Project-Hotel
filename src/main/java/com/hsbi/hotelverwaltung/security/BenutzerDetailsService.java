@@ -16,7 +16,6 @@ import java.time.LocalDate;
  * Format, das Spring Security versteht. Den Passwortvergleich übernimmt
  * Spring Security danach selbst.
  *
- * Begriffe:
  * UserDetails: Spring-Security-Objekt mit Anmeldename, Passwort-Hash,
  * Rollen und Sperrstatus.
  */
@@ -30,14 +29,14 @@ public class BenutzerDetailsService implements UserDetailsService {
         this.benutzerRepository = benutzerRepository;
     }
 
-    // Wird von Spring Security beim Login aufgerufen. "username" ist bei uns
+    // Wird von Spring Security beim Login aufgerufen. "username" ist
     // die E-Mail-Adresse. Wirft UsernameNotFoundException, wenn niemand passt.
     @Override
     public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException {
         Benutzer benutzer = benutzerRepository.findByEmailIgnoreCase(email)
                 .orElseThrow(() -> new UsernameNotFoundException("Benutzer nicht gefunden"));
 
-        // Profile ohne Portal-Konto (z. B. von einem Mitarbeiter angelegt) haben
+        // Profile ohne Konto (z. B. von einem Mitarbeiter angelegt) haben
         // noch kein Passwort. Für Spring Security gelten sie als nicht vorhanden.
         if (benutzer.getPasswort() == null) {
             throw new UsernameNotFoundException("Benutzer nicht gefunden");
@@ -53,7 +52,7 @@ public class BenutzerDetailsService implements UserDetailsService {
                 .build();
     }
 
-    // Gesperrt ab dem Austrittsdatum (UC29), ein späteres Datum sperrt noch nicht.
+    // Gesperrt ab dem Austrittsdatum (UC29).
     private boolean istAusgeschieden(Benutzer benutzer) {
         return benutzer instanceof Mitarbeiter mitarbeiter
                 && mitarbeiter.getAustrittsdatum() != null

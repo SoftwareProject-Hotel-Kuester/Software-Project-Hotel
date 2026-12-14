@@ -1,3 +1,4 @@
+// Philipp Fast
 package com.hsbi.hotelverwaltung.mail;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -9,7 +10,6 @@ import org.springframework.stereotype.Service;
  * Verschickt alle E-Mails der Anwendung als einfachen Text. In der Entwicklung
  * landen sie in Mailpit (http://localhost:8025), es geht nichts nach draußen.
  *
- * Begriffe:
  * SMTP: Standardverfahren, mit dem E-Mails an einen Mailserver gesendet werden.
  * JavaMailSender: Spring-Klasse, die die Verbindung zum Mailserver kennt.
  * Value: Spring trägt hier einen Wert aus der application.yaml ein.
