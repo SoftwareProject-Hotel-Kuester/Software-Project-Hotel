@@ -18,7 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 // Tests für PreisService. Gehört zu UC03 PflegePreise und UC05 BerechnePreis.
 // Prüft: neuen Preis anlegen, alten Preis am Vortag beenden (E1), ungültige Eingaben, Folgepreis,
-// Gesamtpreis berechnen (normal, über eine Preisänderung, ohne Preis).
+// Gesamtpreis berechnen (normal, über eine Preisänderung, ohne Preis, ohne Nacht).
 // Die Zimmer in den UC05-Tests werden nur im Speicher erzeugt, nicht in der Datenbank gespeichert.
 //
 // @SpringBootTest: startet die App mit echter Datenbank. Docker Desktop muss laufen.
@@ -122,6 +122,15 @@ class PreisServiceTest {
 
         assertThrows(IllegalArgumentException.class, () -> preisService.berechnePreis(zimmer,
                 LocalDate.of(2025, 12, 30), LocalDate.of(2026, 1, 2)));
+    }
+
+    // UC05, Vorbedingung 2: Anreise und Abreise am selben Tag ergeben keine Nacht → Fehler.
+    @Test
+    void berechnePreisOhneNachtWirdAbgelehnt() {
+        Zimmer zimmer = new Zimmer(9004, 9, Belegungsart.EINZEL, Zimmerklasse.ECONOMY);
+
+        assertThrows(IllegalArgumentException.class, () -> preisService.berechnePreis(zimmer,
+                LocalDate.of(2030, 1, 10), LocalDate.of(2030, 1, 10)));
     }
 
     // Ein Preis kann nicht vor seinem eigenen Start enden (Regel in Preis.beenden).
