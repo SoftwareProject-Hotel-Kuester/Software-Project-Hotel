@@ -1,0 +1,31 @@
+@startuml ZeigeStatistikSystem
+' UC31 ZeigeStatistik als Systemsequenzdiagramm: Das System ist eine Blackbox.
+hide footbox
+actor Hotelleitung as H
+participant ":System" as Sys
+
+H -> Sys: öffneStatistik()
+activate Sys
+Sys --> H: zeigeMaske(arten, zeitraum, zimmerklassen)
+deactivate Sys
+
+loop bis eine Auswertung angezeigt wird
+    H -> Sys: zeigeStatistik(art, von, bis, zimmerklasse)
+    activate Sys
+    alt Eingaben unvollständig oder ungültig (E3)
+        Sys --> H: fehlermeldung(grund)
+    else gültige Eingaben
+        Sys -> Sys: berechneKennzahlen(art, von, bis, zimmerklasse)
+        alt keine Daten im Zeitraum (E1)
+            Sys --> H: meldung("keine Daten", zeitraumMitDaten)
+        else Daten vorhanden
+            Sys --> H: zeigeAuswertung(kennzahlen, diagramm, tabelle)
+        end
+    end
+    deactivate Sys
+end
+
+opt Hotelleitung wählt "Exportieren" (E2)
+    ref over H, Sys: UC32 ExportiereAuswertung
+end
+@enduml

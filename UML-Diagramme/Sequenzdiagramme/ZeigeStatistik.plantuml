@@ -1,0 +1,55 @@
+@startuml ZeigeStatistik
+' UC31 ZeigeStatistik als Analysesequenzdiagramm mit den echten Klassen.
+hide footbox
+skinparam defaultFontSize 17
+skinparam ParticipantPadding 0
+actor Hotelleitung as H
+boundary ":StatistikView" as View
+control ":StatistikService" as Service
+database ":Buchung\nRepository" as Buchungen
+database ":Zimmer\nRepository" as Zimmer
+database ":Kostenposten\nRepository" as Kosten
+entity "s: Statistik" as Statistik
+boundary ":Statistik\nDiagramm\nAnsicht" as Diagramm
+
+H -> View: anzeigen()
+activate View
+View -> Service: erstelle(art, von, bis, klasse)
+activate Service
+Service -> Service: pruefeEingaben(art, von, bis)
+
+alt Eingaben ungültig (E3)
+    Service --> View: IllegalArgumentException
+    View --> H: Meldung
+else Eingaben gültig
+    alt art = KOSTEN
+        Service -> Kosten: findAll()
+        Kosten --> Service: kostenposten
+    else art = GAESTE, AUSLASTUNG oder UMSATZ
+        Service -> Buchungen: findUeberschneidende(\nvon, bis + 1 Tag,\nBELEGENDE_STATUS)
+        Buchungen --> Service: buchungen
+        opt art = AUSLASTUNG
+            Service -> Zimmer: findAll()
+            Zimmer --> Service: zimmer
+        end
+    end
+    Service -> Statistik: <<create>> (art, von, bis,\nklasse, spalten, zeilen,\ngesamt, hatDaten, hinweise)
+    Service --> View: s
+    deactivate Service
+
+    View -> Statistik: hatDaten()
+    Statistik --> View: true / false
+    alt keine Daten im Zeitraum (E1)
+        View -> Service: vorschlagBeiLeeremZeitraum(\nart, klasse)
+        activate Service
+        Service --> View: vorschlag
+        deactivate Service
+        View --> H: Meldung mit Vorschlag
+    else Daten vorhanden
+        View -> View: zeigeErgebnis(s)
+        View -> Diagramm: <<create>> (s, darstellung)
+        View --> H: Kennzahlen, Diagramm\nund Tabelle, "Exportieren"\nist aktiv (E2)
+    end
+end
+deactivate View
+@enduml
