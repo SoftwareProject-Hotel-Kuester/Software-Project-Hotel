@@ -63,6 +63,7 @@ public class ZimmerBuchenView extends VerticalLayout implements BeforeEnterObser
     private final GaesteportalService gaesteportalService;
     private final ZimmersucheService zimmersucheService;
     private final GastService gastService;
+    private final ProfilService profilService;
 
     // Maske 2 -> Maske 3. Merkt sich bei fehlender Anmeldung das Ziel für nach dem Login.
     public static void oeffnen(Zimmerklasse klasse, Belegungsart belegungsart,
@@ -82,11 +83,13 @@ public class ZimmerBuchenView extends VerticalLayout implements BeforeEnterObser
     }
 
     public ZimmerBuchenView(AktuellerGast aktuellerGast, GaesteportalService gaesteportalService,
-                            ZimmersucheService zimmersucheService, GastService gastService) {
+                            ZimmersucheService zimmersucheService, GastService gastService,
+                            ProfilService profilService) {
         this.aktuellerGast = aktuellerGast;
         this.gaesteportalService = gaesteportalService;
         this.zimmersucheService = zimmersucheService;
         this.gastService = gastService;
+        this.profilService = profilService;
     }
 
     @Override
@@ -141,8 +144,10 @@ public class ZimmerBuchenView extends VerticalLayout implements BeforeEnterObser
                 + DatumUndPreisFormat.preis(vorschau.preise().gesamtpreis()));
 
         // Vorbelegt mit den Daten des Kontos. Alle Pflichtfelder prüft der GastService.
+        // Name und Geburtsdatum darf der Gast wie im Profil (UC21) nicht selbst ändern.
         GastFormular formular = new GastFormular();
         formular.fuelleMit(gast);
+        formular.stammdatenSchreibschutz();
         Paragraph fehler = new Paragraph();
         fehler.addClassName("fehlertext");   // rote Schrift aus styles.css
 
@@ -192,12 +197,17 @@ public class ZimmerBuchenView extends VerticalLayout implements BeforeEnterObser
 
         // Leeres Land heißt Deutschland (so speichert es auch der GastService).
         String land = daten.land() == null || daten.land().isBlank() ? "Deutschland" : daten.land();
+        // Eine neue E-Mail-Adresse gilt erst nach dem Klick auf den Bestätigungslink (wie in UC21).
+        String email = daten.email().trim();
+        if (!email.equalsIgnoreCase(gast.getEmail())) {
+            email = email + " (gilt erst nach Bestätigung per Link)";
+        }
         uebersicht.add(new H3("Ihre Angaben"));
         Card angabenKarte = new Card();
         angabenKarte.add(Anzeigebausteine.datenliste(
                 "Name", daten.vorname() + " " + daten.nachname(),
                 "Geboren am", DatumUndPreisFormat.datum(daten.geburtsdatum()),
-                "E-Mail", daten.email(),
+                "E-Mail", email,
                 "Adresse", daten.strasse() + " " + daten.hausnummer() + ", "
                         + daten.plz() + " " + daten.ort() + ", " + land));
         uebersicht.add(angabenKarte);
@@ -216,9 +226,16 @@ public class ZimmerBuchenView extends VerticalLayout implements BeforeEnterObser
         buchen.addClickListener(klick -> {
             try {
                 // Erst jetzt speichern: zuerst das Gästeprofil, dann die Buchung.
-                Gast aktualisiert = gastService.gastprofilBearbeiten(gast.getBenutzerId(), daten);
+                // Dafür dieselbe Methode wie im Profil (UC21). So lehnt auch der Server
+                // geänderte Namen oder Geburtsdaten ab und eine neue E-Mail bekommt einen Link.
+                boolean emailGeaendert = profilService.profilSpeichern(gast, daten);
+                Gast aktualisiert = gastService.ladeGast(gast.getGastNr());
                 bestaetigen(gaesteportalService.buchungsvorschau(aktualisiert, zimmer.getZimmerNr(),
                         buchung.getAnreise(), buchung.getAbreise(), LocalDate.now()));
+                if (emailGeaendert) {
+                    add(new Paragraph("Ihre neue E-Mail-Adresse " + daten.email().trim()
+                            + " gilt erst, wenn Sie den Link in der E-Mail an diese Adresse öffnen."));
+                }
             } catch (IllegalArgumentException ungueltig) {
                 Notification.show(ungueltig.getMessage()).addThemeVariants(NotificationVariant.ERROR);
                 buchen.setEnabled(true);
