@@ -1,5 +1,5 @@
 // Philipp Fast
-package com.hsbi.hotelverwaltung.design;
+package com.hsbi.hotelverwaltung.security;
 
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.html.Span;

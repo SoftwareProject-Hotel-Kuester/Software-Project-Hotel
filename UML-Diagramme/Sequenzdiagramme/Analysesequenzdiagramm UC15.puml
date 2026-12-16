@@ -1,0 +1,36 @@
+@startuml ASD_UC15_MeldeBenutzerAn
+hide footbox
+actor Benutzer
+boundary LoginView
+control "Spring Security" as SS
+control BenutzerDetailsService as BDS
+database BenutzerRepository as Repo
+boundary HomeView
+
+Benutzer -> LoginView: E-Mail, Passwort, "Anmelden"
+LoginView -> SS: POST /login (email, passwort)
+activate SS
+SS -> BDS: loadUserByUsername(email)
+activate BDS
+BDS -> Repo: findByEmailIgnoreCase(email)
+Repo --> BDS: b : Benutzer
+alt kein Benutzer oder kein Passwort
+  BDS --> SS: UsernameNotFoundException
+else Benutzer gefunden
+  BDS --> SS: UserDetails(rolle, disabled = !aktiv oder Austritt erreicht)
+end
+deactivate BDS
+
+alt Konto freigeschaltet und PasswordEncoder.matches()
+  SS -> HomeView: Weiterleitung auf "/"
+  deactivate SS
+  alt Rolle MITARBEITER oder HOTELLEITUNG
+    HomeView --> Benutzer: MitarbeiterStartView (Übersicht)
+  else Rolle GAST
+    HomeView --> Benutzer: HotelseiteView (Hotel-Website)
+  end
+else E1 / E2
+  SS --> LoginView: Weiterleitung auf /login?error
+  LoginView --> Benutzer: Fehlermeldung
+end
+@enduml

@@ -2,7 +2,7 @@
 
 package com.hsbi.hotelverwaltung.registrierung;
 
-import com.hsbi.hotelverwaltung.design.AnmeldeSeite;
+import com.hsbi.hotelverwaltung.security.AnmeldeSeite;
 import com.hsbi.hotelverwaltung.gast.ui.GastFormular;
 import com.hsbi.hotelverwaltung.security.LoginView;
 import com.vaadin.flow.component.button.Button;
