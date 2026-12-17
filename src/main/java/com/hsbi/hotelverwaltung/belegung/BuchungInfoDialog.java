@@ -10,7 +10,11 @@ import java.text.NumberFormat;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 
-/** Fenster mit den Eckdaten einer Buchung (UC06 E2): Gast, Zimmer, Zeitraum, Gesamtpreis, Status. */
+/**
+ * Fenster mit den Eckdaten einer Buchung (UC06 E2): Gast, Zimmer, Zeitraum, Gesamtpreis, Status.
+ *
+ * @author DogaHSBI (Lukas Pohlmann)
+ */
 class BuchungInfoDialog extends Dialog {
 
     private static final DateTimeFormatter DATUM = DateTimeFormatter.ofPattern("dd.MM.yyyy");

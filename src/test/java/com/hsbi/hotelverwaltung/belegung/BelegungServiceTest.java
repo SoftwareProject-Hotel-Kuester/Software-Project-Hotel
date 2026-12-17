@@ -23,7 +23,11 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/** Unit-Tests für den Belegungskalender (UC06). Repositories sind per Mockito nachgebaut. */
+/**
+ * Unit-Tests für den Belegungskalender (UC06). Repositories sind per Mockito nachgebaut.
+ *
+ * @author DogaHSBI (Lukas Pohlmann)
+ */
 class BelegungServiceTest {
 
     private static final LocalDate VON = LocalDate.of(2026, 6, 15);

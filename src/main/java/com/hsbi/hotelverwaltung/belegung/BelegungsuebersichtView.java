@@ -33,6 +33,8 @@ import java.util.Locale;
  * Belegungskalender für Mitarbeiter: Zimmer als Zeilen, Tage als Spalten.
  * Gebucht, frei und gesperrt haben verschiedene Farben. Beim ersten Öffnen
  * erscheint die aktuelle Woche.
+ *
+ * @author DogaHSBI (Lukas Pohlmann)
  */
 @Route(value = "belegung", layout = MitarbeiterLayout.class)
 @PageTitle("Belegungsübersicht")

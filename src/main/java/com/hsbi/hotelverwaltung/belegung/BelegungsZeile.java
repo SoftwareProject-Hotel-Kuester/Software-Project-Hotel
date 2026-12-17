@@ -13,6 +13,8 @@ import java.util.Map;
  *
  * @param zimmer    das Zimmer dieser Zeile
  * @param buchungen Buchung je belegtem Tag (Tage ohne Buchung fehlen)
+ *
+ * @author DogaHSBI (Lukas Pohlmann)
  */
 public record BelegungsZeile(Zimmer zimmer, Map<LocalDate, Buchung> buchungen) {
 

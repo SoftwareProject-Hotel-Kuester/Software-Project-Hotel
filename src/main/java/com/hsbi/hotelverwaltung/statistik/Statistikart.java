@@ -1,5 +1,6 @@
 package com.hsbi.hotelverwaltung.statistik;
 
+// Autor: DogaHSBI (Lukas Pohlmann)
 // Die vier Arten der Auswertung (UC31, Schritt 2).
 public enum Statistikart {
 

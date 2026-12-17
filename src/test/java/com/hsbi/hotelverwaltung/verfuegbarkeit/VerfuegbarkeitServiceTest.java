@@ -23,6 +23,8 @@ import static org.mockito.Mockito.when;
 /**
  * Unit-Tests für die Verfügbarkeitsprüfung (UC04).
  * Die Repositories werden nachgebaut (Mockito), deshalb braucht der Test keine Datenbank.
+ *
+ * @author DogaHSBI (Lukas Pohlmann)
  */
 class VerfuegbarkeitServiceTest {
 

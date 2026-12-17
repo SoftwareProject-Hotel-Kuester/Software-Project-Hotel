@@ -18,6 +18,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 
+// Autor: DogaHSBI (Lukas Pohlmann)
 // Zeichnet das Balkendiagramm einer Auswertung mit der Bibliothek JFreeChart für die PDF-Datei (UC32).
 // Das Diagramm auf der Seite (UC31) zeichnet StatistikDiagrammAnsicht mit Chart.js.
 @Component

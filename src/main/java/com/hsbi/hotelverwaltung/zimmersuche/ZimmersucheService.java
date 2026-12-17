@@ -19,6 +19,8 @@ import java.util.List;
  * Der Gast sucht freie Zimmer für einen Reisezeitraum. Der Service bindet
  * UC04 (VerfuegbarkeitService) und UC05 (PreisService) ein und ergänzt nur,
  * was für den Gast neu ist: Filter nach Personenzahl und Sortierung nach Preis.
+ *
+ * @author DogaHSBI (Lukas Pohlmann)
  */
 @Service
 public class ZimmersucheService {

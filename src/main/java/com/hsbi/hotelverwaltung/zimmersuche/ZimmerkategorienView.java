@@ -39,6 +39,8 @@ import java.util.Optional;
  *
  * Die Bilder liegen unter META-INF/resources/images/Zimmerfotos/ (z. B. economy-doppel.jpg).
  * Aussehen der Karten und die Schrittleiste kommen aus dem Design "Schlosspark" (styles.css).
+ *
+ * @author DogaHSBI (Lukas Pohlmann)
  */
 @Route(value = ZimmerkategorienView.ROUTE, layout = GaesteportalLayout.class)
 @PageTitle("Zimmerkategorien | Hotel Sparrenhof")

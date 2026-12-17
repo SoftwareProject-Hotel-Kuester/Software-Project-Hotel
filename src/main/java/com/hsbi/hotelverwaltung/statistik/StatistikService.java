@@ -26,6 +26,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
+// Autor: DogaHSBI (Lukas Pohlmann)
 // Berechnet die Kennzahlen aus Buchungen und gespeicherten Kosten. Gehört zu UC31 ZeigeStatistik.
 // Ablauf: StatistikView → StatistikService → Repositories → Datenbank.
 //

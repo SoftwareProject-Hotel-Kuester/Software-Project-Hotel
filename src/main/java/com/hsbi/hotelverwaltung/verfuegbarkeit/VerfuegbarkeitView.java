@@ -33,6 +33,8 @@ import java.util.Locale;
  *
  * Maske für Mitarbeiter: Zeitraum und optionale Filter eingeben, dann werden
  * alle freien Zimmer in einer Tabelle angezeigt.
+ *
+ * @author DogaHSBI (Lukas Pohlmann)
  */
 // @Route: Die Seite ist im Browser unter /verfuegbarkeit erreichbar.
 // Rahmen des Mitarbeiterportals (MitarbeiterLayout).

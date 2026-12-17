@@ -25,7 +25,11 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-/** Unit-Tests für die Statistik (UC31). Die Datenbankzugriffe sind nachgebaut (Mockito). */
+/**
+ * Unit-Tests für die Statistik (UC31). Die Datenbankzugriffe sind nachgebaut (Mockito).
+ *
+ * @author DogaHSBI (Lukas Pohlmann)
+ */
 class StatistikServiceTest {
 
     private final BuchungRepository buchungen = mock(BuchungRepository.class);
