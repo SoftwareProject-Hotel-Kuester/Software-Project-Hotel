@@ -19,8 +19,8 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 
 // Autor: DogaHSBI (Lukas Pohlmann)
-// Zeichnet das Balkendiagramm einer Auswertung mit der Bibliothek JFreeChart (UC31, Schritt 5).
-// Dasselbe Bild erscheint auf der Seite und in der PDF-Datei (UC32).
+// Zeichnet das Balkendiagramm einer Auswertung mit der Bibliothek JFreeChart für die PDF-Datei (UC32).
+// Das Diagramm auf der Seite (UC31) zeichnet StatistikDiagrammAnsicht mit Chart.js.
 @Component
 public class StatistikDiagramm {
 
