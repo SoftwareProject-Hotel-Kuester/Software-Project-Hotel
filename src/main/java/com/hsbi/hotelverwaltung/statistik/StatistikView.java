@@ -24,6 +24,7 @@ import java.util.List;
 import java.util.Comparator;
 import java.util.Locale;
 
+// Autor: DogaHSBI (Lukas Pohlmann)
 // Seite "Statistik & Export" der Hotelleitung. Gehört zu UC31 ZeigeStatistik.
 // Oben: Art, Zeitraum und optional die Zimmerklasse. Darunter Kennzahlen, interaktives Diagramm und Tabelle.
 // Der Button "Exportieren" führt zu UC32 (ExportDialog).

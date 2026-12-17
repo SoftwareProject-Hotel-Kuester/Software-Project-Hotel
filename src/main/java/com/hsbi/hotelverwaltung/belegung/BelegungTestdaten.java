@@ -18,6 +18,8 @@ import java.time.LocalDate;
 /**
  * Testdaten für UC06: ein paar Buchungen rund um heute, damit der Belegungskalender
  * etwas zeigt (gebucht, eingecheckt, storniert). Die Daten hängen vom heutigen Tag ab.
+ *
+ * @author DogaHSBI (Lukas Pohlmann)
  */
 @Component
 public class BelegungTestdaten implements CommandLineRunner {

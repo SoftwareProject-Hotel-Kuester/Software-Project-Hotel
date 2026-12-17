@@ -10,6 +10,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
 
+// Autor: DogaHSBI (Lukas Pohlmann)
 // Das fertige Ergebnis einer Auswertung (UC31). Es ist eine Tabelle: Spalten, eine Zeile pro
 // Tag oder Monat und eine Gesamtzeile. Anzeige, Diagramm und Export (UC32) lesen alle von hier,
 // deshalb zeigen sie immer dieselben Zahlen.

@@ -8,6 +8,7 @@ import com.vaadin.flow.dom.Element;
 import java.util.List;
 import java.util.Locale;
 
+// Autor: DogaHSBI (Lukas Pohlmann)
 // Interaktives Diagramm der Statistik-Seite (UC31, Schritt 5) mit der JavaScript-Bibliothek Chart.js.
 // Das Zeichnen steht in src/main/frontend/statistik-diagramm.js, die Farben in styles.css.
 // Das PDF (UC32) nutzt weiterhin StatistikDiagramm (JFreeChart).

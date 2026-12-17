@@ -21,7 +21,11 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-/** Unit-Tests für die Zimmersuche (UC16). Die eingebundenen Services sind nachgebaut (Mockito). */
+/**
+ * Unit-Tests für die Zimmersuche (UC16). Die eingebundenen Services sind nachgebaut (Mockito).
+ *
+ * @author DogaHSBI (Lukas Pohlmann)
+ */
 class ZimmersucheServiceTest {
 
     private static final LocalDate ANREISE = LocalDate.of(2026, 6, 15);

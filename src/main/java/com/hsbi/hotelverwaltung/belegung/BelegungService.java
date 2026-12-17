@@ -22,6 +22,8 @@ import java.util.Map;
  * Liefert den Belegungskalender: alle Zimmer (optional gefiltert) mit ihren
  * Buchungen im Zeitraum. Welche Buchungen ein Zimmer belegen, legt der
  * VerfuegbarkeitService (UC04) fest. Hier gilt dieselbe Regel.
+ *
+ * @author DogaHSBI (Lukas Pohlmann)
  */
 @Service
 public class BelegungService {

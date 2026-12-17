@@ -1,5 +1,6 @@
 package com.hsbi.hotelverwaltung.statistik;
 
+// Autor: DogaHSBI (Lukas Pohlmann)
 // Die Datei konnte nicht erzeugt werden (UC32, E1).
 public class ExportException extends RuntimeException {
 

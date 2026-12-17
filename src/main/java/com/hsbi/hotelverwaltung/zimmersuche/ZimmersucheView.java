@@ -21,6 +21,8 @@ import java.time.LocalDate;
  * Der Gast gibt nur Zeitraum und Personenzahl ein (keine Zimmeranzahl).
  * "Verfügbarkeit prüfen" führt zu Maske 2 (ZimmerkategorienView) mit den Zimmerklassen.
  * Oben zeigt die Schrittleiste (Design "Schlosspark"), dass dies Schritt 1 von 4 ist.
+ *
+ * @author DogaHSBI (Lukas Pohlmann)
  */
 @Route(value = ZimmersucheView.ROUTE, layout = com.hsbi.hotelverwaltung.gaesteportal.GaesteportalLayout.class)
 @PageTitle("Zimmersuche")

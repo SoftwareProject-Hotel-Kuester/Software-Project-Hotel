@@ -25,6 +25,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
+// Autor: DogaHSBI (Lukas Pohlmann)
 // Erzeugt aus einer angezeigten Auswertung eine Datei. Gehört zu UC32 ExportiereAuswertung.
 // Im Kopf jeder Datei stehen Zeitraum, Filter und Erstellungsdatum (Schritt 4).
 @Service

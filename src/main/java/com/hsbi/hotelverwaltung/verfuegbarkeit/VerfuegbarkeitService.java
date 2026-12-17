@@ -17,6 +17,8 @@ import java.util.List;
  *
  * Findet alle Zimmer, die in einem Zeitraum frei sind. UC06, UC16 und UC31
  * verwenden dieselbe Logik und rufen diesen Service auf.
+ *
+ * @author DogaHSBI (Lukas Pohlmann)
  */
 // @Service: Spring erzeugt von dieser Klasse genau ein Objekt und reicht es
 // überall dort weiter, wo es im Konstruktor angefordert wird.

@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Optional;
 
+// Autor: DogaHSBI (Lukas Pohlmann)
 // Zimmer und Zeitraum, die von "Verfügbarkeit prüfen" (UC04) an "Neue Buchung" (UC08)
 // weitergegeben werden. Sie stehen in der Adresse, z. B.
 //   /buchungen/neu?anreise=2026-12-20&abreise=2026-12-23&zimmer=101

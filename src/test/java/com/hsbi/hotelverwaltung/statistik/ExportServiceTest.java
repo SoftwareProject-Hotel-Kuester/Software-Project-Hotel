@@ -24,7 +24,11 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-/** Unit-Tests für den Export (UC32). Die erzeugten Dateien werden wieder eingelesen. */
+/**
+ * Unit-Tests für den Export (UC32). Die erzeugten Dateien werden wieder eingelesen.
+ *
+ * @author DogaHSBI (Lukas Pohlmann)
+ */
 class ExportServiceTest {
 
     private static final LocalDateTime ERSTELLT = LocalDateTime.of(2026, 12, 8, 14, 30);

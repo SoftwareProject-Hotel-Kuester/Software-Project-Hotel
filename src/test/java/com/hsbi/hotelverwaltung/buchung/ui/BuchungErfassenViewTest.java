@@ -29,6 +29,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+// Autor: DogaHSBI (Lukas Pohlmann)
 // Übernahme von Zimmer und Zeitraum aus "Verfügbarkeit prüfen" in "Neue Buchung".
 class BuchungErfassenViewTest {
 

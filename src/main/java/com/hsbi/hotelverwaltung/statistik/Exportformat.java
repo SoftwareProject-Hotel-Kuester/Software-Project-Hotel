@@ -1,5 +1,6 @@
 package com.hsbi.hotelverwaltung.statistik;
 
+// Autor: DogaHSBI (Lukas Pohlmann)
 // Die Dateiformate des Exports (UC32, Schritt 2).
 public enum Exportformat {
 

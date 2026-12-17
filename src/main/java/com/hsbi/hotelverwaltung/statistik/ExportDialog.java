@@ -16,6 +16,7 @@ import org.slf4j.LoggerFactory;
 import java.io.ByteArrayInputStream;
 import java.time.LocalDateTime;
 
+// Autor: DogaHSBI (Lukas Pohlmann)
 // Dialog zum Exportieren der angezeigten Auswertung. Gehört zu UC32 ExportiereAuswertung.
 class ExportDialog extends Dialog {
 
