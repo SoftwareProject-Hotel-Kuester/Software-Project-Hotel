@@ -1,0 +1,77 @@
+@startuml Paketdiagramm
+' Paketdiagramm der Hotelverwaltung (Wurzelpaket com.hsbi.hotelverwaltung).
+' Die Pakete sind zu fünf Bereichen zusammengefasst. Jeder Ordner steht für einen
+' Bereich und nennt seine Pakete. Die Pfeile zeigen die import-Beziehungen zwischen
+' den Bereichen, ausgezählt aus dem Quellcode.
+' Die ui-Unterpakete (buchung.ui, gast.ui, rezeption.ui, zimmerstatus.ui)
+' gehören zu ihrem Fachpaket und sind nicht einzeln aufgeführt.
+
+title Paketdiagramm der Hotelverwaltung
+
+skinparam shadowing false
+skinparam dpi 200
+scale 1800 width
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+skinparam nodesep 90
+skinparam ranksep 80
+skinparam ArrowColor #1F3A5F
+skinparam ArrowThickness 1.5
+skinparam TitleFontSize 20
+skinparam TitleFontColor #1F3A5F
+skinparam folder {
+  BackgroundColor #D6ECF8
+  BorderColor #1F3A5F
+  FontColor #1F3A5F
+}
+
+folder R [
+  <b><size:16>Start und Navigation</size></b>
+  ----
+  hotelverwaltung
+  layout
+  startseite
+]
+
+folder K [
+  <b><size:16>Konten und Rechte</size></b>
+  ----
+  security
+  registrierung
+  mitarbeiter
+]
+
+folder G [
+  <b><size:16>Gästebereich</size></b>
+  ----
+  design
+  gaesteportal
+  zimmersuche
+]
+
+folder M #BFE0F5 [
+  <b><size:16>Mitarbeiterbereich</size></b>
+  ----
+  |<#BFE0F5> zimmer |<#BFE0F5> preis |<#BFE0F5> verfuegbarkeit |<#BFE0F5> belegung |<#BFE0F5> buchung |
+  |<#BFE0F5> gast |<#BFE0F5> rezeption |<#BFE0F5> zimmerstatus |<#BFE0F5> kosten |<#BFE0F5> statistik |
+]
+
+folder C #8FC4E8 [
+  <b><size:16>Gemeinsam genutzt</size></b>
+  ----
+  domain
+  mail
+]
+
+' Anordnung: oben drei Bereiche nebeneinander, darunter Mitarbeiterbereich und rechts davon das Gemeinsame
+R <.right.> K
+K <.right. G
+R <.down.> M
+K .down.> M
+G <.down.> M
+M .right.> C
+
+' Start und Navigation nutzt die Hotel-Website aus design (HomeView)
+R .[#1F3A5F].> G
+
+@enduml

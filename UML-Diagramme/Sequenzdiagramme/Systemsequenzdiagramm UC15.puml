@@ -1,0 +1,17 @@
+@startuml SSD_UC15_MeldeBenutzerAn
+hide footbox
+actor Benutzer
+participant ":System" as S
+
+Benutzer -> S: anmeldeseiteAufrufen()
+S --> Benutzer: Anmeldemaske
+
+loop bis Anmeldung erfolgreich
+  Benutzer -> S: anmelden(email, passwort)
+  alt Zugangsdaten stimmen, Konto freigeschaltet
+    S --> Benutzer: Startseite der Rolle
+  else E1: Zugangsdaten falsch\noder E2: Konto nicht freigeschaltet / gesperrt
+    S --> Benutzer: Fehlermeldung (ohne Angabe des Grundes)
+  end
+end
+@enduml

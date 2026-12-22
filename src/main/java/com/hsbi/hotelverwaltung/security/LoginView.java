@@ -1,7 +1,6 @@
 // Philipp Fast
 package com.hsbi.hotelverwaltung.security;
 
-import com.hsbi.hotelverwaltung.design.AnmeldeSeite;
 import com.vaadin.flow.component.html.Image;
 import com.vaadin.flow.component.login.LoginForm;
 import com.vaadin.flow.component.login.LoginI18n;
