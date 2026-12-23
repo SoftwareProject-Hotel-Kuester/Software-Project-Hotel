@@ -1,3 +1,4 @@
+// Ben
 package com.hsbi.hotelverwaltung.gast;
 
 import com.hsbi.hotelverwaltung.domain.Buchung;

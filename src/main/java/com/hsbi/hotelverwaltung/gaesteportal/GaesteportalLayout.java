@@ -1,3 +1,4 @@
+// Leonard und Simon
 package com.hsbi.hotelverwaltung.gaesteportal;
 
 import com.hsbi.hotelverwaltung.design.Fusszeile;

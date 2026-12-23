@@ -1,3 +1,4 @@
+// Lukas und Simon
 package com.hsbi.hotelverwaltung.verfuegbarkeit;
 
 import com.hsbi.hotelverwaltung.buchung.ui.Zimmervormerkung;

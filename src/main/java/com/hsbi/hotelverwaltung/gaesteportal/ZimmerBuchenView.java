@@ -1,3 +1,4 @@
+// Leonard und Lukas
 package com.hsbi.hotelverwaltung.gaesteportal;
 
 import com.hsbi.hotelverwaltung.buchung.BuchungMitPreisen;

@@ -1,3 +1,4 @@
+// Lukas
 package com.hsbi.hotelverwaltung.belegung;
 
 import com.hsbi.hotelverwaltung.domain.Buchung;

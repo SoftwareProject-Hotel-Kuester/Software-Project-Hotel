@@ -1,3 +1,4 @@
+// Fynn
 package com.hsbi.hotelverwaltung.buchung;
 
 import com.hsbi.hotelverwaltung.domain.Buchung;

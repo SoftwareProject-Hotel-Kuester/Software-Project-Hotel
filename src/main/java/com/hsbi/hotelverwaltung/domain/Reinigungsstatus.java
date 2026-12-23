@@ -1,3 +1,4 @@
+// Leonard
 package com.hsbi.hotelverwaltung.domain;
 
 // Ob ein Zimmer sauber ist.

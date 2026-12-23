@@ -1,3 +1,4 @@
+// Philipp
 package com.hsbi.hotelverwaltung.security;
 
 import com.hsbi.hotelverwaltung.domain.Benutzer;

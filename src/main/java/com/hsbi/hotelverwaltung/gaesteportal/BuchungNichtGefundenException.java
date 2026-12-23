@@ -1,3 +1,4 @@
+// Leonard
 package com.hsbi.hotelverwaltung.gaesteportal;
 
 // Eigene Fehlerart für das Gästeportal: Die Buchung gibt es nicht

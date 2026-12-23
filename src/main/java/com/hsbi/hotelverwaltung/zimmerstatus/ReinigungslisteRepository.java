@@ -1,3 +1,4 @@
+// Giuliano
 package com.hsbi.hotelverwaltung.zimmerstatus;
 
 import org.springframework.data.jpa.repository.JpaRepository;

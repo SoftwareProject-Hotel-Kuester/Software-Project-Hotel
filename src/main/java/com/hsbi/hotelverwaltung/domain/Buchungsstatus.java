@@ -1,3 +1,4 @@
+// Leonard
 package com.hsbi.hotelverwaltung.domain;
 
 // Status einer Buchung.

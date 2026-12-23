@@ -1,3 +1,4 @@
+// Leonard
 package com.hsbi.hotelverwaltung.domain;
 
 // Ob ein Zimmer gerade belegt, frei oder gesperrt ist.

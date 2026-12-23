@@ -1,3 +1,4 @@
+// Simon
 package com.hsbi.hotelverwaltung.zimmer;
 
 import com.hsbi.hotelverwaltung.domain.Zimmer;

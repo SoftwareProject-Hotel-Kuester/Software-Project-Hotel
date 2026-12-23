@@ -1,3 +1,4 @@
+// Giuliano
 package com.hsbi.hotelverwaltung.zimmerstatus;
 
 import com.hsbi.hotelverwaltung.domain.Belegungsart;

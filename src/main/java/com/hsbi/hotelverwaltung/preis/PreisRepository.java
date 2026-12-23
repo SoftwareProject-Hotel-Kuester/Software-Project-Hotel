@@ -1,3 +1,4 @@
+// Simon
 package com.hsbi.hotelverwaltung.preis;
 
 import com.hsbi.hotelverwaltung.domain.Belegungsart;

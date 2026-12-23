@@ -1,3 +1,4 @@
+// Leonard
 package com.hsbi.hotelverwaltung.domain;
 
 // Wie viele Personen in ein Zimmer passen: Einzel-, Doppel- oder Familienzimmer.
