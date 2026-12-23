@@ -1,11 +1,9 @@
+# Philipp Fast
 # Startet die Hilfsdienste für die Entwicklung. Spring Boot fährt sie beim
 # App-Start automatisch hoch, Docker Desktop muss dafür laufen.
 services:
   # Datenbank für alle Daten (Zimmer, Gäste, Buchungen).
-  # Der Port ist fest: Auf deinem Rechner ist die Datenbank immer unter
-  # localhost:15432 erreichbar, z. B. für die Datenbankansicht in IntelliJ.
-  # Links vom Doppelpunkt steht der Port auf deinem Rechner, rechts der Port
-  # im Container. Wir nehmen nicht den Standardport 5432, weil der oft schon
+  # Der Standardport 5432 wird nicht benutzt, weil der oft schon
   # von einer lokal installierten PostgreSQL belegt ist. Spring Boot liest den
   # Port aus dieser Datei, in der application.yaml muss er nicht stehen.
   postgres:

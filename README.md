@@ -1,53 +1,64 @@
 # Hotelverwaltung Sparrenhof
 
-## Stand
+Webbasierte Hotelverwaltung aus dem Modul Software Projekt an der HSBI (Gruppe 5, Wintersemester 2026/27). Die Anwendung ist mit Java 25, Spring Boot, Vaadin und PostgreSQL umgesetzt.
 
-Das Projektgerüst steht. Es gibt noch keine Fachfunktionen, die App startet aber und zeigt eine Testseite mit der Überschrift "Sparrenhof läuft". Ab jetzt arbeitet jeder in seinem eigenen Paket an seinen Use Cases.
+## Voraussetzungen
 
-Die Sicherheitskonfiguration (`SecurityConfig`) ist angelegt, die eigentliche Anmeldung folgt mit dem Login.
+- JDK 25
+- Docker Desktop (unter Windows mit WSL2)
+- Internetverbindung beim ersten Start
 
-## Einmalig einrichten
+Maven muss nicht installiert sein, das Projekt bringt den Maven Wrapper mit.
 
-1. Git und JDK 25 installieren.
-2. Docker Desktop installieren und starten. Unter Windows braucht er WSL2, die Installation fragt danach.
-3. Den aktuellen Stand holen. Wer das Repo schon geklont hat, führt im Projektordner aus:
+## Anwendung starten
 
-```
-git pull
-```
+Docker Desktop starten, dann im Projektordner (dort liegt die `pom.xml`):
 
-Solange das Gerüst noch nicht auf main liegt, vorher auf den Branch wechseln:
+Windows:
 
 ```
-git fetch
-git switch projekt-geruest
+.\mvnw.cmd spring-boot:run
 ```
 
-## App starten
-
-Docker Desktop muss laufen. Im Projektordner:
+Linux und macOS:
 
 ```
-.\mvnw spring-boot:run
+sh mvnw spring-boot:run
 ```
 
-Beim ersten Start dauert es länger, weil Docker die Images lädt und Vaadin seine Oberfläche baut. Danach öffnet sich der Browser von selbst und zeigt die Testseite. Wenn nicht, ist die App unter http://localhost:8080 erreichbar.
+Der erste Start dauert einige Minuten, weil Docker die Images lädt und Vaadin die Oberfläche baut. Danach ist die Anwendung unter http://localhost:8080 erreichbar. Datenbank und Test-Mailserver startet Spring Boot selbst über die `compose.yaml`.
 
-Datenbank und Test-Mailserver startet Spring Boot automatisch (siehe `compose.yaml`). Docker-Befehle musst du nicht eintippen.
+Zum Beenden `Strg + C` drücken und anschließend `docker compose down` ausführen.
 
-Jeder hat seine eigene lokale Datenbank. Testdaten werden deshalb im Code angelegt, damit alle dasselbe sehen.
+Die Ports 8080, 15432, 1025 und 8025 müssen frei sein.
+
+## Testzugänge
+
+Die Konten werden beim Start automatisch angelegt. Das Passwort ist für alle drei `Test1234!`.
+
+| Rolle | E-Mail |
+|---|---|
+| Gast | gast@sparrenhof.test |
+| Mitarbeiter | mitarbeiter@sparrenhof.test |
+| Hotelleitung | leitung@sparrenhof.test |
+
+Zimmer, Preise, Gäste und Buchungen sind ebenfalls als Testdaten vorhanden.
+
+## Funktionen
+
+Ohne Anmeldung: Hotelseite, Zimmerkategorien, Zimmersuche und Registrierung.
+
+Gast: Zimmer buchen, eigene Buchungen verwalten, Profil pflegen und die Zimmerreinigung steuern.
+
+Mitarbeiter: Buchungen erfassen, ändern und stornieren, Gäste verwalten, Check-in und Check-out, Verfügbarkeit, Belegungsübersicht und Zimmerstatus.
+
+Hotelleitung: zusätzlich zu den Funktionen der Mitarbeiter die Verwaltung von Zimmern, Preisen, Kosten und Mitarbeitern sowie Statistiken.
 
 ## E-Mails ansehen
 
-Die App verschickt keine echten Mails. Alles landet in Mailpit: http://localhost:8025
-
-## Zusammenarbeit
-
-- Nichts direkt auf main pushen. Pro Use Case einen Branch anlegen, zum Beispiel `feature/login-registrierung`, und per Pull Request mergen.
-- Vor dem Arbeiten `git pull` auf main, damit der Branch auf dem aktuellen Stand beginnt.
-- Klein und oft committen und mergen. Lange Branches machen später Konflikte.
+Die Anwendung verschickt keine echten E-Mails. Alle Nachrichten, zum Beispiel der Bestätigungslink bei der Registrierung, landen in Mailpit: http://localhost:8025
 
 ## Ordner
 
-- `src`: Quellcode der Anwendung
-- `UML-Diagramme`: Sequenz- und Klassendiagramme als PlantUML-Dateien
+- `src`: Quellcode und Tests
+- `UML-Diagramme`: UML-Diagramme als PlantUML-Dateien
