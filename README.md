@@ -1,6 +1,6 @@
 # Hotelverwaltung Sparrenhof
 
-Webbasierte Hotelverwaltung aus dem Modul Software Projekt an der HSBI (Gruppe 5, Wintersemester 2026/27). Die Anwendung ist mit Java 25, Spring Boot, Vaadin und PostgreSQL umgesetzt.
+Webbasierte Hotelverwaltung aus dem Modul Softwareprojekt an der HSBI (Gruppe 5, Wintersemester 2026/27). Die Anwendung ist mit Java 25, Spring Boot, Vaadin und PostgreSQL umgesetzt.
 
 ## Voraussetzungen
 
@@ -28,7 +28,7 @@ sh mvnw spring-boot:run
 
 Der erste Start dauert einige Minuten, weil Docker die Images lädt und Vaadin die Oberfläche baut. Danach ist die Anwendung unter http://localhost:8080 erreichbar. Datenbank und Test-Mailserver startet Spring Boot selbst über die `compose.yaml`.
 
-Zum Beenden `Strg + C` drücken und anschließend `docker compose down` ausführen.
+Zum Beenden `Strg + C` drücken. Wer auch die Container entfernen möchte, führt danach `docker compose down` aus. Selbst eingegebene Daten gehen dabei verloren, die Testdaten werden beim nächsten Start neu angelegt.
 
 Die Ports 8080, 15432, 1025 und 8025 müssen frei sein.
 
@@ -61,4 +61,4 @@ Die Anwendung verschickt keine echten E-Mails. Alle Nachrichten, zum Beispiel de
 ## Ordner
 
 - `src`: Quellcode und Tests
-- `UML-Diagramme`: UML-Diagramme als PlantUML-Dateien
+- `UML-Diagramme`: UML-Diagramme und Relationenmodell als PlantUML-Dateien, ER-Modell als draw.io-Datei
