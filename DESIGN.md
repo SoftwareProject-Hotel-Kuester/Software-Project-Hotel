@@ -77,29 +77,6 @@ Card karte = new Card();
 karte.add(new Span("Zimmer 204"));
 ```
 
-## Was jeder in seinen Use Cases anpassen muss
-
-Stand 09.12.2026 auf `main`. Zeilennummern können sich verschieben.
-Alle bekommen von Simon eine Anleitung mit fertigem Code (Ordner `Design-Uebergabe`).
-
-| Person | Datei | Was |
-|---|---|---|
-| Fynn | `buchung/ui/BuchungAendernView.java:90` | Farbe → `warntext` |
-| Ben | `gast/ui/AufenthaltshistorieView.java:75, 153, 165–170` | Raster → `datenliste`, Farbe → `nebentext`, Kennzeichen → `Badge` |
-| Ben | `gast/ui/GastBearbeitenView.java:71` | Farbe → `warntext` |
-| Ben | `gast/ui/EmailVergebenDialog.java:72` | Kasten → `Card` |
-| Ben | `rezeption/ui/CheckinView.java` (95, 167, 186–197, 251, 260) | Farben → `nebentext`, Karte → `Card`, Status → `Badge` |
-| Ben | `rezeption/ui/CheckoutView.java` (86, 173, 202, 255, 264) | wie CheckinView |
-| Ben | `rezeption/ui/CheckinDialog.java` (33, 65, 79) | Raster → `datenliste`, Farben → `warntext`/`nebentext` |
-| Ben | `rezeption/ui/CheckoutDialog.java` (56, 73, 81, 98, 104, 117, 153) | Raster → `datenliste`, Farben → Klassen |
-| Giuliano | `zimmerstatus/ui/Anzeige.java` (23 `GRAU`, 58, 61, 101) | Farben → `nebentext`, Kasten → `Card`, Status → `Badge` |
-| Giuliano | `zimmerstatus/ui/ZimmerreinigungView.java` (77, 86, 89, 102, 172) | Farben → `nebentext`, Karte → `Card` |
-| Giuliano | `zimmerstatus/ui/SperrenDialog.java:52`, `ZimmerDetailDialog.java:65`, `ZimmerstatusView.java:44` | Farben → `warntext`/`nebentext` |
-| Lukas | `statistik/StatistikView` | erledigt (`1rem`, Kennzahlen-Karten, Diagramm mit Chart.js) |
-| Lukas | `zimmersuche/*`, `gaesteportal/ZimmerBuchenView` | erledigt (PR #53: Schrittleiste, Zimmerfotos, Personen-Regel) |
-| Philipp | `startseite/MitarbeiterStartView` | per Patch von Simon (Foto-Begrüßung) |
-| Leonard | `gaesteportal/*` | nichts nötig, Rahmen und Navigation kommen aus Simons Pull Request |
-
 ## Fotos
 
 | Datei | Quelle | Lizenz |
