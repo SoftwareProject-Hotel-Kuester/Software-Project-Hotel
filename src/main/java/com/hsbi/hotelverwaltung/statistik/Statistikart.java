@@ -1,3 +1,4 @@
+// Lukas
 package com.hsbi.hotelverwaltung.statistik;
 
 // Autor: DogaHSBI (Lukas Pohlmann)

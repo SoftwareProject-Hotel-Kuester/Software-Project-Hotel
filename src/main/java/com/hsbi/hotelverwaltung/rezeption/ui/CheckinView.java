@@ -1,3 +1,4 @@
+// Ben
 package com.hsbi.hotelverwaltung.rezeption.ui;
 
 import com.hsbi.hotelverwaltung.buchung.ui.BuchungErfassenView;

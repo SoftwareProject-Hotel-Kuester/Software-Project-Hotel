@@ -1,3 +1,4 @@
+// Leonard
 package com.hsbi.hotelverwaltung.domain;
 
 import jakarta.persistence.CascadeType;

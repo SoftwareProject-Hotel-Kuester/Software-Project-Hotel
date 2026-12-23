@@ -1,3 +1,4 @@
+// Simon
 package com.hsbi.hotelverwaltung.kosten;
 
 import org.springframework.data.jpa.repository.JpaRepository;

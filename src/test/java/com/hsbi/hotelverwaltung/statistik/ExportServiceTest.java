@@ -1,3 +1,4 @@
+// Lukas
 package com.hsbi.hotelverwaltung.statistik;
 
 import com.hsbi.hotelverwaltung.domain.Zimmerklasse;

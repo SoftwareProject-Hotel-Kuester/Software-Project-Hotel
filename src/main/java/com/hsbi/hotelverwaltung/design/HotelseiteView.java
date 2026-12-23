@@ -1,3 +1,4 @@
+// Simon
 package com.hsbi.hotelverwaltung.design;
 
 import com.hsbi.hotelverwaltung.domain.Belegungsart;

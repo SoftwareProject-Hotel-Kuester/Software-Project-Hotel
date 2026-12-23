@@ -1,3 +1,4 @@
+// Leonard
 package com.hsbi.hotelverwaltung.domain;
 
 // Ausstattung eines Zimmers: Economy, Standard oder Premium. Davon hängt der Preis ab.

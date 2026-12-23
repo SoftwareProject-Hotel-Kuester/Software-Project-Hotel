@@ -1,3 +1,4 @@
+// Ben und Leonard
 package com.hsbi.hotelverwaltung.gast.ui;
 
 import com.hsbi.hotelverwaltung.domain.Adresse;

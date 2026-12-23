@@ -1,3 +1,4 @@
+// Leonard und Simon
 package com.hsbi.hotelverwaltung.domain;
 
 import org.springframework.data.jpa.repository.JpaRepository;
